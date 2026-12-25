@@ -5129,6 +5129,7 @@ async function comeca(foto) {
     menu.hidden = true;
     $("b-menu").setAttribute("aria-expanded", "false");
   };
+  const versao = fetch("feito.json").then((r) => r.ok ? r.json() : null).then((v) => v?.n ? "Versão de " + new Date(v.n).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "").catch(() => "");
   $("b-menu").onclick = () => {
     const ab = menu.hidden;
     menu.hidden = !ab;
@@ -5139,6 +5140,9 @@ async function comeca(foto) {
       f();
     } }, t, s ? el("small", { textContent: s }) : null);
     const T2 = (t) => el("p", { class: "gr", textContent: t });
+    versao.then((t) => {
+      if (t && !menu.hidden && !menu.querySelector(".ver")) menu.append(el("p", { class: "gr ver", textContent: t }));
+    });
     menu.replaceChildren(...[T2("Imóveis"), I("Reformar a casa", "Quebrar parede, integrar, ampliar, trocar luz e fios", reforma), I("Meus projetos", "Abrir, criar pelas fotos ou desenhar a planta", projetos), ABERTO.im ? I("Mudar as medidas", "Paredes, portas, janelas, tomadas e quadro deste imóvel", () => projetos({ edita: ABERTO.im })) : null, window.programa ? I("Fotos da casa", "As suas fotos originais, por cômodo", async () => {
       const { abreAlbum } = await import("./album.js");
       abreAlbum({ avisa });
