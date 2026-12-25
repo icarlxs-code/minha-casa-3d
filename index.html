@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#121314">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minha casa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<title>Minha casa em 3D</title>
+<meta name="claude:search" content="Editor 3D em tempo real de uma sala de estar, como um aplicativo de design de interiores. A pessoa anda pela sala, toca em piso, teto, paredes, painel, cortina, luz ou móvel e troca na hora, com luz e reflexo calculados. Mostra dicas de encaixe, tomadas e conforto. Funciona no celular e no computador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="app">
+  <section id="palco" aria-label="Sala em 3D"><canvas id="tela" aria-label="Arraste para olhar, pinça para aproximar, toque em um objeto para mudar"></canvas>
+    <header id="topo"><div class="grupo"><button id="b-casa" aria-label="Meus projetos"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></svg></button><button id="b-ref"><svg viewBox="0 0 24 24"><path d="m14 6 4 4M4.5 19.5l8.7-8.7M12 4.5c3-1.8 6-1 8 1l-3.2 5.2-6.3-2.3z"/></svg>Reformar</button><button id="b-desfaz" aria-label="Desfazer" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg></button><button id="b-refaz" aria-label="Refazer" disabled><svg viewBox="0 0 24 24"><path d="m15 7 4.5 4.5L15 16M19 11.5h-9a5 5 0 0 0 0 10h2"/></svg></button></div>
+      <div class="grupo"><button id="b-cheia" aria-label="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="b-antes" aria-pressed="false">Ver como é hoje</button><button id="b-menu" aria-label="Mais opções" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></svg></button></div></header>
+    <div id="veu" hidden><canvas id="veu-c" aria-hidden="true"></canvas><div class="vcx" role="status"><p id="veu-t"></p><div class="barra"><i id="veu-b"></i></div></div></div>
+    <div id="menu" hidden></div>
+    <div id="aviso" role="status" aria-live="polite"></div>
+    <div id="peca" hidden></div>
+    <nav id="vistas" aria-label="Pontos de vista" hidden></nav>
+    <nav id="comodos" aria-label="Cômodos da casa"></nav>
+  </section>
+  <section id="doca" aria-label="O que mudar"><button id="puxa" aria-expanded="true" aria-label="Esconder as opções"><i></i></button><div id="cab"><div id="abas" role="tablist" aria-label="Grupos"></div><div id="subs" role="tablist" aria-label="Partes do grupo" hidden></div></div><div id="corpo"></div></section>
+  <div id="carga"><div class="cx"><h1>Minha casa em 3D</h1><div class="barra"><i id="cg-b"></i></div><p id="cg-t">Abrindo</p></div></div>
+</main>
+<script type="module" src="js/app/app.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active&&r.active.postMessage('tudo'),15000)).catch(()=>{});</script>
+</body>
+</html>
