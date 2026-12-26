@@ -68,6 +68,7 @@ var Tocador = class {
         this.sem = false;
       });
       v.addEventListener("error", () => {
+        this.erro = v.error?.code;
         if (v === this.els[this.a] && ++this.falhas >= 3) this.sem = true;
         if (v === this.els[this.a] && this.falhas < 9) setTimeout(() => this.proximo(), 800);
       });
@@ -81,6 +82,7 @@ var Tocador = class {
     addEventListener("pointerdown", t, { passive: true });
     addEventListener("keydown", t);
     document.addEventListener("visibilitychange", () => this._ajusta());
+    setInterval(() => this.vigia(), 1e3);
   }
   _segue() {
     const fixo = [...this.uso.values()].find((m) => LISTA.includes(m));
@@ -148,6 +150,38 @@ var Tocador = class {
   }
   atual() {
     return LISTA[this.i];
+  }
+  // ligado e parado no mesmo ponto por 4 s: abre de novo; se não adiantar, passa para o próximo
+  vigia() {
+    const v = this.els[this.a];
+    if (!v || !this._quer() || this.sem) {
+      this.vg = null;
+      return;
+    }
+    const n = performance.now(), g = this.vg;
+    if (!g || g.v !== v || Math.abs(v.currentTime - g.t) > 0.05) {
+      this.vg = { v, t: v.currentTime, n };
+      if (g && g.v === v) this.tent = 0;
+      return;
+    }
+    if (n - g.n < 4e3) return;
+    this.vg = null;
+    this.tent = (this.tent || 0) + 1;
+    if (this.tent % 2) {
+      const t = v.currentTime;
+      v.load();
+      if (t > 1) v.addEventListener("loadedmetadata", () => {
+        v.currentTime = t;
+      }, { once: true });
+      this._toca();
+    } else this.proximo();
+  }
+  estado() {
+    const v = this.els[this.a], n = VIDEOS[this.i].nome;
+    if (!this.uso.size) return "nenhuma TV ligada neste cômodo";
+    if (this.sem) return "não consegui abrir os vídeos (erro " + (this.erro || "?") + ")";
+    if (!v || v.error) return "erro " + (v?.error?.code || "?") + " em " + n;
+    return (v.paused ? "parada em " : v.readyState < 2 ? "abrindo " : "passando ") + n;
   }
 };
 var tocador = new Tocador();

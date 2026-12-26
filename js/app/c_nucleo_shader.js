@@ -64,6 +64,9 @@ var G = {
   tZa: { value: null },
   uVPa: { value: new Matrix4() },
   uSSR: { value: 0 },
+  uPan: { value: 0 },
+  uPanC: { value: new Vector3() },
+  tPan: { value: null },
   uTvA: { value: 0 },
   uTvO: { value: new Vector3() },
   uTvU: { value: new Vector3() },
@@ -173,6 +176,7 @@ uniform float uFv,uFe;
 #ifdef LAMPADA
 uniform vec4 uLamp;uniform vec3 uLampC;
 #endif
+float mGua=0.;uniform float uPan;uniform vec3 uPanC;uniform highp samplerCube tPan;
 void main(){o1=vec4(0.);
 #ifdef CHUVA
  /* fio de água caindo: perto do chuveiro é um cordão; a gravidade estica e parte em gotas. A gota mostra o cômodo de cabeça para baixo, como lente */{if(uPasse!=0)discard;float id=floor(vUv.x),h=h21(vec2(id,3.)),s=vUv.y,T=(sqrt(5.8+19.6*s)-2.4)/9.8,c=fract(uT*(9.+4.*h)-T*(25.+12.*h)+h*9.+.25*sin(id*7.+T*40.));float du=mix(.96,.40,smoothstep(.02,.95,s)),k=smoothstep(0.,.07,c)*(1.-smoothstep(du-.14,du,c));k=mix(1.,k,smoothstep(0.,.10,s));if(k<.03)discard;
@@ -190,6 +194,9 @@ void main(){o1=vec4(0.);
  if(uPlano.w<900.&&dot(vP,uPlano.xyz)+uPlano.w<0.)discard;
  float brilhoF=0.;if(uCorte.x>.5){float f=frente(vP)+(ruido(vP*9.)-.5)*uCorte.z;float s=uCorte.y-f;if(uCorte.w>0.?s<0.:s>=0.)discard;brilhoF=uCorte.w>0.?exp(-s*s*900./max(uCorte.z,.02)):0.;}
  vec3 N0=normalize(vN);vec3 V=normalize(cameraPosition-vP);
+#if !defined(VIDRO)&&!defined(FOLHA)&&!defined(ESPELHO)
+ /* em movimento: se a imagem guardada viu exatamente este ponto, a cor final já existe (9 = usa a guardada). Só o que ela não viu é calculado */if(uPan>.5&&uPasse==0&&uDit<=0.&&uSel<=0.){vec3 q=vP-uPanC;float l=length(q),a=textureLod(tPan,q,0.).a,cg=abs(dot(N0,q/l));/* com a luz pronta (2), o que ficaria ampliado ou visto de raspão na guardada é calculado de novo: nunca borrado */float fi=uPan<1.5?1.:smoothstep(.26,.5,cg/l*distance(cameraPosition,vP)/max(abs(dot(N0,V)),.05));if(fi>0.&&a>.02&&abs(a-l)<.008+l*.006/max(cg,.15)){if(fi>.99){o0=vec4(0.,0.,0.,9.);return;}mGua=fi;}}
+#endif
 #ifdef DUPLA
  if(!gl_FrontFacing)N0=-N0;
 #endif
@@ -339,7 +346,7 @@ void main(){o1=vec4(0.);
 #endif
  /* raio-X: parede translúcida de verdade, sem pontilhado */if(uDit>0.){float q=1.-uDit;o0=vec4(min(c,vec3(60.))*q,q);o1=vec4(o1.rgb*q,q);return;}
  if(uPasse==2){o0=vec4(min(c,vec3(60.)),max(dot(vP,uPlano.xyz)+uPlano.w,0.));return;}
- o0=vec4(min(c,vec3(200.)),uPasse==1?1.:uPasse==3?distance(vP,cameraPosition):mk);}`;
+ o0=vec4(min(c,vec3(200.)),uPasse==1?1.:uPasse==3?distance(vP,cameraPosition):mGua>0.?5.+mGua:mk);}`;
 var lin = (c) => {
   if (Array.isArray(c)) return new Vector3(...c);
   const k = new Color(c);

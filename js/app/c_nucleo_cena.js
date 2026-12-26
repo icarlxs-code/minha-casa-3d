@@ -553,9 +553,15 @@ var Cena = class {
     const A = [], tem = /* @__PURE__ */ new Set();
     for (const [k, n, g] of I) {
       const it = k === "__sondas" ? null : this.itens.get(k);
-      if (k !== "__sondas" && !it?.pc) return false;
+      if (k !== "__sondas" && !it?.pc) {
+        console.warn("luz guardada não serve: falta", k);
+        return false;
+      }
       const a = it ? it.a : lz.aloca(this.sondas);
-      if (a.n !== n || a.g.length !== g.length || a.g.some((q, i) => q.w !== g[i][0] || q.h !== g[i][1])) return false;
+      if (a.n !== n || a.g.length !== g.length || a.g.some((q, i) => q.w !== g[i][0] || q.h !== g[i][1])) {
+        console.warn("luz guardada não serve: mudou", k, a.n, n, JSON.stringify(a.g.map((q) => [q.w, q.h])), JSON.stringify(g));
+        return false;
+      }
       A.push(a);
       tem.add(k);
     }
@@ -565,8 +571,11 @@ var Cena = class {
     }
     const us = [];
     for (const [g, k] of G2) {
-      const c = k === void 0 ? g : this.itens.get(k)?.canal;
-      if (!c && c !== 0) return false;
+      const c = !k ? g : this.itens.get(k)?.canal;
+      if (!c && c !== 0) {
+        console.warn("luz guardada não serve: canal", g, k);
+        return false;
+      }
       us.push(c);
     }
     this.luzes();
@@ -651,7 +660,12 @@ var Cena = class {
     this.toques = null;
     for (const it of this.itens.values()) {
       if (!it.aoVivo) continue;
-      const v = it.aoVivo(dt, it);
+      if (this.rd.leve?.itR && !it.peca.tela) {
+        it.dtG = Math.min(0.1, (it.dtG || 0) + dt);
+        continue;
+      }
+      const v = it.aoVivo(dt + (it.dtG || 0), it);
+      it.dtG = 0;
       if (v === "mini") this.mini.push(it);
       else if (v === "tela") this.telaNova = true;
       else if (v !== false && v !== void 0) {

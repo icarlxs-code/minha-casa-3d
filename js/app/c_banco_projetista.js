@@ -1483,7 +1483,7 @@ var PI3 = Math.PI;
 var E2 = PI3 / 2;
 var GIRO2 = { fun: 0, dir: -E2, tras: PI3, esq: E2 };
 var ALFA = { tras: 0, dir: E2, fun: PI3, esq: -E2 };
-var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheirox.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
+var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderiax.js"), sala: () => import("./arquiteto.js") };
 var at = { nome: "Como é hoje" };
 var sem = (o, L) => Object.fromEntries(Object.entries(o).filter(([k]) => !L.includes(k)));
 var JAN = /^(janela|basculante|fixa)$/;
