@@ -163,13 +163,41 @@ vec4 raioTela(vec3 P,vec3 N,vec3 R,float r){float ru=fract(52.9829189*fract(dot(
   if(d>vz*exp(-s*6.)&&d<.02+(s-s0)*1.6){float lo=s0,hi=s;for(int j=0;j<5;j++){float m=(lo+hi)*.5;q=uVPa*vec4(O+D*m,1.);u=q.xy/q.w*.5+.5;if(q.w>textureLod(tZa,u,0.).r)hi=m;else lo=m;}vec2 e=smoothstep(vec2(0.),vec2(.09),u)*smoothstep(vec2(0.),vec2(.09),1.-u);float f=e.x*e.y*(1.-smoothstep(.7,1.,s/L));return vec4(min(textureLod(tAnt,u,0.).rgb,vec3(5.)),f);}s0=s;}return vec4(0.);}
 // base local a partir das derivadas
 void base(vec3 N,vec3 p,vec2 uv,out vec3 T,out vec3 B){vec3 a=dFdx(p),b=dFdy(p);vec2 u=dFdx(uv),v=dFdy(uv);vec3 c=cross(b,N),d=cross(N,a);T=c*u.x+d*v.x;B=c*u.y+d*v.y;float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));T*=m;B*=m;}
-// detalhe macro: projeta nos dois eixos principais, em metros
-vec4 dtl(vec4 q,vec3 p,vec3 n,out vec3 dn){vec3 a=abs(n);float e=1./q.y;ivec3 o=a.x>a.y?(a.x>a.z?ivec3(0,1,2):ivec3(2,0,1)):(a.y>a.z?ivec3(1,2,0):ivec3(2,0,1));vec3 w=pow(a,vec3(6.));w/=w.x+w.y+w.z;vec4 s=vec4(0.);dn=vec3(0.);
+// A fotografia dá a trama maior. A camada fina continua em escala própria.
+// Ambas devolvem inclinação em RG, luminosidade relativa em B e rugosidade em A.
+uniform vec4 uTrama;
+vec4 amostra(vec2 p,vec2 dx,vec2 dy,float camada){
+ if(camada>=0.)return textureGrad(tDet,vec3(p,camada),dx,dy);
+ // A foto de carvalho tem veios verticais e o detalhe fino tem veios horizontais.
+ bool gira=uM2.z>.5;
+ if(gira){p=p.yx;dx=dx.yx;dy=dy.yx;}
+ vec3 c=textureGrad(tAlb,p,dx,dy).rgb;
+ vec3 n=textureGrad(tNor,p,dx,dy).rgb;
+ return vec4(gira?n.gr:n.rg,dot(c,vec3(.2126,.7152,.0722)),n.b);
+}
+// Projeção em metros, inclusive nas peças sem UV. Os pesos somam um mesmo nas quinas.
+vec4 dtl(vec4 q,vec3 p,vec3 n,out vec3 dn){
+ vec3 w=pow(abs(n),vec3(6.));
+ w*=step(vec3(.02*dot(w,vec3(1.))),w);
+ w/=max(dot(w,vec3(1.)),1e-6);
+ vec4 s=vec4(0.);dn=vec3(0.);
+ p/=q.y;
  float km=exp2(uMip);vec3 px=dFdx(p)*km,py=dFdy(p)*km;
- if(uM2.y>.5){/* veio em pé */if(w.x>.02){vec4 t=textureGrad(tDet,vec3(p.yz*e,q.x),px.yz*e,py.yz*e);s+=t*w.x;dn+=vec3(0.,t.r*2.-1.,t.g*2.-1.)*w.x;}if(w.z>.02){vec4 t=textureGrad(tDet,vec3(p.yx*e,q.x),px.yx*e,py.yx*e);s+=t*w.z;dn+=vec3(t.g*2.-1.,t.r*2.-1.,0.)*w.z;}if(w.y>.02)s+=textureGrad(tDet,vec3(p.xz*e,q.x),px.xz*e,py.xz*e)*w.y;return s;}
- if(w.x>.02){vec4 t=textureGrad(tDet,vec3(p.zy*e,q.x),px.zy*e,py.zy*e);s+=t*w.x;dn+=vec3(0.,t.g*2.-1.,t.r*2.-1.)*w.x;}
- if(w.y>.02){vec4 t=textureGrad(tDet,vec3(p.xz*e,q.x),px.xz*e,py.xz*e);s+=t*w.y;dn+=vec3(t.r*2.-1.,0.,t.g*2.-1.)*w.y;}
- if(w.z>.02){vec4 t=textureGrad(tDet,vec3(p.xy*e,q.x),px.xy*e,py.xy*e);s+=t*w.z;dn+=vec3(t.r*2.-1.,t.g*2.-1.,0.)*w.z;}return s;}
+ bool vertical=uM2.y>.5;
+ if(w.x>0.){
+   vec4 t=amostra(vertical?p.yz:p.zy,vertical?px.yz:px.zy,vertical?py.yz:py.zy,q.x);
+   s+=t*w.x;dn.yz+=((vertical?t.rg:t.gr)*2.-1.)*w.x;
+ }
+ if(w.y>0.){
+   vec4 t=amostra(p.xz,px.xz,py.xz,q.x);
+   s+=t*w.y;dn.xz+=(t.rg*2.-1.)*w.y;
+ }
+ if(w.z>0.){
+   vec4 t=amostra(vertical?p.yx:p.xy,vertical?px.yx:px.xy,vertical?py.yx:py.xy,q.x);
+   s+=t*w.z;dn.xy+=((vertical?t.gr:t.rg)*2.-1.)*w.z;
+ }
+ return s;
+}
 float frente(vec3 P){vec3 d=P-uCorteP.xyz;if(uCorte.x<1.5)return length(d);if(uCorte.x<2.5)return d.y;if(uCorte.x<3.5)return -d.y;if(uCorte.x<4.5)return d.x;if(uCorte.x<5.5)return d.z;return length(d.xz);}
 #ifdef FERVE
 uniform float uFv,uFe;
@@ -221,17 +249,21 @@ void main(){o1=vec4(0.);
 #else
  vec2 pz=vP.xz-uPiso.zw;
 #endif
- vec2 L=uPiso.xy;vec2 dx=dFdx(pz),dy=dFdy(pz);vec2 lc,id,g1=dx,g2=dy;vec2 eix=vec2(1.,0.);float tp=uRej.y;
- if(tp>1.5&&tp<2.5){float s=.70710678;mat2 M=mat2(s,-s,s,s);vec2 q=M*pz;float n=floor(L.x/L.y+.5);vec2 c=floor(q/L.y),f=q-c*L.y;float k=mod(c.x-c.y,2.*n);if(k<n){lc=vec2(k*L.y+f.x,f.y);id=vec2(c.x-k,c.y);g1=M*dx;g2=M*dy;eix=vec2(s,s);}else{lc=vec2((2.*n-1.-k)*L.y+f.y,f.x);id=vec2(c.x,c.y-(2.*n-1.-k)+.5);g1=(M*dx).yx;g2=(M*dy).yx;eix=vec2(-s,s);}L.x=n*L.y;}
+ vec2 L=uPiso.xy;vec2 dx=dFdx(pz),dy=dFdy(pz);vec2 lc,id,g1=dx,g2=dy;vec2 eix=vec2(1.,0.);float sentido=1.;float tp=uRej.y;
+ if(tp>1.5&&tp<2.5){float s=.70710678;mat2 M=mat2(s,-s,s,s);vec2 q=M*pz;float n=floor(L.x/L.y+.5);vec2 c=floor(q/L.y),f=q-c*L.y;float k=mod(c.x-c.y,2.*n);if(k<n){lc=vec2(k*L.y+f.x,f.y);id=vec2(c.x-k,c.y);g1=M*dx;g2=M*dy;eix=vec2(s,s);}else{lc=vec2((2.*n-1.-k)*L.y+f.y,f.x);id=vec2(c.x,c.y-(2.*n-1.-k)+.5);g1=(M*dx).yx;g2=(M*dy).yx;eix=vec2(-s,s);sentido=-1.;}L.x=n*L.y;}
  else{float li=floor(pz.y/L.y);float de=tp<.5||tp>2.5?0.:tp<.8?mod(li,2.)*.5*L.x:h21(vec2(li,3.))*L.x;vec2 q=vec2(pz.x+de,pz.y);id=floor(q/L);lc=q-id*L;}
- float al=h21(id+.5),al2=h21(id+7.3);vec2 bd=min(lc,L-lc);float d=min(bd.x,bd.y);float fw=length(vec2(length(dx),length(dy)))*.6+1e-5;float rej=tp>2.5?0.:1.-smoothstep(uRej.x*.5-fw,uRej.x*.5+fw,d);
- vec2 e2=uEsc.xy;vec2 ut=lc/e2+(tp>2.5?vec2(0.):vec2(al,floor(al2*8.)*.2));if(uEsc.z>1.5)ut=(lc+L*floor(vec2(al,al2)*e2/L))/e2;else if(uEsc.z>.5)ut=(vec2(al2<.5?lc.x:-lc.x,al<.5?lc.y:-lc.y))/e2+vec2(al*3.1,al2*2.7);
+ float al=h21(id+.5),al2=h21(id+7.3);vec2 bd=min(lc,L-lc);float d=min(bd.x,bd.y);float fw=length(vec2(length(dx),length(dy)))*.6+1e-5;
+ // Integra o filete por eixo. Longe da câmera um rejunte de 2 mm ocupa só uma fração do pixel.
+ vec2 pixel=max(abs(g1)+abs(g2),vec2(.00001));
+ vec2 cobertura=clamp((uRej.x*.5-bd)/pixel+.5,vec2(0.),min(vec2(1.),uRej.x/pixel));
+ float rej=tp>2.5?0.:1.-(1.-cobertura.x)*(1.-cobertura.y);
+ vec2 e2=uEsc.xy,orienta=vec2(1.);vec2 ut=lc/e2+(tp>2.5?vec2(0.):vec2(al,floor(al2*8.)*.2));if(uEsc.z>1.5)ut=(lc+L*floor(vec2(al,al2)*e2/L))/e2;else if(uEsc.z>.5){orienta=vec2(al2<.5?1.:-1.,al<.5?1.:-1.);ut=lc*orienta/e2+vec2(al*3.1,al2*2.7);g1*=orienta;g2*=orienta;}
  {float km=exp2(uMip);g1*=km;g2*=km;}vec4 ca=textureGrad(tAlb,ut,g1/e2,g2/e2);vec4 cn=textureGrad(tNor,ut,g1/e2,g2/e2);float var=tp>2.5?1.:1.+(al-.5)*uRej.w;alb*=ca.rgb*var;rug*=cn.b;
- vec2 nn=(cn.rg*2.-1.)*uRej.z;
+ vec2 nn=(cn.rg*2.-1.)*uRej.z*orienta;
 #ifdef PARDE
  vec3 X,Z;base(N,vP,vUv,X,Z);
 #else
- vec3 X=vec3(eix.x,0.,eix.y),Z=vec3(-eix.y,0.,eix.x);
+ vec3 X=vec3(eix.x,0.,eix.y),Z=sentido*vec3(-eix.y,0.,eix.x);
 #endif
  N=normalize(N+X*nn.x+Z*nn.y);
  float ch=1.-smoothstep(uRej.x*.5,uRej.x*.5+.0016,d);if(tp<2.5&&ch>0.){vec2 q=bd.x<bd.y?vec2(lc.x<L.x*.5?-1.:1.,0.):vec2(0.,lc.y<L.y*.5?-1.:1.);N=normalize(N+(X*q.x+Z*q.y)*ch*.55*(1.-rej)*(1.-smoothstep(.0,.004,fw)));}
@@ -247,6 +279,15 @@ void main(){o1=vec4(0.);
 #ifdef FERVE
  if(uFv>.01&&uFe>0.){vec2 q=vPl.xz*uFe,c0=floor(q),g=vec2(0.);float br=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 c=c0+vec2(i,j);float h=h21(c+3.),t=uT*(.8+h*1.2)+h*17.,ph=fract(t),ce=floor(t);if(h21(c+ce*1.7)>uFv*.8)continue;vec2 o=c+.5+.7*(vec2(h21(c+ce+3.1),h21(c+ce+9.7))-.5);float R=(.16+.40*h21(c+ce+5.5))*sqrt(ph);vec2 d=q-o;float l=length(d);if(ph<.88){if(l<R){float k=l/R;g+=d/R*k*1.5;br=max(br,smoothstep(.78,1.,k));}}else{float r=R*(1.+(ph-.88)*8.);g+=d/max(l,.01)*exp(-pow((l-r)*13.,2.))*.8*(1.-(ph-.88)*8.);}}N=normalize(N+mat3(modelMatrix)*vec3(g.x,0.,g.y)*uFv);alb=mix(alb,alb*1.7+.05,br*.6*uFv);}
 #endif
+ // Sem deslocar a cor escolhida nem tingir a luz rebatida.
+ if(uTex==5 && uDetOn>.5 && uPasse==0 && textureSize(tAlb,0).x>1 && textureSize(tNor,0).x>1){
+   vec3 dp;
+   vec4 f=dtl(vec4(-1.,uTrama.x,0.,0.),vPl,normalize(vNl),dp);
+   dp=mat3(modelMatrix)*dp;
+   N=normalize(N+(dp-N*dot(dp,N))*uTrama.w);
+   alb*=1.+clamp((f.b/uTrama.y-1.)*uTrama.z,-.38,.38);
+   rug=clamp(rug+(f.a-uEsc.w)*uEsc.z,.03,1.);
+ }
  // detalhe macro
  if(uDetOn>.5&&qd.y>0.&&uPasse==0){vec3 dn;vec3 pl=vPl,nl=normalize(vNl);
 #ifdef LM
@@ -312,7 +353,14 @@ void main(){o1=vec4(0.);
  rug=clamp(rug,.03,1.);vec3 dN=dFdx(N),dM=dFdy(N);float vr=min(.25,.5*(dot(dN,dN)+dot(dM,dM)));float r2=min(1.,sqrt(rug*rug*rug*rug+vr));float rr=sqrt(sqrt(r2*r2));rr=max(rug,sqrt(r2));
  float nv=clamp(abs(dot(N,V)),.02,1.);vec3 F0=mix(vec3(f0),alb,met);vec3 kS=EnvB(F0,rr,nv);
  vec3 dif=E*rz*alb*(1.-met)*(1.-kS)*.31830989*oc;
- vec3 R=reflect(-V,N);R=normalize(mix(R,N,rr*rr*rr*.5));vec3 spec;
+ // Metal escovado: reflexão alongada na direção transversal aos riscos.
+ vec3 Ns=N;
+ if(qd.x==4. && qd.y>0. && met>.5){
+   vec3 eixo=mat3(modelMatrix)*(uM2.y>.5?vec3(1.,0.,0.):vec3(0.,1.,0.));
+   vec3 b=eixo-N*dot(eixo,N);
+   Ns=normalize(N+b*dot(b,V)*(.45*rr));
+ }
+ vec3 R=reflect(-V,Ns);R=normalize(mix(R,N,rr*rr*rr*.5));vec3 spec;
  float lE=dot(E,vec3(.2126,.7152,.0722));
  if(uPasse==0||met>.5){vec3 cg=cubo(vP,R,rr);
 #ifdef PLANAR
@@ -331,13 +379,19 @@ void main(){o1=vec4(0.);
   // brilho das lâmpadas em superfícies meio-foscas
   float a2=rr*rr;a2*=a2;vec3 H=normalize(Ld+V);float nh=max(dot(N,H),0.);float dg=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.)+1e-5);float lob=min(dg,24.)*max(dot(N,Ld),0.)*foco*fdir;spec=kS*(mix(cg*oS,eR,md))+F0*lob*E*.10*smoothstep(.25,.5,rr);spec*=mix(1.,oc,.6);
  }else spec=kS*E*.31830989;
- vec3 pelo=vec3(0.);if(uPelo>0.){float k=pow(1.-nv,3.);pelo=E*rz*mix(alb,vec3(dot(alb,vec3(.333))),.4)*k*uPelo*.31830989*2.2;}
+ // A penugem devolve um pouco da luz mesmo nos tecidos de cor escura.
+ vec3 fibra=vec3(0.);
+ if(uPelo>0.){
+   vec3 tom=mix(alb,sqrt(max(alb,vec3(0.))),.48);
+   fibra=mix(tom,vec3(dot(tom,vec3(.333))),.4)*pow(1.-nv,3.)*uPelo*.31830989*1.9;
+ }
+ vec3 pelo=E*rz*fibra;
  vec3 c=dif+spec+pelo;
  if(uR6>.5&&(uPasse==0||uPasse==3)){float l6=length(D6);vec3 L6=l6>1e-3?D6/l6:N0;float f6=clamp((l6-.45)*1.9,0.,1.);float r6=clamp(mix(.5+.5*dot(N,Ng),max(dot(N,L6),0.),f6)/mix(1.,max(dot(Ng,L6),.12),f6),.12,2.4);
   vec3 c6=E6.rgb*r6*alb*(1.-met)*(1.-kS)*.31830989*oc;vec3 r_=E6.rgb*mix(1.,mix(.5+.5*dot(R,N0),max(dot(R,L6),0.)*2.,f6),.7)*.31830989;float ov=0.;
   float dn=dot(R,uTvN);if(uTvA>0.&&dn<-.02){float t=dot(uTvO-vP,uTvN)/dn;if(t>.02){vec3 q=vP+R*t-uTvO;float lu=length(uTvU),lv=length(uTvV);vec2 a=vec2(dot(q,uTvU)/lu,dot(q,uTvV)/lv),e=vec2(rr*rr*t*1.3+.004);vec2 k=smoothstep(-e,e,a)*(1.-smoothstep(vec2(lu,lv)-e,vec2(lu,lv)+e,a));ov=k.x*k.y*smoothstep(0.,.25,E6.a);}}
   c6+=kS*mix(ov*vec3(.62)+r_*.5,r_,smoothstep(.32,.8,rr))*mix(1.,oc,.6);
-  if(uPelo>0.){float k=pow(1.-nv,3.);c6+=E6.rgb*r6*mix(alb,vec3(dot(alb,vec3(.333))),.4)*k*uPelo*.31830989*2.2;}
+  c6+=E6.rgb*r6*fibra;
 #ifdef ESPELHO
   {vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;c6=mix(c6,kS*textureLod(tEsp6,s,0.).rgb,uPasse==0?uBri:0.);}
 #endif
@@ -459,6 +513,27 @@ function fisico(o) {
   }
   return q;
 }
+var TRAMA = {
+  // Nos acabamentos lisos aproveitamos só as pequenas variações da superfície neutra.
+  plastico: ["argila", 0.13, 0.605, 0.2, 0.2, 0.65, 0.922],
+  polido: ["argila", 0.21, 0.605, 0.04, 0.035, 0.45, 0.922],
+  tela: ["linho", 0.18, 0.605, 0.8, 1.1, 0.7, 0.66],
+  linho: ["la", 0.26, 0.575, 0.7, 1.25, 0.8, 0.631],
+  veludo: ["veludo", 0.42, 0.572, 1.1, 1, 0.8, 0.725],
+  laco: ["la", 0.18, 0.575, 0.85, 1.4, 0.7, 0.631],
+  pelo: ["la", 0.35, 0.575, 0.7, 1.2, 0.6, 0.631],
+  couro: ["couro", 0.3, 0.514, 0.58, 0.9, 0.9, 0.663],
+  madeira: ["carv", 0.82, 0.206, 0.85, 1.3, 0.8, 0.733],
+  escovado: ["metal", 0.32, 0.712, 0.45, 0.9, 1.2, 0.47],
+  cimento: ["reboco", 0.86, 0.487, 0.64, 1, 0.9, 0.907],
+  pintura: ["argila", 0.46, 0.605, 0.65, 0.55, 0.7, 0.922]
+};
+function trama(o) {
+  if (o.tex || o.abo || o.mapa || o.tela || o.foto || o.emi || o.espelho || o.vidro || o.piso || o.fogo || o.folha || o.chuva || o.pula || o.pernas || o.detA === 0) return;
+  if (o.det) return TRAMA[o.det];
+  if (o.suj === 0 || !o.cor || o.rug == null || o.op != null || o.ferve != null || o.escoa || o.molha) return;
+  return o.rug < 0.32 ? TRAMA.polido : o.met > 0.5 ? TRAMA.escovado : TRAMA.plastico;
+}
 function material(o = {}, lm = false) {
   o = fisico(o);
   const d = {};
@@ -489,6 +564,18 @@ function material(o = {}, lm = false) {
     return new Vector4(DET[n], e ?? p[0], (f ?? 1) * p[1], (a ?? 1) * p[2]);
   };
   const u = { ...G, tAlb: { value: um.b }, tNor: { value: um.n }, tOrm: { value: um.o }, tEmi: { value: um.b }, uCor: { value: lin(o.cor ?? "#ffffff") }, uCor2: { value: lin(o.cor2 ?? "#ffffff") }, uRug: { value: o.rug ?? (o.tex || o.abo ? 1 : 0.5) }, uMet: { value: o.met ?? 0 }, uF0: { value: o.f0 ?? 0.04 }, uPelo: { value: o.pelo ?? 0 }, uOp: { value: o.op ?? 1 }, uSel: { value: 0 }, uLig: { value: 1 }, uDit: { value: 0 }, uBri: { value: o.espelho ? 1 : 0 }, uSuj: { value: o.suj ?? 1 }, uEmi: { value: o.emi ? lin(o.emi).multiplyScalar(o.emiI ?? 1) : new Vector3() }, uEg: { value: o.grupo ?? -1 }, uTex: { value: 0 }, uEsc: { value: new Vector4(...o.esc ?? [1, 1], o.nor ?? 1, o.giro ? 1 : 0) }, uDet: { value: det(o.det) }, uDet2: { value: det(o.pernas?.det, void 0, void 0, void 0) }, uM2: { value: new Vector4(o.pernas?.y ?? 0, o.veio === "y" ? 1 : 0, 0, 0) }, uCorte: { value: new Vector4(0, 0, 0.05, 1) }, uCorteP: { value: new Vector4() }, uR0: { value: 0 }, uMov: { value: 0 }, uLm: { value: new Vector2() } };
+  const camada = trama(o);
+  u.uTrama = { value: new Vector4() };
+  if (camada) {
+    const [nome, escala, media, contraste, relevo, ganho, mediaR] = camada;
+    const k = Math.min(1, o.detA ?? 1);
+    u.uM2.value.z = nome === "carv" ? 1 : 0;
+    u.uTrama.value.set(escala, media, contraste * k, relevo * k);
+    u.uEsc.value.set(1, 1, ganho * k, mediaR);
+    u.tAlb.value = textura("f_" + nome + "_c", true);
+    u.tNor.value = textura("f_" + nome + "_n");
+    u.uTex.value = 5;
+  }
   if (o.ferve != null) {
     u.uFv = { value: 0 };
     u.uFe = { value: o.ferve };
@@ -579,7 +666,6 @@ function translucida(m, v) {
   m.blendSrcAlpha = ZeroFactor;
   m.blendDstAlpha = OneFactor;
 }
-
 export {
   G,
   linear,
