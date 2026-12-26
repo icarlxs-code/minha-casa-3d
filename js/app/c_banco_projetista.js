@@ -1,13 +1,14 @@
 import {
-  quadroVivo
-} from "./c_pecas_quadro.js";
-import {
   frios
 } from "./c_comodo_hoje.js";
+import {
+  quadroVivo
+} from "./c_pecas_quadro.js";
 import {
   ALUMINIOS,
   AberturasLivre,
   PORTAS,
+  TODAS,
   basculante,
   catalogo,
   criaTeto,
@@ -67,6 +68,7 @@ import {
 // v2/js/banco/paleta.js
 var TOMS = { branco: "#ebe9e4", greige: "#cfc6b8", cinza: "#a9abad", grafite: "#46484c", preto: "#232427", verde: "#5d6f5b", azul: "#2f4a57", terracota: "#b0704f", cimento: "#a7a8a8", cimenticio: "#a7a8a8", concreto: "#9a9b9b", textura: "#e4dfd5", tijolo: "#9a5a42", tijolo_branco: "#e5e1da", marmore: "#e6e4e0", metro: "#eeece7", metro_verde: "#6f8a78", kitkat: "#dfe3df", quadrado: "#eeece7", porcelanato: "#dcdad5", calacatta: "#e9e7e3", nero: "#2a2b2e", travertino: "#d6c7ae", granilite: "#dcd9d2", porc_claro: "#d9d7d2", porc_cinza: "#a3a4a4", porc_grafite: "#4b4d50", marmore_calacatta: "#e6e4e0", madeira_carvalho: "#a8794f", madeira_clara: "#c8a77c", madeira_nogueira: "#6d4a33", madeira_cinza: "#8d857b", espinha: "#a97c50", epoxi_preto: "#1f2022", carpete: "#8b8580" };
 var paleta = (r, CAT) => {
+  if (r.layout && r.cor) return [...r.cor, r.paredes?.dir?.c || TOMS[r.paredes?.dir?.o] || "#e4e1da"];
   const t = (v) => v?.c || TOMS[v?.o] || "#e4e1da", m = (r.pecas || []).map((q) => [q[0], q[1] || CAT[q[0]]?.cores?.[0]?.c]).filter((q) => /^#/.test(q[1] || "")), g = m.find((q) => /^(sofa|cam|cama|coz|gab|mesa|tq|rack|gr)/.test(q[0])) || m[0], d = m.find((q) => q !== g);
   return [t(r.paredes?.fun), t(r.piso), g?.[1] || "#8d8a84", d?.[1] || t(r.paredes?.dir)];
 };
@@ -1453,6 +1455,67 @@ function junto(a, rec, ini) {
   }
   return { estado: O.e, fora: fora2 };
 }
+function desenhada(O, L) {
+  const { CAT } = O, local = (b, x, z) => {
+    const s = Math.sin(b.r || 0), k = Math.cos(b.r || 0);
+    return [b.x + x * k + z * s, b.z - x * s + z * k];
+  }, de = (id) => O.e.itens.find((i) => i.id === id), costas = (n0, q, u, y) => {
+    const n = O.contra(n0, q, u, y), v = O.P.envolve(n), rc = O.P.recuo(q, u), { W, D } = O.proj, g = rc - { fun: v.z0, tras: D - v.z1, esq: v.x0, dir: W - v.x1 }[q];
+    if (rc > 0 && g > 0) {
+      if (q === "fun") n.z += g;
+      else if (q === "tras") n.z -= g;
+      else if (q === "esq") n.x += g;
+      else n.x -= g;
+    }
+    return n;
+  };
+  for (const [o0, c, pose, l] of L) {
+    let o = o0, n = null, b = null;
+    if (l.acima) {
+      b = de(l.acima);
+      const k = CAT[b?.o]?.cook;
+      if (/\+coifa$/.test(o) && k) o += ":" + (k[0] - (l.du || 0)).toFixed(2);
+    }
+    n = O.base([o, c, pose]);
+    if (!n) {
+      O.fora.push(o + " (não existe)");
+      continue;
+    }
+    if (l.id) n.id = l.id;
+    if (l.cook) {
+      b = de(l.cook);
+      const k = CAT[b?.o]?.cook;
+      if (!k) {
+        O.fora.push(o + " (sem ponto de fogo)");
+        continue;
+      }
+      const [x, z] = local(b, k[0], k[1]);
+      n = { ...n, x, z, y: CAT[b.o].tampos[0].y + (b.y || 0), r: (b.r || 0) + (k[2] || 0), sobre: b.id };
+    } else if (l.acima) {
+      const q = O.P.parede(b), u = (q === "fun" || q === "tras" ? b.x : b.z) + (l.du || 0) * (q === "dir" || q === "fun" ? 1 : -1);
+      n = costas(n, q, u, l.y);
+    } else if (l.q) n = costas(n, l.q, l.u, l.y);
+    else if (l.em) {
+      b = de(l.em);
+      const T = O.P.tampos(n.id).filter((t3) => t3.de === l.em);
+      if (!T.length) {
+        O.fora.push(o + " (sem apoio)");
+        continue;
+      }
+      const s = Math.sin(b.r || 0), k = Math.cos(b.r || 0), ux = (t3) => (t3.x - b.x) * k - (t3.z - b.z) * s, lx = l.x ?? ux(T[0]), t2 = l.t != null ? T[l.t] : T.reduce((a, t3) => Math.abs(lx - ux(t3)) - t3.w / 2 < Math.abs(lx - ux(a)) - a.w / 2 - 1e-3 ? t3 : a), d = lx - ux(t2), z = l.z || 0;
+      n = { ...n, x: t2.x + d * k + z * s, z: t2.z - d * s + z * k, y: t2.y, r: (b.r || 0) + (l.r || 0), sobre: b.id };
+    } else n = { ...n, x: l.x, z: l.z, r: l.r || 0, y: l.teto ? O.P.tetoEm(l.z) : l.y || 0 };
+    const t = O.P.testa(n, {});
+    if (!t.ok) {
+      O.fora.push(o + ": " + t.motivos.map((m) => m.txt).join(" ") + " " + t.colide.join(","));
+      if (!globalThis.FORCA) continue;
+    }
+    O.poe(n);
+    if (l.on != null) O.e.itens.at(-1).on = l.on;
+    else if (/^(aqua_|agua_|fonte_|pc_gamer)/.test(o)) O.e.itens.at(-1).on = true;
+  }
+  return O;
+}
 function projeta({ proj, CAT, EX, base = "sala", dica = {}, analisa, arruma }, rec, ini) {
   if (base === "integrada") {
     const r = junto({ proj, CAT, EX, dica, analisa, arruma }, rec, ini);
@@ -1464,8 +1527,9 @@ function projeta({ proj, CAT, EX, base = "sala", dica = {}, analisa, arruma }, r
   for (let i = luz.g.length; i < 8; i++) luz.g.push(e0.luz.g[i]);
   const teto = rec.teto && T[rec.teto.o] ? rec.teto : { o: "liso", c: null };
   const e = { ...e0, estilo: rec.id, piso: R(rec.piso, e0.piso), paredes: { ...e0.paredes, ...rec.paredes || {} }, teto: T[teto.o] ? teto : e0.teto, rodape: R(rec.rodape, e0.rodape), painel: proj.painel && rec.painel ? { ...rec.painel, led: null } : e0.painel, cortina: proj.cortina && rec.cortina ? { ...rec.cortina, abre: 0.25 } : e0.cortina, luz, itens: [] };
-  let O = (TIPO[base] || sala)(new Obra(proj, e, CAT, EX, dica), rec.pecas, { analisa });
-  if (arruma && base === "sala") {
+  if (rec.cortina && rec.cortina.abre != null && proj.cortina) e.cortina.abre = rec.cortina.abre;
+  let O = rec.layout ? desenhada(new Obra(proj, e, CAT, EX, dica), rec.layout) : (TIPO[base] || sala)(new Obra(proj, e, CAT, EX, dica), rec.pecas, { analisa });
+  if (arruma && base === "sala" && !rec.layout) {
     try {
       const V = O.visao, tapam = (I) => V ? I.filter((i) => {
         const c = CAT[i.o];
@@ -1494,7 +1558,7 @@ function projeta({ proj, CAT, EX, base = "sala", dica = {}, analisa, arruma }, r
     } catch (_) {
     }
   }
-  if (!rec.zonas && /^(cozinha|banheiro|lavanderia)$/.test(base) && rec.paredes?.fun) {
+  if (!rec.zonas && !rec.layout && /^(cozinha|banheiro|lavanderia)$/.test(base) && rec.paredes?.fun) {
     const F = rec.paredes.fun, B = [rec.paredes.tras, rec.paredes.esq, rec.paredes.dir].find((q) => q && q.o !== F.o);
     if (B) {
       const de = (r) => QS.reduce((a, q) => Math.cos(GIRO[q] - r) > Math.cos(GIRO[a] - r) ? q : a), M = /* @__PURE__ */ new Set(), z = O.zona, { W, D } = proj;
@@ -1574,7 +1638,7 @@ var PI3 = Math.PI;
 var E2 = PI3 / 2;
 var GIRO2 = { fun: 0, dir: -E2, tras: PI3, esq: E2 };
 var ALFA = { tras: 0, dir: E2, fun: PI3, esq: -E2 };
-var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinhax.js"), banheiro: () => import("./banheirox.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
+var REGRAS = { quarto: () => import("./quartox.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
 var FEITAS = { mae: () => import("./mae.js") };
 var at = { nome: "Como é hoje" };
 var sem = (o, L) => Object.fromEntries(Object.entries(o).filter(([k]) => !L.includes(k)));
@@ -1886,12 +1950,16 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   vz.luz.g[7] = { on: true, int: 1, k: 6500, cor: null };
   vz.disj = (im.circuitos || []).map(() => 1);
   vz.geo = marcaGeo(im, c0);
-  const RC = receitas(base, c0), pronto = /* @__PURE__ */ new Map();
+  const RC = FT?.projetos ? Object.assign([...FT.projetos, ...receitas(base, c0).map((r) => ({ ...r, oculto: 1 }))], {}) : receitas(base, c0), pronto = /* @__PURE__ */ new Map();
+  if (FT?.projetos) for (const r of FT.projetos) for (const [o] of r.layout) {
+    const b = o.split("@")[0];
+    if (!cat.CAT[b] && TODAS[b]) cat.CAT[b] = TODAS[b];
+  }
   const faz = (r) => {
     if (!pronto.has(r.id)) {
       const { estado: e1, fora: f } = projeta({ proj, CAT: cat.CAT, EX, base: RC.modo || (zonas.length ? "integrada" : base === "closet" ? "quarto" : base === "corredor" ? "corredor" : pr), dica, analisa: R.analisa, arruma: R.arruma }, r, vz);
       e1.estilo = r.id;
-      e1.luz.g[7] = { on: true, int: 1, k: 6500, cor: null };
+      e1.luz.g[7] = { on: true, int: 1, k: r.layout ? 5e3 : 6500, cor: null };
       if (temCort && (!r.cortina || !CORTINAS[r.cortina.o])) e1.cortina = { o: pr === "quarto" ? "linho_trilho" : "rolo_claro", c: null, abre: 0.6 };
       else if (temCort) e1.cortina = { ...r.cortina, abre: 0.6 };
       if (f.length) (geraAmb.fora ||= {})[id + "/" + r.id] = f;
@@ -1912,7 +1980,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     const [x, z] = gPonto(m.x, m.z, c0.W, c0.D, g);
     return { ...m, x, z };
   }) }, temHoje = !!FT || !!hj && (hj.moveis.length > 0 || !!hj.piso);
-  if (temHoje) ESTILOS.unshift({ id: "atual", nome: "Como está hoje", frase: "O cômodo como apareceu nas fotos.", get estado() {
+  if (temHoje) ESTILOS.unshift({ id: "atual", nome: "Como está hoje", min: FT && /^casa-da-mae/.test(im.id || id) ? "cozinha/estilo_atual_mae" : null, frase: "O cômodo como apareceu nas fotos.", get estado() {
     return copia(proj.inicial);
   } });
   let ini = null, vis = null;

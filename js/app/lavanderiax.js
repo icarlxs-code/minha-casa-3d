@@ -1,25 +1,12 @@
 import {
-  analisa,
-  arruma
-} from "./c_regras_lavanderia.js";
-import {
   frios,
   montaHoje
 } from "./c_comodo_hoje.js";
-import "./c_regras_cozinha.js";
 import {
-  caboSolto,
-  cordaVerde,
-  escovao,
-  esponja,
-  frascos,
-  mureta,
-  pano,
-  ralo,
-  tanque,
-  varalX
-} from "./c_lavanderia_pecas.js";
-import "./c_pecas_roupas.js";
+  analisa,
+  arruma
+} from "./c_regras_lavanderia.js";
+import "./c_regras_cozinha.js";
 import {
   ALUMINIOS,
   AZL,
@@ -46,25 +33,38 @@ import {
   RODAPES
 } from "./c_js_superficies.js";
 import "./c_sala_casca.js";
+import {
+  caboSolto,
+  cordaVerde,
+  escovao,
+  esponja,
+  frascos,
+  mureta,
+  pano,
+  ralo,
+  tanque,
+  varalX
+} from "./c_lavanderia_pecas.js";
+import "./c_pecas_roupas.js";
 import "./c_cozinha_movel.js";
+import "./c_regras_colocar.js";
 import {
   vazio
 } from "./c_app_estado.js";
-import "./c_regras_colocar.js";
 import "./c_regras_encaixe.js";
+import "./c_luz_motor.js";
 import "./c_pecas_moderno.js";
-import "./c_pecas_fotos.js";
 import {
   tomada
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import "./c_pecas_fotos.js";
 import "./c_pecas_vida.js";
 import "./c_nucleo_malha.js";
-import "./c_regras_energia.js";
-import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
 import "./c_luz_wasm.js";
+import "./c_regras_energia.js";
 import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 

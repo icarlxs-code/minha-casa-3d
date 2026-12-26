@@ -107,7 +107,7 @@ function pinta(id, n, f) {
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = Math.min(8, globalThis.ANISO || 16);
   t.flipY = false;
   CACHE.set(id, t);
   return t;

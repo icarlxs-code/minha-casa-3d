@@ -1,11 +1,11 @@
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito,
   marca,
   varre
 } from "./c_pecas_marcas.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   Molde,
   alea,
@@ -456,7 +456,7 @@ var TelaViva = class {
     this.tx.flipY = true;
     this.tx.generateMipmaps = true;
     this.tx.minFilter = LinearMipmapLinearFilter;
-    this.tx.anisotropy = 4;
+    this.tx.anisotropy = Math.min(4, globalThis.ANISO || 16);
     this.zonas = new Float32Array(ZX * ZY * 3);
     this.r = document.createElement("canvas");
     this.r.width = 32;

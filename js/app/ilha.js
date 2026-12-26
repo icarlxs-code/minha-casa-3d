@@ -7,12 +7,12 @@ import "./c_cozinha_hoje.js";
 import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT
 } from "./c_pecas_vida.js";

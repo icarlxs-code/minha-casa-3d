@@ -85,7 +85,16 @@ out vec3 vP,vPl;centroid out vec3 vN,vNl;out vec2 vUv;centroid out float vCl;
 #ifdef LM
 in vec2 lm;uniform vec2 uLm;centroid out vec2 vLm;
 #else
-in uvec3 gi;in vec3 gw;in float cl;in vec4 ng;centroid out vec3 vNg;uniform int uR0;uniform float uMov;uniform float uS0;uniform vec3 uSn,uSlo,uShi;centroid out vec4 vE,vE6;centroid out vec3 vD,vD6;
+in uvec3 gi;in vec3 gw;in float cl;in vec4 ng;
+#ifndef LEVE_V
+centroid out vec3 vNg;
+#endif
+uniform int uR0;uniform float uMov;uniform float uS0;uniform vec3 uSn,uSlo,uShi;centroid out vec4 vE,vE6;
+#ifndef LEVE_V
+centroid out vec3 vD,vD6;
+#elif defined(RELEVO)
+centroid out vec3 vD;
+#endif
 ivec2 at(int r){int w=int(uTam.x);return ivec2(r%w,r/w);}
 void sonda(sampler2D tE,sampler2D tD,vec3 P,vec3 N,out vec3 E,out vec3 D){vec3 f=clamp((P-uSlo)/(uShi-uSlo),0.,.9999)*(uSn-1.);ivec3 i=ivec3(f);vec3 w=f-vec3(i),n2=N*N;ivec3 s=ivec3(N.x<0.?1:0,N.y<0.?1:0,N.z<0.?1:0);E=vec3(0.);D=vec3(0.);float R=0.;ivec3 n=ivec3(uSn);
   for(int c=0;c<8;c++){ivec3 q=ivec3(c&1,(c>>1)&1,(c>>2)&1);vec3 k3=mix(1.-w,w,vec3(q));float k=k3.x*k3.y*k3.z;if(k<.0005)continue;ivec3 j=min(i+q,n-1);int b=int(uS0)+((j.z*n.y+j.y)*n.x+j.x)*6;for(int e=0;e<3;e++){int r=b+e*2+s[e];vec3 z=texelFetch(tE,at(r),0).rgb*n2[e]*k;E+=z;float l=dot(z,vec3(.21,.72,.07));D+=texelFetch(tD,at(r),0).xyz*l;R+=l;}}D/=max(R,1e-5);}
@@ -133,16 +142,36 @@ void main(){vec3 p=position;
 #ifdef LM
  vLm=(lm+uLm+.5)/uTam;vCl=0.;
 #else
+#ifdef LEVE_V
+ /* desenho rápido: só a cor da luz deste canto da peça */vCl=cl;
+#ifdef RELEVO
+ vD=vec3(0.);
+#endif
+ vec4 e=vec4(0.),e6=vec4(0.);if(uMov<.999){for(int k=0;k<3;k++){ivec2 q=at(uR0+int(gi[k]));e+=texelFetch(tE,q,0)*gw[k];
+#ifdef RELEVO
+ vD+=texelFetch(tD,q,0).xyz*gw[k];
+#endif
+ if(uR6>.5)e6+=texelFetch(tE6,q,0)*gw[k];}}
+ if(uMov>.001){vec3 E,D;sonda(tE,tD,w.xyz,normalize(vN),E,D);float s=0.;for(int k=0;k<3;k++)s+=texelFetch(tS,at(uR0+int(gi[k])),0).r*gw[k];E*=min(s*1.9922,2.);e=mix(e,vec4(E,.5),uMov);
+#ifdef RELEVO
+ vD=mix(vD,D,uMov);
+#endif
+ if(uR6>.5){sonda(tE6,tD6,w.xyz,normalize(vN),E,D);E*=min(s*1.9922,2.);e6=mix(e6,vec4(E,.5),uMov);}}vE=e;vE6=e6;
+#else
  vCl=cl;vNg=dot(ng.xyz,ng.xyz)>.2?mat3(modelMatrix)*ng.xyz:vN;vec4 e=vec4(0.),e6=vec4(0.);vec3 d=vec3(0.),d6=vec3(0.);
  if(uMov<.999){for(int k=0;k<3;k++){ivec2 q=at(uR0+int(gi[k]));e+=texelFetch(tE,q,0)*gw[k];d+=texelFetch(tD,q,0).xyz*gw[k];if(uR6>.5){e6+=texelFetch(tE6,q,0)*gw[k];d6+=texelFetch(tD6,q,0).xyz*gw[k];}}}
  if(uMov>.001){vec3 E,D;sonda(tE,tD,w.xyz,normalize(vN),E,D);float s=0.;for(int k=0;k<3;k++)s+=texelFetch(tS,at(uR0+int(gi[k])),0).r*gw[k];E*=min(s*1.9922,2.);e=mix(e,vec4(E,.5),uMov);d=mix(d,D,uMov);if(uR6>.5){sonda(tE6,tD6,w.xyz,normalize(vN),E,D);E*=min(s*1.9922,2.);e6=mix(e6,vec4(E,.5),uMov);d6=mix(d6,D,uMov);}}
  vE=e;vD=d;vE6=e6;vD6=d6;
 #endif
+#endif
 #ifdef TECIDO
  vCl=ocl;
 #endif
  gl_Position=projectionMatrix*viewMatrix*w;}`;
-var FS = `precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp samplerCube;
+var FS = `#ifndef RAP
+#define RAP 0
+#endif
+precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp samplerCube;
 uniform vec3 cameraPosition;uniform mat4 modelMatrix;uniform vec2 uTam,uRes;uniform sampler2D tE,tD,tE6,tD6,tEsp6,tAlb,tNor,tOrm,tEmi,tPla,tEsp;uniform samplerCube tCubo;uniform sampler2DArray tDet;
 uniform vec3 uCc,uCmi,uCma,uCor,uEmi,uG[14];uniform float uCn,uT,uRug,uMet,uF0,uPelo,uOp,uSel,uLig,uEm,uDetOn,uBri,uSuj;uniform int uTex,uPasse,uEg,uViv;uniform vec4 uEsc,uDet,uDet2,uPlano,uPlano2,uCorte,uCorteP;uniform vec3 uCor2;uniform vec4 uM2,uMo,uMoB,uMoC,uRalo;uniform float uDit;uniform sampler2D tAnt,tZa;uniform mat4 uVPa;uniform float uSSR;
 uniform float uTvA,uR6,uMip,uQd;uniform vec3 uTvO,uTvU,uTvV,uTvN;
@@ -249,7 +278,7 @@ void main(){o1=vec4(0.);
  if(uPlano.w<900.&&dot(vP,uPlano.xyz)+uPlano.w<0.)discard;if(uPlano2.w<900.&&dot(vP,uPlano2.xyz)+uPlano2.w<0.)discard;/* do outro lado da porta: a parede e o batente são desenhados uma vez só */
  float brilhoF=0.;if(uCorte.x>.5){float f=frente(vP)+(ruido(vP*9.)-.5)*uCorte.z;float s=uCorte.y-f;if(uCorte.w>0.?s<0.:s>=0.)discard;brilhoF=uCorte.w>0.?exp(-s*s*900./max(uCorte.z,.02)):0.;}
  vec3 N0=normalize(vN);vec3 V=normalize(cameraPosition-vP);
-#if !defined(VIDRO)&&!defined(FOLHA)&&!defined(ESPELHO)
+#if !defined(VIDRO)&&!defined(FOLHA)&&!defined(ESPELHO)&&RAP==0
  /* em movimento: se a imagem guardada viu exatamente este ponto, a cor final já existe (9 = usa a guardada). Só o que ela não viu é calculado */if(uPan>.5&&uPasse==0&&uDit<=0.&&uSel<=0.){vec3 q=vP-uPanC;float l=length(q),a=textureLod(tPan,uPanR*q,0.).a,cg=abs(dot(N0,q/l));/* com a luz pronta (2), o que ficaria ampliado ou visto de raspão na guardada é calculado de novo: nunca borrado */float fi=uPan<1.5?1.:smoothstep(.26,.5,cg/l*distance(cameraPosition,vP)/max(abs(dot(N0,V)),.05));if(fi>0.&&a>.02&&abs(a-l)<.008+l*.006/max(cg,.15)){if(fi>.99){/* um quadradinho a cada 16 é calculado mesmo assim: serve de régua para igualar o calculado com o guardado */ivec2 rg=ivec2(gl_FragCoord.xy)&14;if(uPan<1.5||rg!=ivec2(8)){o0=vec4(0.,0.,0.,9.);return;}mGua=2.;}else mGua=fi;}}
 #endif
 #if defined(DUPLA)&&!defined(TUFO)
@@ -272,7 +301,13 @@ void main(){o1=vec4(0.);
  vec2 cobertura=clamp((uRej.x*.5-bd)/pixel+.5,vec2(0.),min(vec2(1.),uRej.x/pixel));
  float rej=tp>2.5?0.:1.-(1.-cobertura.x)*(1.-cobertura.y);
  vec2 e2=uEsc.xy,orienta=vec2(1.);vec2 ut=lc/e2+(tp>2.5?vec2(0.):vec2(al,floor(al2*8.)*.2));if(uEsc.z>1.5)ut=(lc+L*floor(vec2(al,al2)*e2/L))/e2;else if(uEsc.z>.5){orienta=vec2(al2<.5?1.:-1.,al<.5?1.:-1.);ut=lc*orienta/e2+vec2(al*3.1,al2*2.7);g1*=orienta;g2*=orienta;}
- {float km=exp2(uMip);g1*=km;g2*=km;}vec4 ca=textureGrad(tAlb,ut,g1/e2,g2/e2);vec4 cn=textureGrad(tNor,ut,g1/e2,g2/e2);float var=tp>2.5?1.:1.+(al-.5)*uRej.w;alb*=ca.rgb*var;rug*=cn.b;
+ {float km=exp2(uMip);g1*=km;g2*=km;}vec4 ca=textureGrad(tAlb,ut,g1/e2,g2/e2);
+#if RAP==1
+ vec4 cn=vec4(.5,.5,.6,1.);
+#else
+ vec4 cn=textureGrad(tNor,ut,g1/e2,g2/e2);
+#endif
+ float var=tp>2.5?1.:1.+(al-.5)*uRej.w;alb*=ca.rgb*var;rug*=cn.b;
  vec2 nn=(cn.rg*2.-1.)*uRej.z*orienta;
 #ifdef PARDE
  vec3 X,Z;base(N,vP,vUv,X,Z);
@@ -283,8 +318,18 @@ void main(){o1=vec4(0.);
  float ch=1.-smoothstep(uRej.x*.5,uRej.x*.5+.0016,d);if(tp<2.5&&ch>0.){vec2 q=bd.x<bd.y?vec2(lc.x<L.x*.5?-1.:1.,0.):vec2(0.,lc.y<L.y*.5?-1.:1.);N=normalize(N+(X*q.x+Z*q.y)*ch*.55*(1.-rej)*(1.-smoothstep(.0,.004,fw)));}
  alb=mix(alb,uRejC,rej);rug=mix(rug,.82,rej);oc*=1.-.35*rej;if(rej>.5){qd=vec4(7.,.05,1.,.8);}
 #else
- if(uTex==1){vec2 u2=(uEsc.w>.5?uv.yx:uv)/uEsc.xy;vec4 ca=texture(tAlb,u2,uMip);vec4 cn=texture(tNor,u2,uMip);alb*=ca.rgb;rug*=cn.b;vec2 n=(cn.rg*2.-1.)*uEsc.z;vec3 T,B;base(N,vP,u2,T,B);N=normalize(N+T*n.x+B*n.y);}
- else if(uTex==2){vec4 ca=texture(tAlb,uv,uMip);alb*=ca.rgb;opa*=ca.a;vec3 cn=texture(tNor,uv,uMip).xyz*2.-1.;vec3 T,B;base(N,vP,uv,T,B);N=normalize(N*max(cn.z,.05)+(T*cn.x-B*cn.y)*uEsc.z);vec3 q=texture(tOrm,uv,uMip).rgb;rug*=q.g;met*=q.b;oc*=mix(1.,q.r,uEsc.w);}
+ if(uTex==1){vec2 u2=(uEsc.w>.5?uv.yx:uv)/uEsc.xy;vec4 ca=texture(tAlb,u2,uMip);
+#if RAP==1
+  alb*=ca.rgb;rug*=.6;
+#else
+  vec4 cn=texture(tNor,u2,uMip);alb*=ca.rgb;rug*=cn.b;vec2 n=(cn.rg*2.-1.)*uEsc.z;vec3 T,B;base(N,vP,u2,T,B);N=normalize(N+T*n.x+B*n.y);
+#endif
+ }
+ else if(uTex==2){vec4 ca=texture(tAlb,uv,uMip);alb*=ca.rgb;opa*=ca.a;
+#if RAP!=1
+  vec3 cn=texture(tNor,uv,uMip).xyz*2.-1.;vec3 T,B;base(N,vP,uv,T,B);N=normalize(N*max(cn.z,.05)+(T*cn.x-B*cn.y)*uEsc.z);
+#endif
+  vec3 q=texture(tOrm,uv,uMip).rgb;rug*=q.g;met*=q.b;oc*=mix(1.,q.r,uEsc.w);}
  else if(uTex==3){alb*=texture(tAlb,uv,uMip).rgb;}
 #endif
 #ifndef LM
@@ -294,6 +339,10 @@ void main(){o1=vec4(0.);
  if(uFv>.01&&uFe>0.){vec2 q=vPl.xz*uFe,c0=floor(q),g=vec2(0.);float br=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 c=c0+vec2(i,j);float h=h21(c+3.),t=uT*(.8+h*1.2)+h*17.,ph=fract(t),ce=floor(t);if(h21(c+ce*1.7)>uFv*.8)continue;vec2 o=c+.5+.7*(vec2(h21(c+ce+3.1),h21(c+ce+9.7))-.5);float R=(.16+.40*h21(c+ce+5.5))*sqrt(ph);vec2 d=q-o;float l=length(d);if(ph<.88){if(l<R){float k=l/R;g+=d/R*k*1.5;br=max(br,smoothstep(.78,1.,k));}}else{float r=R*(1.+(ph-.88)*8.);g+=d/max(l,.01)*exp(-pow((l-r)*13.,2.))*.8*(1.-(ph-.88)*8.);}}N=normalize(N+mat3(modelMatrix)*vec3(g.x,0.,g.y)*uFv);alb=mix(alb,alb*1.7+.05,br*.6*uFv);}
 #endif
  // Sem deslocar a cor escolhida nem tingir a luz rebatida.
+#if RAP==1
+ /* sem placa de vídeo: a trama vem de uma leitura só, no eixo principal da peça */
+ if(uTex==5){vec3 a=abs(vNl);vec2 q=(a.y>=a.x&&a.y>=a.z?vPl.xz:a.x>a.z?vPl.zy:vPl.xy)/uTrama.x;if((uM2.y>.5)!=(uM2.z>.5)&&a.y<max(a.x,a.z))q=q.yx;else if(uM2.z>.5&&uM2.y<.5)q=q.yx;float b=dot(texture(tAlb,q).rgb,vec3(.2126,.7152,.0722));alb*=1.+clamp((b/uTrama.y-1.)*uTrama.z,-.38,.38);}
+#else
  if(uTex==5&&uDetOn>.5&&uPasse==0&&length(fwidth(vPl))<uTrama.x*.09&&textureSize(tNor,0).x>1){
    vec3 dp;
    vec4 f=trm(vec4(-1.,uTrama.x,0.,0.),vPl,normalize(vNl),dp);
@@ -302,6 +351,8 @@ void main(){o1=vec4(0.);
    alb*=1.+clamp((f.b/uTrama.y-1.)*uTrama.z,-.38,.38);
    rug=clamp(rug+(f.a-uEsc.w)*uEsc.z,.03,1.);
  }
+#endif
+#if RAP!=1
  // detalhe macro
  if(uDetOn>.5&&qd.y>0.&&uPasse==0){vec3 dn;vec3 pl=vPl,nl=normalize(vNl);
 #ifdef LM
@@ -314,7 +365,8 @@ void main(){o1=vec4(0.);
   dn-=N*dot(dn,N);N=normalize(N+dn*qd.z);alb*=mix(1.,t.b*1.25,qd.w);oc*=mix(1.,min(1.,t.b*1.2),qd.w*.5);rug=clamp(rug+(t.a-.5)*.55*qd.w,.03,1.);}
  // sujeira por causa: rodapé, pó em cima
  float mancha=ruido(vP*vec3(2.3,3.1,2.3));if(uSuj>0.&&uPasse==0){float pe_=1.-smoothstep(0.,.28,vP.y);alb*=1.-uSuj*(.10*pe_*mancha+.10*(mancha-.5));/* brilho nunca é igual na peça inteira: manchas largas de uso e limpeza, mais finas por cima */rug*=1.+uSuj*(.42*(ruido(vP*vec3(3.1,2.3,3.1)+9.)-.5)+.22*(ruido(vP*13.+4.)-.5));float po=smoothstep(.75,1.,N0.y)*uSuj*(.35+.65*ruido(vP*21.));rug=mix(rug,min(1.,rug+.22),po*.55);rug=clamp(rug+(ruido(vP*7.)-.5)*.10*uSuj,.03,1.);}
-#if defined(LM)||defined(ESCOA)
+#endif
+#if (defined(LM)||defined(ESCOA))&&RAP!=1
  {float px_=length(fwidth(vP));if(uMo.z+uMo.w>.002&&uPasse==0){vec2 e2=max(uMoB.xy-vP.xz,vP.xz-uMoB.zw);float fo=max(e2.x,e2.y),w=0.;
   if(N0.y>.7&&vP.y<.25){float n=ruido(vec3(vP.xz*8.,1.))*.62+ruido(vec3(vP.xz*29.,4.))*.38;if(fo<.0)w=smoothstep(n*.8,n*.8+.2,uMo.z);else{/* poça e pingos espalhados do lado de fora */float al=fo-uMo.w*(.50*n-.06);w=smoothstep(.03,-.03,al)*smoothstep(0.,.15,uMo.w);vec2 q=vP.xz/.034,c=floor(q);float h=h21(c);vec2 o=c+.5+.5*(vec2(h21(c+3.),h21(c+7.))-.5);if(h<uMo.w*.62*exp(-fo*2.6))w=max(w,smoothstep(.12+.22*h21(c+11.),.05+.2*h21(c+11.),length(q-o)));}
    vec3 dN_=vec3(0.);if(uMoC.z>.01&&fo<0.){vec2 q=vP.xz*17.,c0=floor(q),g=vec2(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 c=c0+vec2(i,j);float h=h21(c+3.),t=uT*(1.6+h)+h*17.,ph=fract(t),ce=floor(t);vec2 o=c+.5+.8*(vec2(h21(c+ce+3.1),h21(c+ce+9.7))-.5),d=q-o;float l=length(d);if(distance(o/17.,uMoC.xy)<.19)g+=d/max(l,.02)*sin((l-ph*1.15)*22.)*exp(-pow((l-ph*1.15)*6.,2.))*(1.-ph);}dN_=vec3(g.x,0.,g.y)*.38*w*uMoC.z;}
@@ -337,7 +389,13 @@ void main(){o1=vec4(0.);
  // luz do atlas
  vec3 E;vec3 D;float fdir;
 #ifdef LM
+ 
+#if RAP==1
+ {vec2 q=clamp(vLm,(uLs.xy+.5)/uTam,(uLs.zw+.5)/uTam);vec4 e=textureLod(tE,q,0.);E=e.rgb;fdir=e.a;D=N0;}
+#else
  {vec4 e=macia(tE,vLm);E=e.rgb;fdir=e.a;D=macia(tD,vLm).xyz;}
+#endif
+
 #else
  E=max(vE.rgb,0.);fdir=vE.a;D=vD;
 #endif
@@ -364,7 +422,13 @@ void main(){o1=vec4(0.);
 #endif
 #endif
  float e0=mix(1.,max(dot(Ng,Ld),.12),foco),e1=mix(.5+.5*dot(N,Ng),max(dot(N,Ld),0.),foco);float rz=clamp(e1/e0,.12,2.4);
- rug=clamp(rug,.03,1.);vec3 dN=dFdx(N),dM=dFdy(N);float vr=min(.25,.5*(dot(dN,dN)+dot(dM,dM)));float r2=min(1.,sqrt(rug*rug*rug*rug+vr));float rr=sqrt(sqrt(r2*r2));rr=max(rug,sqrt(r2));
+ rug=clamp(rug,.03,1.);
+#if RAP==1
+ float vr=0.;
+#else
+ vec3 dN=dFdx(N),dM=dFdy(N);float vr=min(.25,.5*(dot(dN,dN)+dot(dM,dM)));
+#endif
+ float r2=min(1.,sqrt(rug*rug*rug*rug+vr));float rr=sqrt(sqrt(r2*r2));rr=max(rug,sqrt(r2));
  float nv=clamp(abs(dot(N,V)),.02,1.);vec3 F0=mix(vec3(f0),alb,met);vec3 kS=EnvB(F0,rr,nv);
  vec3 dif=E*rz*alb*(1.-met)*(1.-kS)*.31830989*oc;
  // Metal escovado: reflexão alongada na direção transversal aos riscos.
@@ -377,16 +441,14 @@ void main(){o1=vec4(0.);
  vec3 R=reflect(-V,Ns);R=normalize(mix(R,N,rr*rr*rr*.5));vec3 spec;
  float lE=dot(E,vec3(.2126,.7152,.0722));
  if(uPasse==0||met>.5){vec3 cg=cubo(vP,R,rr);
-#ifdef PLANAR
+#if defined(PLANAR)&&RAP!=1
   {vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;vec3 du=N-N0;s+=vec2(du.x,-du.z)*.05;vec4 q0=textureLod(tPla,s,1.);float hh=clamp(q0.a,0.,3.);float cone=rr*rr*hh*1.6+rr*.02;float lod=clamp(log2(cone*uRes.y*.35/max(distance(vP,cameraPosition),.3)+1.),0.,6.);vec3 pl=vec3(0.);float a0=6.28*h21(gl_FragCoord.xy+fract(uT)*61.);float rk=exp2(lod)*.8;for(int i=0;i<4;i++){float a=a0+float(i)*1.5708;pl+=textureLod(tPla,s+vec2(cos(a),sin(a))*rk/uRes*(.5+.5*float(i&1)),max(lod-.6,0.)).rgb;}cg=mix(pl*.25,cg,smoothstep(.45,.75,rr));}
 #endif
 #ifdef ESPELHO
   {vec2 s=gl_FragCoord.xy/uRes;s.y=1.-s.y;vec3 du=N-N0;s+=vec2(du.x+du.z,du.y)*.03;cg=mix(cg,textureLod(tEsp,s,0.).rgb,uPasse==0?uBri:0.);}
 #endif
-#ifndef PLANAR
-#ifndef ESPELHO
+#if !defined(PLANAR)&&!defined(ESPELHO)&&RAP==0
   if(uSSR>.5&&uPasse==0&&rr<.5){vec4 h=raioTela(vP,N0,R,rr);cg=mix(cg,h.rgb,h.a*(1.-smoothstep(.36,.5,rr)));}
-#endif
 #endif
   // onde a superfície é fosca, o brilho vem da luz local (coerente com a sombra); onde é lisa, do reflexo
   vec3 eR=E*mix(1.,mix(.5+.5*dot(R,N0),max(dot(R,Ld),0.)*2.,foco),.7)*.31830989;float md=smoothstep(.32,.8,rr);float oS=mix(1.,clamp(lE/max(uEm,.02),0.,1.),smoothstep(.12,.6,rr)*.85);
@@ -414,7 +476,13 @@ void main(){o1=vec4(0.);
  /* luz de dentro do aparelho (forno, geladeira, micro-ondas): perto, quente ou fria, só ali */if(abs(uLamp.w)>.001){/* w negativo: posição já no mundo, para o que gira com a porta */vec3 lw=(uLamp.w<0.?uLamp.xyz:(modelMatrix*vec4(uLamp.xyz,1.)).xyz)-vP;float d2=dot(lw,lw);vec3 l=lw/sqrt(d2);float nl=dot(N,l)*.75+.25;vec3 h=normalize(l+V);float sp=pow(max(dot(N,h),0.),mix(120.,8.,rr))*(1.-rr)*.8;c+=(alb*(1.-met*.6)*max(nl,0.)+sp*vec3(F0+.02)*4.)*uLampC*abs(uLamp.w)*3.4/(d2*22.+.25)*oc;/* a luz bate no forro branco e volta por todos os lados: produto nenhum fica com um lado preto */c+=alb*(1.-met*.5)*(.30+.12*N.y)*uLampC*abs(uLamp.w)/(1.+d2*5.)*oc;}
 #endif
 #ifdef LUZ
- {vec3 q=emi*uLig;/* corpo translúcido com desenho (a lua): a luz de dentro sai mais forte onde a casca é clara */if(uTex==1)q*=alb*alb*1.5;/* fita de LED com efeito: o brilho dela vai junto com a luz que pulsa */if(uViv!=6&&uEg>=0&&uEg==uViv&&uR6>.5&&(uPasse==0||uPasse==3)){o1=vec4(min(o1.rgb+q,vec3(60.)),1.);q=vec3(0.);}else if(uEg>=0)q*=uG[uEg];/* a imagem da tela entra na composição, sempre nítida */if(uTex==4)q=vec3(0.);c+=q;}
+ {vec3 q=emi*uLig;/* corpo translúcido com desenho (a lua): a luz de dentro sai mais forte onde a casca é clara */if(uTex==1)q*=alb*alb*1.5;/* fita de LED com efeito: o brilho dela vai junto com a luz que pulsa */if(uViv!=6&&uEg>=0&&uEg==uViv&&uR6>.5&&(uPasse==0||uPasse==3)){o1=vec4(min(o1.rgb+q,vec3(60.)),1.);q=vec3(0.);}else if(uEg>=0)q*=uG[uEg];/* a imagem da tela entra na composição, sempre nítida */
+#if RAP>0
+ if(uTex==4)q=texture(tEmi,vUv).rgb*emi*uLig*textureLod(tOlho,vec2(.5),0.).g;
+#else
+ if(uTex==4)q=vec3(0.);
+#endif
+ c+=q;}
 #endif
  float mk=1.;if(dot(emi,vec3(1.))>0.)mk=0.;
  c+=brilhoF*vec3(1.,.82,.55)*uEm*.9;
@@ -466,6 +534,18 @@ var imagem = async (nome) => {
     if (!r.ok) throw new Error(nome);
     return r.blob();
   }
+  if (typeof g === "string") {
+    if (!pacs.has(g)) {
+      const p = fetch(baseTex + g + ".json").then((r) => {
+        if (!r.ok) throw new Error(g);
+        return r.json();
+      });
+      p.catch(() => pacs.delete(g));
+      pacs.set(g, p);
+    }
+    const s = (await pacs.get(g))[nome];
+    return new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: "image/webp" });
+  }
   if (!pacs.has(g[0])) {
     const p = fetch(baseTex + g[0]).then((r) => {
       if (!r.ok) throw new Error(g[0]);
@@ -488,7 +568,7 @@ function textura(nome, srgb) {
   t.wrapS = t.wrapT = RepeatWrapping;
   t.flipY = false;
   t.minFilter = LinearMipmapLinearFilter;
-  t.anisotropy = 16;
+  t.anisotropy = Math.min(16, globalThis.ANISO || 16);
   t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   t.le = () => {
     t.pronto = imagem(nome).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then((b) => {
@@ -717,6 +797,7 @@ function translucida(m, v) {
 
 export {
   G,
+  FS,
   linear,
   imagem,
   releTexturas,

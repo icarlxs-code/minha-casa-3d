@@ -27,15 +27,15 @@ import {
   usa
 } from "./c_pecas_comida.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   TR,
   escreve,
   feito,
   marca,
   rotula
 } from "./c_pecas_marcas.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT,
   M_CHAMA,

@@ -2,13 +2,13 @@ import {
   corLed
 } from "./c_pecas_moderno.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   almofada,
   feito
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT
 } from "./c_pecas_vida.js";
@@ -253,7 +253,7 @@ var tela2 = (W, H, f) => {
   f(x, W, H);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = Math.min(8, globalThis.ANISO || 16);
   t.flipY = true;
   t.generateMipmaps = true;
   t.minFilter = LinearMipmapLinearFilter;

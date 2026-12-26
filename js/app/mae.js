@@ -2,11 +2,11 @@ import {
   montaHoje
 } from "./c_comodo_hoje.js";
 import {
-  liquidificador
-} from "./c_cozinha_aparelhos.js";
-import {
   fechaCom
 } from "./c_comodo_casca.js";
+import {
+  liquidificador
+} from "./c_cozinha_aparelhos.js";
 import "./c_cozinha_marcenaria.js";
 import {
   MPROD,
@@ -18,16 +18,18 @@ import {
   abreFecha
 } from "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
-import "./c_pecas_fotos.js";
+import "./c_luz_motor.js";
 import {
   cadeiraPlastica,
   escreve,
   feito,
   marca,
   rotula,
+  tomada,
   ventilador
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import "./c_pecas_fotos.js";
 import {
   MAT,
   M_AGUA,
@@ -43,8 +45,6 @@ import {
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
-import "./c_regras_energia.js";
-import "./c_luz_motor.js";
 import {
   MEDIA
 } from "./c_nucleo_shader.js";
@@ -55,6 +55,7 @@ import {
   Vector3
 } from "./c_build_three.module.js";
 import "./c_luz_wasm.js";
+import "./c_regras_energia.js";
 import "./c_luz_vizinhas.js";
 import {
   __export
@@ -98,8 +99,8 @@ var M = {
 var PI = Math.PI;
 var H = PI / 2;
 var disco = (m, mat, r, h, o = {}) => m.cilindro(mat, r, h, { gi: false, seg: 36, b: Math.min(6e-4, h * 0.3), ...o });
-function arco(w, h, ar, K = Shape, cx = 0, y0 = 0) {
-  const s = new K(), a = w / 2, X = (x) => cx + x, Y = (y) => y0 + y;
+function arco(w2, h, ar, K = Shape, cx = 0, y0 = 0) {
+  const s = new K(), a = w2 / 2, X = (x) => cx + x, Y = (y) => y0 + y;
   s.moveTo(X(-a), Y(0));
   s.lineTo(X(a), Y(0));
   if (!ar) {
@@ -125,24 +126,24 @@ function puxador(m, x, y, z, g = 0, l = 0.092) {
     for (const s of [-1, 1]) m.em(0, s * l * 0.455, 0, () => m.caixa("cromo_v", [85e-4, 0.012, 0.01], [0, 0, 4e-3], { r: 32e-4, s: 3, gi: false }));
   }, [0, 0, g]);
 }
-function folha(m, w, h, { ar = 0.045, vidro = false, mat = "creme", px = 0, py = 0.1, g = 0 } = {}) {
-  const e = 0.018, b = Math.min(0.058, w * 0.18);
+function folha(m, w2, h, { ar = 0.045, vidro = false, mat = "creme", px = 0, py = 0.1, g = 0 } = {}) {
+  const e = 0.018, b = Math.min(0.058, w2 * 0.18);
   if (vidro) {
-    const s = retangulo(w, h, 3e-3);
-    const q = new Shape(s.getPoints(10));
-    const hp = arco(w - 2 * b, h - 2 * b, ar, Path, 0, -h / 2 + b);
-    q.holes.push(hp);
+    const s = retangulo(w2, h, 3e-3);
+    const q2 = new Shape(s.getPoints(10));
+    const hp = arco(w2 - 2 * b, h - 2 * b, ar, Path, 0, -h / 2 + b);
+    q2.holes.push(hp);
     m.em(0, h / 2, 0, () => {
-      m.extrude(mat, q, e, { b: 25e-4, s: 3, cur: 28, L: 0.12 });
-      const a2 = new Shape(arco(w - 2 * b + 0.012, h - 2 * b + 0.012, ar).getPoints(26)), i2 = arco(w - 2 * b, h - 2 * b, ar, Path, 0, 6e-3);
+      m.extrude(mat, q2, e, { b: 25e-4, s: 3, cur: 28, L: 0.12 });
+      const a2 = new Shape(arco(w2 - 2 * b + 0.012, h - 2 * b + 0.012, ar).getPoints(26)), i2 = arco(w2 - 2 * b, h - 2 * b, ar, Path, 0, 6e-3);
       a2.holes.push(i2);
       m.em(0, -h / 2 + b - 6e-3, e - 2e-3, () => m.extrude(mat, a2, 5e-3, { b: 18e-4, s: 2, cur: 26, gi: false }));
     });
     m.caixa(mat, [0.014, h - 2 * b, 0.012], [0, h / 2, e * 0.55], { r: 25e-4, s: 2, gi: false });
-    for (const k of [1, 2]) m.caixa(mat, [w - 2 * b, 0.014, 0.012], [0, b + (h - 2 * b - ar * 0.4) * k / 3, e * 0.55], { r: 25e-4, s: 2, gi: false });
+    for (const k of [1, 2]) m.caixa(mat, [w2 - 2 * b, 0.014, 0.012], [0, b + (h - 2 * b - ar * 0.4) * k / 3, e * 0.55], { r: 25e-4, s: 2, gi: false });
   } else {
-    m.caixa(mat, [w, h, e], [0, h / 2, e / 2], { r: 28e-4, s: 3, L: 0.14 });
-    const wi = w - 2 * b, hi = h - 2 * b;
+    m.caixa(mat, [w2, h, e], [0, h / 2, e / 2], { r: 28e-4, s: 3, L: 0.14 });
+    const wi = w2 - 2 * b, hi = h - 2 * b;
     if (wi > 0.05 && hi > 0.03) {
       const a2 = arco(wi, hi, ar);
       a2.holes.push(new Path(arco(wi - 0.018, hi - 0.018, ar, Shape, 0, 9e-3).getPoints(24)));
@@ -171,43 +172,43 @@ function aereo() {
     m.caixa(A, [d - 0.03, e * 0.8, Z - d - 0.01], [d / 2 - 0.01, y, (Z + d) / 2 - 5e-3], { r: 1e-3, gi: false });
   }
   m.caixa("creme", [0.028, h, 0.028], [d + 0.01, y0 + h / 2, d + 0.01], { r: 4e-3, s: 3 });
-  const P = [[0.375, 0.5, -1], [0.503, 0.973, 1], [0.977, 1.445, 1]];
+  const P2 = [[0.375, 0.5, -1], [0.503, 0.973, 1], [0.977, 1.445, 1]];
   m.no("p1", [d, 0, Z - 4e-3], () => m.em(0, y0 + 3e-3, -(Z - 0.33) / 2, () => folha(m, Z - 0.345, h - 6e-3, { px: -(Z - 0.345) / 2 + 0.03, py: 0.115 }), [0, H, 0]));
   S.push({ no: "p1", e: "y", max: -1.6 });
-  P.forEach(([a, b, l], i) => {
-    const w = b - a;
+  P2.forEach(([a, b, l], i) => {
+    const w2 = b - a;
     const x0 = l > 0 ? b : a;
-    m.no("v" + i, [x0, 0, d], () => m.em(l > 0 ? -w / 2 : w / 2, y0 + 3e-3, 0, () => folha(m, w, h - 6e-3, { vidro: true, ar: i ? 0.05 : 0.03, px: l > 0 ? -w / 2 + 0.022 : w / 2 - 0.016, py: 0.115 })));
+    m.no("v" + i, [x0, 0, d], () => m.em(l > 0 ? -w2 / 2 : w2 / 2, y0 + 3e-3, 0, () => folha(m, w2, h - 6e-3, { vidro: true, ar: i ? 0.05 : 0.03, px: l > 0 ? -w2 / 2 + 0.022 : w2 / 2 - 0.016, py: 0.115 })));
     S.push({ no: "v" + i, e: "y", max: l > 0 ? 1.6 : -1.6, at: i * 0.15 });
   });
   return abreFecha(feito(m, { arm_br: M.arm_br, creme: M.creme, cromo_v: M.cromo_v }), S);
 }
 function paneleiro() {
-  const m = new Molde("mae_panel"), A = "arm_br", w = 0.8, d = 0.33, y0 = 0.385, ym = 1.362, y1 = 2.29, e = 0.016;
+  const m = new Molde("mae_panel"), A = "arm_br", w2 = 0.8, d = 0.33, y0 = 0.385, ym = 1.362, y1 = 2.29, e = 0.016;
   m.L = 0.18;
   const S = [];
-  for (const s of [-1, 1]) m.caixa(A, [e, y1 - y0, d], [s * (w / 2 - e / 2), (y0 + y1) / 2, d / 2], { r: 1e-3 });
-  m.caixa(A, [w, y1 - y0, 6e-3], [0, (y0 + y1) / 2, 4e-3], { r: 5e-4, s: 1 });
-  for (const y of [y0 + e / 2, ym - 0.012, ym + 0.012, y1 - e / 2]) m.caixa(A, [w - 4e-3, e, d], [0, y, d / 2], { r: 1e-3 });
-  for (const y of [0.72, 1.04, 1.66, 1.97]) m.caixa(A, [w - 2 * e, e * 0.8, d - 0.03], [0, y, d / 2 - 0.012], { r: 1e-3, gi: false });
-  m.caixa("mdf", [4e-3, 0.62, 6e-3], [w / 2 + 1e-3, 0.86, d - 4e-3], { r: 5e-4, s: 1, gi: false });
+  for (const s of [-1, 1]) m.caixa(A, [e, y1 - y0, d], [s * (w2 / 2 - e / 2), (y0 + y1) / 2, d / 2], { r: 1e-3 });
+  m.caixa(A, [w2, y1 - y0, 6e-3], [0, (y0 + y1) / 2, 4e-3], { r: 5e-4, s: 1 });
+  for (const y of [y0 + e / 2, ym - 0.012, ym + 0.012, y1 - e / 2]) m.caixa(A, [w2 - 4e-3, e, d], [0, y, d / 2], { r: 1e-3 });
+  for (const y of [0.72, 1.04, 1.66, 1.97]) m.caixa(A, [w2 - 2 * e, e * 0.8, d - 0.03], [0, y, d / 2 - 0.012], { r: 1e-3, gi: false });
+  m.caixa("mdf", [4e-3, 0.62, 6e-3], [w2 / 2 + 1e-3, 0.86, d - 4e-3], { r: 5e-4, s: 1, gi: false });
   [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([s, k], i) => {
-    const a = k ? ym + 6e-3 : y0 + 4e-3, b = k ? y1 - 3e-3 : ym - 6e-3, W3 = w / 2 - 3e-3;
-    m.no("p" + i, [s * w / 2, 0, d], () => m.em(-s * (W3 / 2 + 1e-3), a, 0, () => folha(m, W3, b - a, { px: -s * (W3 / 2 - 0.034), py: k ? 0.115 : b - a - 0.115 })));
+    const a = k ? ym + 6e-3 : y0 + 4e-3, b = k ? y1 - 3e-3 : ym - 6e-3, W3 = w2 / 2 - 3e-3;
+    m.no("p" + i, [s * w2 / 2, 0, d], () => m.em(-s * (W3 / 2 + 1e-3), a, 0, () => folha(m, W3, b - a, { px: -s * (W3 / 2 - 0.034), py: k ? 0.115 : b - a - 0.115 })));
     S.push({ no: "p" + i, e: "y", max: -s * 1.7, at: i * 0.12 });
   });
   return abreFecha(feito(m, { arm_br: M.arm_br, creme: M.creme, mdf: M.mdf, cromo_v: M.cromo_v }), S);
 }
 function armarinho() {
-  const m = new Molde("mae_arm2"), A = "arm_br", w = 0.86, h = 0.42, d = 0.29, e = 0.016;
+  const m = new Molde("mae_arm2"), A = "arm_br", w2 = 0.86, h = 0.42, d = 0.29, e = 0.016;
   m.L = 0.15;
   const S = [];
-  for (const s of [-1, 1]) m.caixa(A, [e, h, d], [s * (w / 2 - e / 2), h / 2, d / 2], { r: 1e-3 });
-  m.caixa(A, [w, h, 6e-3], [0, h / 2, 4e-3], { r: 5e-4, s: 1 });
-  for (const y of [e / 2, h * 0.52, h - e / 2]) m.caixa(A, [w - 4e-3, e, d - (y > 0.1 && y < 0.3 ? 0.03 : 0)], [0, y, d / 2], { r: 1e-3 });
+  for (const s of [-1, 1]) m.caixa(A, [e, h, d], [s * (w2 / 2 - e / 2), h / 2, d / 2], { r: 1e-3 });
+  m.caixa(A, [w2, h, 6e-3], [0, h / 2, 4e-3], { r: 5e-4, s: 1 });
+  for (const y of [e / 2, h * 0.52, h - e / 2]) m.caixa(A, [w2 - 4e-3, e, d - (y > 0.1 && y < 0.3 ? 0.03 : 0)], [0, y, d / 2], { r: 1e-3 });
   for (const s of [-1, 1]) {
-    const W3 = w / 2 - 3e-3;
-    m.no("p" + (s > 0 ? 1 : 0), [s * w / 2, 0, d], () => m.em(-s * (W3 / 2 + 1e-3), 3e-3, 0, () => folha(m, W3, h - 6e-3, { ar: 0.055, px: -s * (W3 / 2 - 0.032), py: 0.16 })));
+    const W3 = w2 / 2 - 3e-3;
+    m.no("p" + (s > 0 ? 1 : 0), [s * w2 / 2, 0, d], () => m.em(-s * (W3 / 2 + 1e-3), 3e-3, 0, () => folha(m, W3, h - 6e-3, { ar: 0.055, px: -s * (W3 / 2 - 0.032), py: 0.16 })));
     S.push({ no: "p" + (s > 0 ? 1 : 0), e: "y", max: -s * 1.7, at: s > 0 ? 0.15 : 0 });
   }
   return abreFecha(feito(m, { arm_br: M.arm_br, creme: M.creme, cromo_v: M.cromo_v }), S);
@@ -229,8 +230,8 @@ function balcao() {
   m.no("c", [d, 0, Z - 4e-3], () => m.em(0, y0 + 4e-3, -(Z - 0.51) / 2 - 2e-3, () => folha(m, Z - 0.515, h - 8e-3, { mat: ch2, px: -(Z - 0.515) / 2 + 0.026, py: h - 0.15 }), [0, H, 0]));
   S.push({ no: "c", e: "y", max: -1.5 });
   for (const [i, a, b, s] of [[0, 0.506, 0.806, -1], [1, 0.812, 1.106, 1]]) {
-    const w = b - a;
-    m.no("p" + i, [s > 0 ? b : a, 0, d], () => m.em(-s * w / 2, y0 + 4e-3, 0, () => folha(m, w, h - 8e-3, { mat: i ? ch2 : "creme", px: -s * (w / 2 - 0.026), py: h - 0.13 })));
+    const w2 = b - a;
+    m.no("p" + i, [s > 0 ? b : a, 0, d], () => m.em(-s * w2 / 2, y0 + 4e-3, 0, () => folha(m, w2, h - 8e-3, { mat: i ? ch2 : "creme", px: -s * (w2 / 2 - 0.026), py: h - 0.13 })));
     S.push({ no: "p" + i, e: "y", max: s * 1.6 + (s < 0 ? 0 : 0), at: 0.1 * i });
   }
   const gh = [0.205, 0.165, 0.165, 0.185];
@@ -254,17 +255,17 @@ function balcao() {
     });
     S.push({ no: "g" + i, e: "pz", max: 0.3 - 0.05 * i, at: 0.12 * i });
   });
-  const t = 0.03, T2 = y1 + t, q = d + 0.035;
+  const t = 0.03, T2 = y1 + t, q2 = d + 0.035;
   const B2 = (L, f, o = {}) => m.superficie("cinza", (u, v) => {
     const s = v < 0.5 ? 0 : (v - 0.5) * 2, a = s * PI, k = f(u, v < 0.5 ? v * 2 : 1);
     return [k[0] + k[2] * Math.sin(a) * t / 2, T2 - t / 2 + Math.cos(a) * t / 2, k[1] + k[3] * Math.sin(a) * t / 2];
   }, { nu: Math.ceil(L * 14), nv: 22, gu: Math.ceil(L * 7), gv: 8, uvp: (p) => [p[0] + 0.3 * p[1], p[2] - p[1]], ...o });
-  B2(X - q, (u, v) => [q + (X - q) * u, q - 0.015 - (q - 0.015) * (1 - v), 0, 1], { inv: true });
-  B2(Z - q + 0.02, (u, v) => [(q - 0.015) * v, q + (Z + 0.012 - q) * u, 1, 0], {});
-  m.face("cinza", [0, T2, q], [q, 0, 0], [0, 0, -q], { L: 0.12 });
-  m.caixa("cinza", [X - 0.012, t, 4e-3], [X / 2, T2 - t / 2, q - 0.03], { r: 1e-3, gi: false });
-  m.face("cinza", [0, T2 - t, Z + 0.012], [q, 0, 0], [0, t, 0], { gi: false });
-  m.face("mdf", [X, T2 - t, q - 4e-3], [0, 0, -(q - 4e-3)], [0, t, 0], { gi: false });
+  B2(X - q2, (u, v) => [q2 + (X - q2) * u, q2 - 0.015 - (q2 - 0.015) * (1 - v), 0, 1], { inv: true });
+  B2(Z - q2 + 0.02, (u, v) => [(q2 - 0.015) * v, q2 + (Z + 0.012 - q2) * u, 1, 0], {});
+  m.face("cinza", [0, T2, q2], [q2, 0, 0], [0, 0, -q2], { L: 0.12 });
+  m.caixa("cinza", [X - 0.012, t, 4e-3], [X / 2, T2 - t / 2, q2 - 0.03], { r: 1e-3, gi: false });
+  m.face("cinza", [0, T2 - t, Z + 0.012], [q2, 0, 0], [0, t, 0], { gi: false });
+  m.face("mdf", [X, T2 - t, q2 - 4e-3], [0, 0, -(q2 - 4e-3)], [0, t, 0], { gi: false });
   m.caixa("cinza", [X, 0.05, 0.018], [X / 2, T2 + 0.024, 9e-3], { r: 6e-3, s: 3 });
   m.caixa("cinza", [0.018, 0.05, Z], [9e-3, T2 + 0.024, Z / 2], { r: 6e-3, s: 3 });
   return abreFecha(feito(m, { arm_br: M.arm_br, creme: M.creme, creme2: M.creme2, mdf: M.mdf, cinza: M.cinza, cromo_v: M.cromo_v, toco: { tex: "dono_ambar", cor: "#6b4a35", esc: [0.4, 0.4], rug: 1.2, det: "madeira" }, lasca: { tex: "dono_ambar", cor: "#7a5636", esc: [0.25, 0.25], rug: 1.2, det: "madeira" } }), S);
@@ -283,9 +284,9 @@ function bancada() {
   m.caixa(G, [l - 0.01, 7e-3, 0.016], [0, h + 28e-4, p - 9e-3], { r: 2e-3, s: 2, gi: false });
   cuba(m, cx, cz, 0.51, 0.36, h - 4e-3, 0.165, { mat: "cuba", ralo: 0.04, r: 0.055 });
   const wl = 0.135, wr = 0.15, hc = h - 0.05, uv = (ox, oy) => [ox, oy];
-  for (const [xa2, w, k] of [[x0 + 4e-3, wl, 0], [x1 - wr - 4e-3, wr, 1]]) {
-    m.caixa(A, [w, hc, p - 0.02], [xa2 + w / 2, hc / 2, p / 2 - 6e-3], { r: 25e-4, s: 2, veio: "x", uvz: [k * 0.11 + 0.02, 0.04] });
-    for (const y of [0.1, 0.572 + 0 + 0]) m.caixa(R2, [w + 16e-4, 32e-4, p - 0.0184], [xa2 + w / 2, k ? y * 0.98 - 0.02 : y + 0.02, p / 2 - 6e-3], { r: 4e-4, s: 1, gi: false });
+  for (const [xa2, w2, k] of [[x0 + 4e-3, wl, 0], [x1 - wr - 4e-3, wr, 1]]) {
+    m.caixa(A, [w2, hc, p - 0.02], [xa2 + w2 / 2, hc / 2, p / 2 - 6e-3], { r: 25e-4, s: 2, veio: "x", uvz: [k * 0.11 + 0.02, 0.04] });
+    for (const y of [0.1, 0.572 + 0 + 0]) m.caixa(R2, [w2 + 16e-4, 32e-4, p - 0.0184], [xa2 + w2 / 2, k ? y * 0.98 - 0.02 : y + 0.02, p / 2 - 6e-3], { r: 4e-4, s: 1, gi: false });
   }
   const xa = x0 + wl + 4e-3, xb = x1 - wr - 4e-3, W3 = xb - xa, xm = (xa + xb) / 2, yf = 0.205;
   m.caixa(A, [W3, yf - 2e-3, p - 0.055], [xm, yf / 2, (p - 0.055) / 2], { r: 2e-3, veio: "x", uvz: [0.05, 0.21] });
@@ -293,11 +294,11 @@ function bancada() {
   m.caixa("bruto", [W3, 0.115, 0.014], [xm, 0.0575, p - 0.052], { r: 4e-3, s: 2, disp: (x, y, z) => 6e-3 * ruido(x * 16, y * 18, 3) + 3e-3 * ruido(x * 46, y * 44, 5), Ld: 0.02 });
   {
     const s = new Shape();
-    [[xa + 0.21, 0.198], [xa + 0.22, 0.15], [xa + 0.205, 0.118], [xa + 0.24, 0.03], [xa + 0.93, 0.02], [xa + 0.93, 0.198]].forEach((q, k) => k ? s.lineTo(...q) : s.moveTo(...q));
+    [[xa + 0.21, 0.198], [xa + 0.22, 0.15], [xa + 0.205, 0.118], [xa + 0.24, 0.03], [xa + 0.93, 0.02], [xa + 0.93, 0.198]].forEach((q2, k) => k ? s.lineTo(...q2) : s.moveTo(...q2));
     s.closePath();
     m.em(0, 0, p - 0.046, () => m.superficie(A, (u, v) => {
-      const q = 0.205 + 0.03 * (1 - v) * 0;
-      const X = xa + q + u * (0.93 - q) - (1 - u) * 0.012 * Math.sin(v * 9) * (1 - v * 0.3);
+      const q2 = 0.205 + 0.03 * (1 - v) * 0;
+      const X = xa + q2 + u * (0.93 - q2) - (1 - u) * 0.012 * Math.sin(v * 9) * (1 - v * 0.3);
       return [X, 0.022 + v * 0.176, 5e-4];
     }, { nu: 40, nv: 14, gu: 6, gv: 2, esc: [0.725, 0.176] }));
     m.caixa(R2, [32e-4, 0.172, 2e-3], [xa + 0.545, 0.11, p - 0.045], { r: 4e-4, s: 1, gi: false });
@@ -321,39 +322,39 @@ function bancada() {
   m.tubo("arame", [[xa + 0.34, h - 0.07, p - 0.012], [xm + 0.1, h - 0.082, p - 0.01], [xb + 0.01, h - 0.068, p - 0.012]], 16e-4, { n: 30, lados: 6 });
   const cx0 = xa + 0.345, cL = xb - 5e-3 - cx0, on = (x) => 5e-3 * Math.sin(x * 41) + 4e-3 * Math.sin(x * 67 + 1) + 24e-4 * Math.sin(x * 113 + 2);
   m.no("cortina", [0, 0, 0], () => m.superficie("pano", (u, v) => {
-    const X = cx0 + u * cL, q = 1 - v, top = h - 0.071 - 0.012 * Math.sin(u * PI), bot = 0.15 - 0.028 * Math.sin(u * PI * 1.05) - 0.01 * Math.sin(u * 7);
+    const X = cx0 + u * cL, q2 = 1 - v, top = h - 0.071 - 0.012 * Math.sin(u * PI), bot = 0.15 - 0.028 * Math.sin(u * PI * 1.05) - 0.01 * Math.sin(u * 7);
     const y = bot + (top - bot) * v;
-    const amp = 0.45 + 0.9 * q;
-    return [X + 0.01 * q * Math.sin(u * 9) * (1 - u), y, p - 4e-3 + on(X) * amp * 1.25 + 0.01 * q * (1 - q) * Math.sin(u * PI * 3) + 25e-4 * Math.sin(v * 22 + X * 9) * (1 - v)];
-  }, { nu: 260, nv: 60, gu: 16, gv: 9, dupla: true, uvp: (P) => {
-    const s = Math.max(0, Math.min(1, (P[0] - cx0) / cL)) * 1.32, k = s < 0.66 ? s : 1.32 - s;
-    return [P[1] + 0.02, 1.0197 / 2.176 * 0.9 - k + 0];
+    const amp = 0.45 + 0.9 * q2;
+    return [X + 0.01 * q2 * Math.sin(u * 9) * (1 - u), y, p - 4e-3 + on(X) * amp * 1.25 + 0.01 * q2 * (1 - q2) * Math.sin(u * PI * 3) + 25e-4 * Math.sin(v * 22 + X * 9) * (1 - v)];
+  }, { nu: 260, nv: 60, gu: 16, gv: 9, dupla: true, uvp: (P2) => {
+    const s = Math.max(0, Math.min(1, (P2[0] - cx0) / cL)) * 1.32, k = s < 0.66 ? s : 1.32 - s;
+    return [P2[1] + 0.02, 1.0197 / 2.176 * 0.9 - k + 0];
   } }));
   const Pz = feito(m, { preto_g: M.preto_g, azul: M.azul, rejunte: { cor: "#2f2522", rug: 0.9 }, cuba: { cor: "#a7a6a4", rug: 0.27, met: 1, det: "escovado", detA: 0.5, dupla: 1 }, bruto: M.bruto, cereja: M.cereja, pvc: pl("#cfcabb", 0.5), pano: { tex: "mae_cortina", esc: [0.424, 0.9], rug: 1, nor: 0.8, pelo: 0.25, dupla: 1 }, arame: metal("#8f8f8c", 0.4) });
   return Pz;
 }
 function fogao() {
-  const m = new Molde("mae_fogao"), w = 0.76, d = 0.6, r = alea(5), I = "inox_u", yt2 = 0.845;
+  const m = new Molde("mae_fogao"), w2 = 0.76, d = 0.6, r = alea(5), I = "inox_u", yt2 = 0.845;
   m.L = 0.14;
-  for (const s of [-1, 1]) m.caixa("lat", [0.012, 0.7, d - 0.05], [s * (w / 2 - 6e-3), 0.47, -0.01], { r: 3e-3, s: 2 });
-  m.caixa("lat", [w - 0.02, 0.7, 0.012], [0, 0.47, -d / 2 + 0.012], { r: 2e-3 });
-  m.caixa("fundo_preto", [w - 0.03, 0.1, d - 0.08], [0, 0.17, -0.02], { r: 2e-3, gi: false });
-  m.caixa("fundo_preto", [w - 0.03, 0.05, d - 0.08], [0, 0.745, -0.02], { r: 2e-3, gi: false });
-  for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * (w / 2 - 0.055), 0, b * (d / 2 - 0.07), () => {
+  for (const s of [-1, 1]) m.caixa("lat", [0.012, 0.7, d - 0.05], [s * (w2 / 2 - 6e-3), 0.47, -0.01], { r: 3e-3, s: 2 });
+  m.caixa("lat", [w2 - 0.02, 0.7, 0.012], [0, 0.47, -d / 2 + 0.012], { r: 2e-3 });
+  m.caixa("fundo_preto", [w2 - 0.03, 0.1, d - 0.08], [0, 0.17, -0.02], { r: 2e-3, gi: false });
+  m.caixa("fundo_preto", [w2 - 0.03, 0.05, d - 0.08], [0, 0.745, -0.02], { r: 2e-3, gi: false });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * (w2 / 2 - 0.055), 0, b * (d / 2 - 0.07), () => {
     m.superficie("pre", (u, v) => {
       const t = u * 2 * PI, k = 0.75 + 0.25 * v, c = Math.cos(t), s = Math.sin(t), R2 = 1 / Math.pow(c ** 4 + s ** 4, 0.25);
       return [c * R2 * 0.036 * k, 0.115 * v, -s * R2 * 0.03 * k];
     }, { nu: 30, nv: 6, gu: 6, gv: 2, ciclo: true });
   });
   m.no("gav", [0, 0, 0], () => {
-    m.caixa("esmp", [w - 0.03, 0.13, 0.022], [0, 0.182, d / 2 - 0.026], { r: 8e-3, s: 4, L: 0.12 });
-    m.caixa("pre", [w - 0.05, 0.012, 0.02], [0, 0.246, d / 2 - 0.022], { r: 5e-3, s: 3, gi: false });
+    m.caixa("esmp", [w2 - 0.03, 0.13, 0.022], [0, 0.182, d / 2 - 0.026], { r: 8e-3, s: 4, L: 0.12 });
+    m.caixa("pre", [w2 - 0.05, 0.012, 0.02], [0, 0.246, d / 2 - 0.022], { r: 5e-3, s: 3, gi: false });
   });
-  for (const s of [-1, 1]) m.caixa(I, [0.03, 0.15, 0.026], [s * (w / 2 - 0.015), 0.18, d / 2 - 0.026], { r: 4e-3, s: 3, L: 0.12 });
+  for (const s of [-1, 1]) m.caixa(I, [0.03, 0.15, 0.026], [s * (w2 / 2 - 0.015), 0.18, d / 2 - 0.026], { r: 4e-3, s: 3, L: 0.12 });
   m.no("forno", [0, 0.262, d / 2 - 0.026], () => {
     const Hh = 0.432, jw = 0.47, jh = 0.25, jy = 0.205;
     for (const s of [-1, 1]) {
-      m.caixa(I, [0.02, Hh, 0.03], [s * (w / 2 - 0.011), Hh / 2, 0], { r: 4e-3, s: 3, L: 0.12 });
+      m.caixa(I, [0.02, Hh, 0.03], [s * (w2 / 2 - 0.011), Hh / 2, 0], { r: 4e-3, s: 3, L: 0.12 });
     }
     const Q = (mt, a, b, cy, e, z, o) => {
       for (const s of [-1, 1]) m.caixa(mt, [(a - jw) / 2, b, e], [s * (jw / 2 + (a - jw) / 4), cy, z], o);
@@ -361,23 +362,23 @@ function fogao() {
       m.caixa(mt, [jw, t - jy - jh / 2, e], [0, (t + jy + jh / 2) / 2, z], o);
       m.caixa(mt, [jw, jy - jh / 2 - f, e], [0, (jy - jh / 2 + f) / 2, z], o);
     };
-    Q("vfr", w - 0.046, Hh - 6e-3, Hh / 2, 8e-3, 0.012, { r: 15e-4, s: 2, L: 0.12 });
-    Q("fundo_preto", w - 0.05, Hh - 0.02, Hh / 2, 6e-3, -8e-3, { r: 1e-3, s: 1, gi: false });
+    Q("vfr", w2 - 0.046, Hh - 6e-3, Hh / 2, 8e-3, 0.012, { r: 15e-4, s: 2, L: 0.12 });
+    Q("fundo_preto", w2 - 0.05, Hh - 0.02, Hh / 2, 6e-3, -8e-3, { r: 1e-3, s: 1, gi: false });
     for (const z of [0.0145, -6e-3]) m.caixa("vjan", [jw + 2e-3, jh + 2e-3, 14e-4], [0, jy, z], { r: 4e-4, s: 1, gi: false });
-    for (const s of [-1, 1]) for (let k = 0; k < 11; k++) m.caixa("fundo_preto", [22e-4, 0.215, 22e-4], [s * (w / 2 - 0.06 - (k - 5) * 62e-4), jy + 4e-3, 0.0166], { r: 6e-4, s: 1, gi: false });
-    for (const s of [-1, 1]) m.caixa("pre", [0.074, 0.232, 25e-4], [s * (w / 2 - 0.06), jy + 4e-3, 0.0162], { r: 8e-4, s: 1, gi: false });
+    for (const s of [-1, 1]) for (let k = 0; k < 11; k++) m.caixa("fundo_preto", [22e-4, 0.215, 22e-4], [s * (w2 / 2 - 0.06 - (k - 5) * 62e-4), jy + 4e-3, 0.0166], { r: 6e-4, s: 1, gi: false });
+    for (const s of [-1, 1]) m.caixa("pre", [0.074, 0.232, 25e-4], [s * (w2 / 2 - 0.06), jy + 4e-3, 0.0162], { r: 8e-4, s: 1, gi: false });
     m.em(0.155, 0.046, 0.0162, () => {
       escreve(m, "prata", "Continental", 0.0125, [0, 0, 0], { alto: 3e-4 });
       m.em(-0.072, 0, 0, () => m.caixa("prata", [0.022, 85e-4, 4e-4], [0, 0, 0], { r: 4e-3, s: 2, gi: false }));
     });
     m.superficie("pux", (u, v) => {
-      const q = Math.abs(2 * u - 1), a = v * 2 * PI, X = (u - 0.5) * (w - 0.052), z = 0.03 + 0.03 * (1 - q ** 2.4), y = 0.404 - 0.018 * (1 - q ** 2);
+      const q2 = Math.abs(2 * u - 1), a = v * 2 * PI, X = (u - 0.5) * (w2 - 0.052), z = 0.03 + 0.03 * (1 - q2 ** 2.4), y = 0.404 - 0.018 * (1 - q2 ** 2);
       return [X, y + Math.sin(a) * 0.015, z + Math.cos(a) * 85e-4 * (1 + 0.2 * Math.sin(a))];
     }, { nu: 60, nv: 22, gu: 9, gv: 4, ciclo: false });
-    for (const s of [-1, 1]) m.caixa("pux", [0.026, 0.03, 0.044], [s * (w / 2 - 0.04), 0.403, 0.02], { r: 7e-3, s: 3, gi: false });
+    for (const s of [-1, 1]) m.caixa("pux", [0.026, 0.03, 0.044], [s * (w2 / 2 - 0.04), 0.403, 0.02], { r: 7e-3, s: 3, gi: false });
   });
   m.em(0, 0.47, 0, () => {
-    const W3 = w - 0.13, a = -0.19, b = 0.19, z0 = -0.24, z1 = 0.255;
+    const W3 = w2 - 0.13, a = -0.19, b = 0.19, z0 = -0.24, z1 = 0.255;
     m.face("forno", [-W3 / 2, a, z0], [W3, 0, 0], [0, b - a, 0], { gi: false });
     m.face("forno", [-W3 / 2, a, z1], [W3, 0, 0], [0, 0, z0 - z1], { gi: false });
     m.face("forno", [-W3 / 2, b, z0], [W3, 0, 0], [0, 0, z1 - z0], { gi: false });
@@ -387,7 +388,7 @@ function fogao() {
     for (const z of [z0 + 0.01, 0, z1 - 0.03]) m.tubo("arame_c", [[-W3 / 2 + 4e-3, -0.021, z], [W3 / 2 - 4e-3, -0.021, z]], 26e-4, { reto: true, lados: 8 });
   });
   m.em(0, 0.77, d / 2 - 0.016, () => {
-    m.caixa(I, [w, 0.136, 0.03], [0, 0, 0], { r: 0.01, s: 5, L: 0.12 });
+    m.caixa(I, [w2, 0.136, 0.03], [0, 0, 0], { r: 0.01, s: 5, L: 0.12 });
     const kn = (x, g, R2 = 0.0225) => m.em(x, -4e-3, 0.015, () => {
       m.em(0, 0, 0, () => {
         m.revolve("pre_b", [[R2 + 25e-4, 0], [R2 + 22e-4, 4e-3], [R2, 6e-3], [R2 * 0.93, 0.02], [R2 * 0.86, 0.0235], [0, 0.0245]], { seg: 40, gi: false });
@@ -408,10 +409,10 @@ function fogao() {
       disco(m, "tinta_c", 85e-4, 8e-3);
     }, [H, 0, 0]);
   });
-  m.caixa(I, [w, 0.014, d - 0.01], [0, yt2 - 0.012, -2e-3], { r: 6e-3, s: 4, L: 0.1 });
-  for (const s of [-1, 1]) m.caixa(I, [0.016, 0.012, d - 0.014], [s * (w / 2 - 9e-3), yt2 - 4e-3, -2e-3], { r: 5e-3, s: 4, gi: false });
-  for (const s of [-1, 1]) m.caixa(I, [w - 0.02, 0.012, 0.016], [0, yt2 - 4e-3, s * (d / 2 - 0.015) - 2e-3], { r: 5e-3, s: 4, gi: false });
-  m.caixa(I, [w - 0.02, 0.016, 0.03], [0, yt2 + 4e-3, -d / 2 + 0.022], { r: 6e-3, s: 4, gi: false });
+  m.caixa(I, [w2, 0.014, d - 0.01], [0, yt2 - 0.012, -2e-3], { r: 6e-3, s: 4, L: 0.1 });
+  for (const s of [-1, 1]) m.caixa(I, [0.016, 0.012, d - 0.014], [s * (w2 / 2 - 9e-3), yt2 - 4e-3, -2e-3], { r: 5e-3, s: 4, gi: false });
+  for (const s of [-1, 1]) m.caixa(I, [w2 - 0.02, 0.012, 0.016], [0, yt2 - 4e-3, s * (d / 2 - 0.015) - 2e-3], { r: 5e-3, s: 4, gi: false });
+  m.caixa(I, [w2 - 0.02, 0.016, 0.03], [0, yt2 + 4e-3, -d / 2 + 0.022], { r: 6e-3, s: 4, gi: false });
   for (let k = 0; k < 9; k++) m.caixa("fundo_preto", [0.02, 6e-4, 6e-3], [(k - 4) * 0.03, yt2 + 0.0122, -d / 2 + 0.022], { r: 2e-4, s: 1, gi: false });
   const yq = yt2 - 5e-3, B2 = [[-0.25, -0.125, 0.036], [-0.25, 0.125, 0.045], [0, -0.125, 0.045], [0, 0.125, 0.036], [0.25, -0.125, 0.036], [0.25, 0.125, 0.045]];
   for (const [x, z, R2] of B2) m.em(x, yq, z, () => {
@@ -437,70 +438,70 @@ function fogao() {
   }
   for (let i = 0; i < 46; i++) {
     const e = 1e-3 + 3e-3 * r() ** 2;
-    m.em((r() - 0.5) * (w - 0.06), yq + 22e-4, (r() - 0.5) * (d - 0.1), () => disco(m, "queim", e, 2e-4, { seg: 8 }));
+    m.em((r() - 0.5) * (w2 - 0.06), yq + 22e-4, (r() - 0.5) * (d - 0.1), () => disco(m, "queim", e, 2e-4, { seg: 8 }));
   }
-  for (let i = 0; i < 20; i++) m.em((r() - 0.5) * (w - 0.05), 0.712 + 0.02 * r(), d / 2 - 8e-4, () => disco(m, "queim", 8e-4 + 22e-4 * r() ** 2, 3e-4, { seg: 8 }), [H, 0, 0]);
+  for (let i = 0; i < 20; i++) m.em((r() - 0.5) * (w2 - 0.05), 0.712 + 0.02 * r(), d / 2 - 8e-4, () => disco(m, "queim", 8e-4 + 22e-4 * r() ** 2, 3e-4, { seg: 8 }), [H, 0, 0]);
   B2.forEach(([x, z, R2], i) => chamas(m, "fogo" + i, x, yq + 0.0145, z, R2 + 2e-3, { n: Math.round(R2 * 640), alt: 0.75 }));
   const p = feito(m, { ...M_CHAMA, inox_u: M.inox_u, lat: pl("#c9c6bd", 0.4), pre: pl("#17181a", 0.5), pre_b: pl("#141416", 0.34), esmp: { cor: "#121316", rug: 0.22, det: "polido", f0: 0.05 }, vfr: { cor: "#0e0f11", rug: 0.09, f0: 0.05 }, vjan: { cor: "#1c1a18", rug: 0.05, vidro: 1, op: 0.42, dupla: 1 }, prata: { cor: "#a9abad", rug: 0.4, met: 1 }, pux: metal("#b9b4a6", 0.36), forno: { cor: "#1a1b1d", rug: 0.4, det: "polido", f0: 0.05, dupla: 1 }, arame: { cor: "#17171a", rug: 0.4, det: "plastico", detA: 0.4, f0: 0.05 }, arame_c: metal("#a5a6a8", 0.3), alub: metal("#807c74", 0.5), tinta: { cor: "#26282b", rug: 0.6 }, tinta_c: { cor: "#7d8286", rug: 0.5 }, queim: { cor: "#4a2f1c", rug: 0.85 } });
   p.fogos = B2.map(([x, z, R2]) => [x, z, yt2 + 0.04, R2]);
   return comFogo(abreFecha(p, [{ no: "forno", e: "x", max: 1.45 }, { no: "gav", e: "pz", max: 0.22, at: 0.6 }]), 6, 1);
 }
 function geladeira() {
-  const m = new Molde("mae_gela"), w = 0.66, d = 0.64, h = 1.68, B2 = "bege", zc = d / 2 - 0.075;
+  const m = new Molde("mae_gela"), w2 = 0.66, d = 0.64, h = 1.68, B2 = "bege", zc = d / 2 - 0.075;
   m.L = 0.17;
   const A = [{ no: "pb", e: "y", max: 1.75 }, { no: "pa", e: "y", max: 1.55, at: 0.35 }];
-  for (const s of [-1, 1]) m.caixa(B2, [0.03, h - 0.08, zc + d / 2], [s * (w / 2 - 0.015), 0.06 + (h - 0.08) / 2, (zc - d / 2) / 2], { r: 6e-3, s: 3 });
-  m.caixa(B2, [w, 0.03, zc + d / 2], [0, h - 0.015, (zc - d / 2) / 2], { r: 8e-3, s: 3 });
-  m.caixa(B2, [w - 0.02, h - 0.08, 0.02], [0, 0.06 + (h - 0.08) / 2, -d / 2 + 0.012], { r: 3e-3 });
-  m.caixa("fundo_preto", [w - 0.04, 0.05, d - 0.14], [0, 0.045, -0.03], { r: 3e-3, gi: false });
-  m.caixa(B2, [w - 0.06, 0.05, zc + d / 2 - 0.03], [0, 1.18, (zc - d / 2) / 2], { r: 3e-3, gi: false });
-  m.caixa("int", [w - 0.06, 0.05, zc + d / 2 - 0.03], [0, 0.105, (zc - d / 2) / 2], { r: 3e-3, gi: false });
-  for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * (w / 2 - 0.07), 0, b * (d / 2 - 0.11), () => {
+  for (const s of [-1, 1]) m.caixa(B2, [0.03, h - 0.08, zc + d / 2], [s * (w2 / 2 - 0.015), 0.06 + (h - 0.08) / 2, (zc - d / 2) / 2], { r: 6e-3, s: 3 });
+  m.caixa(B2, [w2, 0.03, zc + d / 2], [0, h - 0.015, (zc - d / 2) / 2], { r: 8e-3, s: 3 });
+  m.caixa(B2, [w2 - 0.02, h - 0.08, 0.02], [0, 0.06 + (h - 0.08) / 2, -d / 2 + 0.012], { r: 3e-3 });
+  m.caixa("fundo_preto", [w2 - 0.04, 0.05, d - 0.14], [0, 0.045, -0.03], { r: 3e-3, gi: false });
+  m.caixa(B2, [w2 - 0.06, 0.05, zc + d / 2 - 0.03], [0, 1.18, (zc - d / 2) / 2], { r: 3e-3, gi: false });
+  m.caixa("int", [w2 - 0.06, 0.05, zc + d / 2 - 0.03], [0, 0.105, (zc - d / 2) / 2], { r: 3e-3, gi: false });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * (w2 / 2 - 0.07), 0, b * (d / 2 - 0.11), () => {
     m.cilindro("rod", 0.055, 0.016, { y: 0.012, gs: 10, seg: 44 });
     m.cilindro("rod", 0.03, 0.04, { y: 0.024, gi: false });
     m.em(0.03 * a, 0.011, 0, () => m.esfera("rod", 0.011, { seg: 16, gi: false }));
     m.em(-0.03 * a, 0.011, 0.02, () => m.esfera("rod", 0.011, { seg: 16, gi: false }));
   });
-  const Z = (x) => zc + 0.062 + 0.012 * (1 - Math.min(1, (2 * x / w) ** 2)), porta = (y0, y1, dob) => {
+  const Z = (x) => zc + 0.062 + 0.012 * (1 - Math.min(1, (2 * x / w2) ** 2)), porta = (y0, y1, dob) => {
     m.superficie(B2, (u, v) => {
-      const X = (u - 0.5) * w, e = 0.016, q = Math.max(0, 1 - Math.min(u, 1 - u) * w / e), hh = y1 - y0, rr = Math.max(0, 1 - Math.min(v, 1 - v) * hh / 0.014), y = y0 + hh * v;
-      let z = Z(X) - e * (1 - Math.sqrt(Math.max(0, 1 - q * q))) - 0.012 * (1 - Math.sqrt(Math.max(0, 1 - rr * rr)));
+      const X = (u - 0.5) * w2, e = 0.016, q2 = Math.max(0, 1 - Math.min(u, 1 - u) * w2 / e), hh = y1 - y0, rr = Math.max(0, 1 - Math.min(v, 1 - v) * hh / 0.014), y = y0 + hh * v;
+      let z = Z(X) - e * (1 - Math.sqrt(Math.max(0, 1 - q2 * q2))) - 0.012 * (1 - Math.sqrt(Math.max(0, 1 - rr * rr)));
       if (dob) {
-        const k = (y - dob - 0.022 * (1 - (2 * X / w) ** 2) + 0.011) / 0.01;
+        const k = (y - dob - 0.022 * (1 - (2 * X / w2) ** 2) + 0.011) / 0.01;
         z += k < 0 ? -6e-3 : k < 1 ? -6e-3 * (1 - k * k * (3 - 2 * k)) : 0;
       }
       return [X, y, z];
-    }, { nu: 72, nv: 110, gu: 7, gv: Math.max(4, Math.round((y1 - y0) / 0.13)), esc: [w, y1 - y0] });
-    for (const s of [-1, 1]) m.caixa(B2, [5e-3, y1 - y0 - 0.018, 0.05], [s * (w / 2 - 25e-4), (y0 + y1) / 2, zc + 0.026], { r: 2e-3, gi: false });
-    for (const y of [y0 + 3e-3, y1 - 3e-3]) m.caixa(B2, [w - 6e-3, 5e-3, 0.05], [0, y, zc + 0.028], { r: 2e-3, gi: false });
-    m.caixa("borr", [w - 0.024, y1 - y0 - 0.014, 0.012], [0, (y0 + y1) / 2, zc - 1e-3], { r: 4e-3, gi: false });
-    m.caixa("int", [w - 0.06, y1 - y0 - 0.05, 0.01], [0, (y0 + y1) / 2, zc - 0.01], { r: 4e-3, gi: false });
+    }, { nu: 72, nv: 110, gu: 7, gv: Math.max(4, Math.round((y1 - y0) / 0.13)), esc: [w2, y1 - y0] });
+    for (const s of [-1, 1]) m.caixa(B2, [5e-3, y1 - y0 - 0.018, 0.05], [s * (w2 / 2 - 25e-4), (y0 + y1) / 2, zc + 0.026], { r: 2e-3, gi: false });
+    for (const y of [y0 + 3e-3, y1 - 3e-3]) m.caixa(B2, [w2 - 6e-3, 5e-3, 0.05], [0, y, zc + 0.028], { r: 2e-3, gi: false });
+    m.caixa("borr", [w2 - 0.024, y1 - y0 - 0.014, 0.012], [0, (y0 + y1) / 2, zc - 1e-3], { r: 4e-3, gi: false });
+    m.caixa("int", [w2 - 0.06, y1 - y0 - 0.05, 0.01], [0, (y0 + y1) / 2, zc - 0.01], { r: 4e-3, gi: false });
     for (const y of y1 - y0 > 0.7 ? [0.16, 0.5, 0.8] : [y0 + 0.06, y0 + 0.25]) {
-      m.caixa("acr", [w - 0.1, 0.06, 4e-3], [0, y + 0.032, zc - 0.11], { r: 15e-4, s: 2, gi: false });
-      m.caixa("int", [w - 0.1, 7e-3, 0.1], [0, y - 4e-3, zc - 0.062], { r: 2e-3, s: 2, gi: false });
+      m.caixa("acr", [w2 - 0.1, 0.06, 4e-3], [0, y + 0.032, zc - 0.11], { r: 15e-4, s: 2, gi: false });
+      m.caixa("int", [w2 - 0.1, 7e-3, 0.1], [0, y - 4e-3, zc - 0.062], { r: 2e-3, s: 2, gi: false });
     }
   };
   const cabo = (y0, y1) => {
-    m.caixa("cabo_b", [0.036, y1 - y0 + 0.02, 0.012], [-w / 2 + 0.026, (y0 + y1) / 2, Z(-w / 2 + 0.03) - 4e-3], { r: 55e-4, s: 4, gi: false });
-    m.caixa("pre", [0.024, y1 - y0, 0.02], [-w / 2 + 0.026, (y0 + y1) / 2, Z(-w / 2 + 0.03) + 2e-3], { r: 75e-4, s: 4, gi: false });
+    m.caixa("cabo_b", [0.036, y1 - y0 + 0.02, 0.012], [-w2 / 2 + 0.026, (y0 + y1) / 2, Z(-w2 / 2 + 0.03) - 4e-3], { r: 55e-4, s: 4, gi: false });
+    m.caixa("pre", [0.024, y1 - y0, 0.02], [-w2 / 2 + 0.026, (y0 + y1) / 2, Z(-w2 / 2 + 0.03) + 2e-3], { r: 75e-4, s: 4, gi: false });
   };
   const ys = 1.192;
-  m.no("pa", [w / 2, 0, zc], () => m.em(-w / 2, 0, -zc, () => {
+  m.no("pa", [w2 / 2, 0, zc], () => m.em(-w2 / 2, 0, -zc, () => {
     porta(ys + 4e-3, h - 0.01, ys + 0.105);
     cabo(ys + 0.13, ys + 0.31);
     const y = h - 0.052;
-    m.caixa("pre", [w * 0.72, 0.026, 6e-3], [0.02, y, Z(0) - 15e-4], { r: 25e-4, s: 3, gi: false });
-    escreve(m, "prata", "Zyrium", 95e-4, [-w * 0.29 + 0.02, y, Z(-0.18) + 4e-3], { alto: 3e-4 });
-    escreve(m, "prata", "TWO DOOR 440", 5e-3, [w * 0.26 + 0.02, y, Z(0.17) + 4e-3], { alto: 3e-4 });
+    m.caixa("pre", [w2 * 0.72, 0.026, 6e-3], [0.02, y, Z(0) - 15e-4], { r: 25e-4, s: 3, gi: false });
+    escreve(m, "prata", "Zyrium", 95e-4, [-w2 * 0.29 + 0.02, y, Z(-0.18) + 4e-3], { alto: 3e-4 });
+    escreve(m, "prata", "TWO DOOR 440", 5e-3, [w2 * 0.26 + 0.02, y, Z(0.17) + 4e-3], { alto: 3e-4 });
     m.caixa("prata", [0.028, 0.016, 14e-4], [0.02, y, Z(0) + 22e-4], { r: 3e-3, s: 3, gi: false });
   }));
-  m.no("pb", [w / 2, 0, zc], () => m.em(-w / 2, 0, -zc, () => {
+  m.no("pb", [w2 / 2, 0, zc], () => m.em(-w2 / 2, 0, -zc, () => {
     porta(0.085, ys - 4e-3);
     cabo(ys - 0.34, ys - 0.055);
     m.caixa("prata", [0.052, 0.01, 2e-3], [0, ys - 0.03, Z(0) - 3e-3], { r: 2e-3, s: 3, gi: false });
   }));
   m.no("dentro", [0, 0, 0], () => {
-    const W3 = w - 0.07, z0 = -d / 2 + 0.05, z1 = zc - 4e-3;
+    const W3 = w2 - 0.07, z0 = -d / 2 + 0.05, z1 = zc - 4e-3;
     for (const [y0, y1] of [[0.13, 1.155], [1.205, h - 0.034]]) {
       const HH = y1 - y0;
       m.face("int", [-W3 / 2, y0, z0], [W3, 0, 0], [0, HH, 0], { gi: false });
@@ -542,20 +543,20 @@ var { PI: PI2, sin, cos, abs, max, min, pow } = Math;
 var H2 = PI2 / 2;
 var disco2 = (m, mat, r, h, o = {}) => m.cilindro(mat, r, h, { gi: false, seg: 36, b: min(6e-4, h * 0.3), ...o });
 var uvR = (n, i = 0) => {
-  const [x, y, w, h] = ROT[n];
-  return { uv0: [x + w * i, y + h * (1 - i)], esc: [w * (1 - 2 * i), -h * (1 - 2 * i)] };
+  const [x, y, w2, h] = ROT[n];
+  return { uv0: [x + w2 * i, y + h * (1 - i)], esc: [w2 * (1 - 2 * i), -h * (1 - 2 * i)] };
 };
 var rot = (m, n, o, u, v, { mat = "rot", ins = 0 } = {}) => {
-  const q = uvR(n, ins);
-  m.face(mat, o, u, v, { uv: q.uv0, eu: q.esc[0] / Math.hypot(...u), ev: q.esc[1] / Math.hypot(...v), gi: false, nu: 1, nv: 1 });
+  const q2 = uvR(n, ins);
+  m.face(mat, o, u, v, { uv: q2.uv0, eu: q2.esc[0] / Math.hypot(...u), ev: q2.esc[1] / Math.hypot(...v), gi: false, nu: 1, nv: 1 });
 };
 var abr = (m, n, r, h, y, a, { mat = "rot", ins = 0 } = {}) => m.superficie(mat, (u, v) => {
   const t = (u - 0.5) * a, R2 = typeof r === "function" ? r(y + v * h) : r;
   return [sin(t) * R2, y + v * h, cos(t) * R2];
 }, { nu: 36, nv: 10, gi: false, ...uvR(n, ins) });
 var sq = (a, n) => {
-  const c = cos(a), s = sin(a), q = pow(pow(abs(c), n) + pow(abs(s), n), -1 / n);
-  return [c * q, s * q];
+  const c = cos(a), s = sin(a), q2 = pow(pow(abs(c), n) + pow(abs(s), n), -1 / n);
+  return [c * q2, s * q2];
 };
 var PT = { cor: "#0f0f11", rug: 0.17, det: "polido", detA: 0.3, f0: 0.05, suj: 0.25 };
 var GR = { cor: "#c9c6c0", rug: 0.34, met: 1, det: "escovado", detA: 0.6, suj: 0.3 };
@@ -576,8 +577,8 @@ function chaleira() {
     return [-cos(a) * (F(y) + 0.02 * k * v ** 1.6), y, sin(a) * F(y)];
   }, { nu: 30, nv: 16, gi: false, dupla: true });
   m.superficie("pt", (u, v) => {
-    const P = [[0.058, 0.214], [0.095, 0.222], [0.128, 0.196], [0.136, 0.15], [0.122, 0.1], [0.096, 0.066], [0.07, 0.052]], C = new CatmullRomCurve3(P.map((p2) => new Vector3(p2[0], p2[1], 0))), p = C.getPoint(v), t = C.getTangent(v), a = u * 2 * PI2, w = 0.0165, h = 0.0115;
-    return [p.x - t.y * cos(a) * h, p.y + t.x * cos(a) * h, sin(a) * w];
+    const P2 = [[0.058, 0.214], [0.095, 0.222], [0.128, 0.196], [0.136, 0.15], [0.122, 0.1], [0.096, 0.066], [0.07, 0.052]], C = new CatmullRomCurve3(P2.map((p2) => new Vector3(p2[0], p2[1], 0))), p = C.getPoint(v), t = C.getTangent(v), a = u * 2 * PI2, w2 = 0.0165, h = 0.0115;
+    return [p.x - t.y * cos(a) * h, p.y + t.x * cos(a) * h, sin(a) * w2];
   }, { nu: 28, nv: 60, gu: 6, gv: 8, ciclo: true, dupla: true });
   m.em(0.112, 0.219, 0, () => m.caixa("cinza_cl", [0.04, 6e-3, 0.02], [0, 0, 0], { r: 28e-4, s: 3, gi: false }), [0, 0, -0.55]);
   const na = (a, y, f, k = 0) => m.em(sin(a) * (F(y) + k), y, cos(a) * (F(y) + k), f, [0, a, 0]);
@@ -595,26 +596,26 @@ function chaleira() {
   return feito(m, { pt: PT, pt2: pl("#1a1a1c", 0.3), visor: { cor: "#a9b0b2", rug: 0.18, f0: 0.05 }, prata: { cor: "#d3d4d3", rug: 0.4 }, cinza_cl: pl("#b1ada2", 0.35), fio: FIO });
 }
 function airfryer() {
-  const m = new Molde("mae_air"), w = 0.3, d = 0.33, h = 0.33, n = 3.6;
+  const m = new Molde("mae_air"), w2 = 0.3, d = 0.33, h = 0.33, n = 3.6;
   m.L = 0.09;
   const R2 = (a, x, z) => {
-    const q = sq(a, n);
-    return [q[0] * x, q[1] * z];
+    const q2 = sq(a, n);
+    return [q2[0] * x, q2[1] * z];
   };
   const larg = (y) => y < 0.185 ? 0.9 + 0.1 * pow(min(1, y / 0.1), 0.6) : 1 - 0.03 * (y - 0.185) / 0.145 - 0.3 * (1 - Math.sqrt(max(0, 1 - pow(max(0, (y - 0.215) / 0.115), 2.4))));
   const casca = (y0, y1) => m.superficie("pt", (u, v) => {
-    const y = y0 + (y1 - y0) * v, k = larg(y), [x, z] = R2(u * 2 * PI2, w / 2 * k, d / 2 * k);
+    const y = y0 + (y1 - y0) * v, k = larg(y), [x, z] = R2(u * 2 * PI2, w2 / 2 * k, d / 2 * k);
     return [x, y, -z];
   }, { nu: 120, nv: 34, gu: 14, gv: 5, ciclo: true });
   casca(6e-3, 0.19);
   casca(0.194, h - 2e-3);
   m.superficie("pt", (u, v) => {
-    const k = larg(h - 2e-3) * (1 - v), [x, z] = R2(u * 2 * PI2, w / 2 * k, d / 2 * k);
+    const k = larg(h - 2e-3) * (1 - v), [x, z] = R2(u * 2 * PI2, w2 / 2 * k, d / 2 * k);
     return [x, h - 2e-3 + 0.01 * sin(v * H2), -z];
   }, { nu: 80, nv: 8, gu: 8, gv: 2, ciclo: true });
-  m.caixa("fundo_preto", [w * 0.8, 6e-3, d * 0.8], [0, 0.192, 0], { r: 2e-3, gi: false });
+  m.caixa("fundo_preto", [w2 * 0.8, 6e-3, d * 0.8], [0, 0.192, 0], { r: 2e-3, gi: false });
   const fr = (x, y, o = 0) => {
-    const k = larg(y), X = min(0.9999, abs(x) / (w / 2 * k));
+    const k = larg(y), X = min(0.9999, abs(x) / (w2 / 2 * k));
     return pow(1 - X ** n, 1 / n) * d / 2 * k + o;
   };
   m.superficie("inoxf", (u, v) => {
@@ -697,8 +698,8 @@ function pressao() {
   }, { nu: 30, nv: 1, gi: false, dupla: true });
   abr(m, "presmarca", R2 + 0.0108, 0.044, 0.23, 1.14, { mat: "rot_br", ins: 4e-3 });
   m.superficie("pt", (u, v) => {
-    const a = PI2 * (0.07 + 0.86 * u), t = v * 2 * PI2, X = -cos(a) * 0.128, Y = 0.262 + sin(a) * 0.078, q = (x) => Math.sign(x) * abs(x) ** 0.6;
-    return [X - cos(a) * 0.8 * q(sin(t)) * 85e-4, Y + sin(a) * q(sin(t)) * 85e-4, q(cos(t)) * 0.02];
+    const a = PI2 * (0.07 + 0.86 * u), t = v * 2 * PI2, X = -cos(a) * 0.128, Y = 0.262 + sin(a) * 0.078, q2 = (x) => Math.sign(x) * abs(x) ** 0.6;
+    return [X - cos(a) * 0.8 * q2(sin(t)) * 85e-4, Y + sin(a) * q2(sin(t)) * 85e-4, q2(cos(t)) * 0.02];
   }, { nu: 60, nv: 24, gu: 8, gv: 4, inv: true });
   m.em(0.055, 0.3, -0.06, () => {
     disco2(m, "pt", 0.018, 0.014);
@@ -736,12 +737,12 @@ function poteBiscuit({ k = 1, nome = true } = {}) {
   const m = new Molde("mae_pote" + (nome ? 1 : 2));
   const r = 0.062 * k, h = 0.15 * k;
   m.L = 0.06;
-  const P = [[0, 2e-3], [r * 0.8, 1e-3], [r * 0.96, 6e-3], [r, 0.018], [r, h * 0.72], [r * 0.86, h * 0.92], [r * 0.8, h]];
-  m.revolve("vid", P, { seg: 72, gi: false });
-  m.revolve("vid", P.map(([a, b]) => [a * 0.965, b + 2e-3]), { seg: 72, gi: false });
+  const P2 = [[0, 2e-3], [r * 0.8, 1e-3], [r * 0.96, 6e-3], [r, 0.018], [r, h * 0.72], [r * 0.86, h * 0.92], [r * 0.8, h]];
+  m.revolve("vid", P2, { seg: 72, gi: false });
+  m.revolve("vid", P2.map(([a, b]) => [a * 0.965, b + 2e-3]), { seg: 72, gi: false });
   m.superficie("far", (u, v) => {
-    const a = u * 2 * PI2, q2 = v * r * 0.95;
-    return [cos(a) * q2, 0.018 + 0.014 * v * (1 + 0.5 * sin(a + 1)) + 3e-3 * ruido(cos(a) * q2 * 60, sin(a) * q2 * 60), -sin(a) * q2];
+    const a = u * 2 * PI2, q3 = v * r * 0.95;
+    return [cos(a) * q3, 0.018 + 0.014 * v * (1 + 0.5 * sin(a + 1)) + 3e-3 * ruido(cos(a) * q3 * 60, sin(a) * q3 * 60), -sin(a) * q3];
   }, { nu: 50, nv: 12, gi: false, ciclo: true });
   m.superficie("far", (u, v) => {
     const a = u * 2 * PI2;
@@ -749,8 +750,8 @@ function poteBiscuit({ k = 1, nome = true } = {}) {
   }, { nu: 50, nv: 3, gi: false, ciclo: true });
   const T2 = h;
   m.superficie("bis", (u, v) => {
-    const a = u * 2 * PI2, q2 = v, R2 = r * (0.3 + 0.88 * q2) * (1 + 0.045 * sin(a * 18) * max(0, q2 - 0.72) / 0.28);
-    const y = T2 + 0.03 * (1 - pow(q2, 3)) - (q2 > 0.72 ? 0.03 * (q2 - 0.72) / 0.28 : 0) + 12e-4 * sin(a * 60) * q2;
+    const a = u * 2 * PI2, q3 = v, R2 = r * (0.3 + 0.88 * q3) * (1 + 0.045 * sin(a * 18) * max(0, q3 - 0.72) / 0.28);
+    const y = T2 + 0.03 * (1 - pow(q3, 3)) - (q3 > 0.72 ? 0.03 * (q3 - 0.72) / 0.28 : 0) + 12e-4 * sin(a * 60) * q3;
     return [cos(a) * R2, y, -sin(a) * R2];
   }, { nu: 200, nv: 34, gu: 12, gv: 5, ciclo: true, dupla: true, inv: true });
   m.revolve("bis", [[0, T2 + 0.031], [r * 0.31, T2 + 0.03]].reverse(), { seg: 40, gi: false });
@@ -762,18 +763,18 @@ function poteBiscuit({ k = 1, nome = true } = {}) {
     }
     m.tubo("bis2", p, 36e-4, { fechado: true, n: 300, lados: 8 });
   }
-  const q = alea(nome ? 3 : 8);
+  const q2 = alea(nome ? 3 : 8);
   for (let i = 0; i < 26; i++) {
-    const a = q() * 2 * PI2, R2 = q() * r * 0.52;
-    m.em(cos(a) * R2, T2 + 0.035 + 0.012 * q(), sin(a) * R2, () => m.esfera(["gp", "gb", "gm", "gp", "gv"][i % 5], 38e-4 + 18e-4 * q(), { seg: 14, gi: false }), [0, 0, 0]);
+    const a = q2() * 2 * PI2, R2 = q2() * r * 0.52;
+    m.em(cos(a) * R2, T2 + 0.035 + 0.012 * q2(), sin(a) * R2, () => m.esfera(["gp", "gb", "gm", "gp", "gv"][i % 5], 38e-4 + 18e-4 * q2(), { seg: 14, gi: false }), [0, 0, 0]);
   }
   m.em(r * 0.3, T2 + 0.041, 6e-3, () => m.superficie("milho", (u, v) => {
     const a = u * 2 * PI2, x = (v - 0.5) * 0.044, R2 = 92e-4 * Math.sqrt(max(0, 1 - pow(abs(v * 2 - 1), 3))) * (1 + 0.09 * sin(a * 11) * sin(v * 70));
     return [x, cos(a) * R2, sin(a) * R2];
   }, { nu: 66, nv: 50, gi: false, ciclo: true }), [0, 0.4, 0.2]);
   for (const s of [-1, 1]) m.superficie("gv", (u, v) => {
-    const x = s * (4e-3 + u * 0.034), w = 8e-3 * sin(u * PI2);
-    return [x, T2 + 0.034 + 3e-3 * sin(u * PI2), 0.016 + (v - 0.5) * 2 * w];
+    const x = s * (4e-3 + u * 0.034), w2 = 8e-3 * sin(u * PI2);
+    return [x, T2 + 0.034 + 3e-3 * sin(u * PI2), 0.016 + (v - 0.5) * 2 * w2];
   }, { nu: 20, nv: 8, gi: false, dupla: true, inv: true });
   m.em(-r * 0.92, T2 + 0.012, r * 0.45, () => {
     for (let k2 = 0; k2 < 3; k2++) m.em(0, 0, 1e-3 * k2, () => m.tubo("bis2", Array.from({ length: 14 }, (_, i) => {
@@ -795,17 +796,17 @@ function poteBiscuit({ k = 1, nome = true } = {}) {
   return feito(m, { rotb: { tex: "mae_rot", esc: [1, 1], rug: 0.75, nor: 0 }, vid: { cor: "#e4e9e4", rug: 0.05, vidro: 1, op: 0.13, dupla: 1 }, far: { cor: "#e9e2d2", rug: 0.95, det: "cimento" }, bis: { cor: "#d8a53a", rug: 0.72, det: "linho", detE: 0.02, detA: 0.7, dupla: 1 }, bis2: { cor: "#d99a2b", rug: 0.7 }, gp: pl("#17181a", 0.3), gb: pl("#ddd3bb", 0.4), gm: pl("#5a3a24", 0.4), gv: pl("#7d8a45", 0.5), milho: { cor: "#c98a3a", rug: 0.5 } });
 }
 function forno() {
-  const m = new Molde("mae_forno"), w = 0.52, d = 0.385, h = 0.31;
+  const m = new Molde("mae_forno"), w2 = 0.52, d = 0.385, h = 0.31;
   m.L = 0.11;
-  const P = "pt", y0 = 0.012;
-  m.caixa("ch", [w - 0.012, h - 0.03, d - 0.03], [0, y0 + (h - 0.012) / 2, -0.018], { r: 8e-3, s: 3, faces: "xXYz" });
+  const P2 = "pt", y0 = 0.012;
+  m.caixa("ch", [w2 - 0.012, h - 0.03, d - 0.03], [0, y0 + (h - 0.012) / 2, -0.018], { r: 8e-3, s: 3, faces: "xXYz" });
   for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * 0.21, 0, b * 0.14, () => m.cilindro("borracha", 0.014, 0.014, { gi: false }));
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) m.caixa("fundo_preto", [12e-4, 32e-4, 0.022], [-w / 2 + 56e-4, 0.09 + j * 0.05, -0.13 + i * 0.03], { r: 4e-4, s: 1, gi: false });
-  m.caixa(P, [w, 0.026, 0.05], [0, y0 + h - 0.019, d / 2 - 0.03], { r: 9e-3, s: 4 });
-  m.caixa(P, [w, 0.026, 0.05], [0, y0 + 0.01, d / 2 - 0.03], { r: 9e-3, s: 4 });
-  for (const x of [-w / 2 + 0.011, w / 2 - 9e-3]) m.caixa(P, [0.022, h - 0.03, 0.05], [x, y0 + h / 2 - 6e-3, d / 2 - 0.03], { r: 6e-3, s: 3 });
-  const px = w / 2 - 0.018 - 0.062;
-  m.caixa(P, [0.128, h - 0.045, 0.03], [px, y0 + h / 2 - 6e-3, d / 2 - 0.026], { r: 4e-3, gi: false });
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) m.caixa("fundo_preto", [12e-4, 32e-4, 0.022], [-w2 / 2 + 56e-4, 0.09 + j * 0.05, -0.13 + i * 0.03], { r: 4e-4, s: 1, gi: false });
+  m.caixa(P2, [w2, 0.026, 0.05], [0, y0 + h - 0.019, d / 2 - 0.03], { r: 9e-3, s: 4 });
+  m.caixa(P2, [w2, 0.026, 0.05], [0, y0 + 0.01, d / 2 - 0.03], { r: 9e-3, s: 4 });
+  for (const x of [-w2 / 2 + 0.011, w2 / 2 - 9e-3]) m.caixa(P2, [0.022, h - 0.03, 0.05], [x, y0 + h / 2 - 6e-3, d / 2 - 0.03], { r: 6e-3, s: 3 });
+  const px = w2 / 2 - 0.018 - 0.062;
+  m.caixa(P2, [0.128, h - 0.045, 0.03], [px, y0 + h / 2 - 6e-3, d / 2 - 0.026], { r: 4e-3, gi: false });
   rot(m, "forno", [px - 0.0605, y0 + 0.024, d / 2 - 0.0102], [0.121, 0, 0], [0, 0.252, 0], {});
   for (const [y, g] of [[0.2, 0.3], [0.137, -0.4], [0.077, 0.1]]) m.em(px - 7e-3, y0 + y, d / 2 - 0.01, () => {
     m.em(0, 0, 0, () => {
@@ -814,7 +815,7 @@ function forno() {
     }, [H2, 0, 0]);
     m.em(0, 0, 0.0292, () => m.caixa("fundo_preto", [14e-4, 8e-3, 6e-4], [0, 0.012, 0], { r: 2e-4, s: 1, gi: false }), [0, 0, g]);
   });
-  const W3 = 0.352, cx = -w / 2 + 0.022 + W3 / 2 + 2e-3, Hh = 0.248;
+  const W3 = 0.352, cx = -w2 / 2 + 0.022 + W3 / 2 + 2e-3, Hh = 0.248;
   m.no("porta", [cx, y0 + 0.024, d / 2 - 0.016], () => {
     const j = 0.03;
     m.caixa("inoxf", [W3, j, 0.014], [0, Hh - j / 2, 0], { r: 3e-3, s: 2 });
@@ -822,8 +823,8 @@ function forno() {
     for (const s of [-1, 1]) m.caixa("pt", [0.01, Hh - 2 * j + 2e-3, 0.014], [s * (W3 / 2 - 5e-3), Hh / 2, 0], { r: 2e-3, s: 2, gi: false });
     m.caixa("vj", [W3 - 0.018, Hh - 2 * j + 2e-3, 4e-3], [0, Hh / 2, 4e-3], { r: 6e-4, s: 1, gi: false });
     m.superficie("pux", (u, v) => {
-      const q = abs(2 * u - 1), a = v * 2 * PI2;
-      return [(u - 0.5) * (W3 - 0.02), Hh - 0.02 - 4e-3 * (1 - q * q) + sin(a) * 0.0125 * (1 - 0.3 * q ** 5), 0.014 + 0.03 * (1 - q ** 3.2) + cos(a) * 8e-3];
+      const q2 = abs(2 * u - 1), a = v * 2 * PI2;
+      return [(u - 0.5) * (W3 - 0.02), Hh - 0.02 - 4e-3 * (1 - q2 * q2) + sin(a) * 0.0125 * (1 - 0.3 * q2 ** 5), 0.014 + 0.03 * (1 - q2 ** 3.2) + cos(a) * 8e-3];
     }, { nu: 50, nv: 20, gu: 6, gv: 4 });
     for (const s of [-1, 1]) m.em(s * (W3 / 2 - 0.013), Hh - 0.02, 0.012, () => m.esfera("pux", 0.0125, { seg: 18, gi: false }));
     m.em(0.02, 0.062, 64e-4, () => {
@@ -849,32 +850,32 @@ function forno() {
   return abreFecha(feito(m, { rot: { ...M.rot, rug: 0.36 }, pt: { ...PT, rug: 0.34 }, ch: { cor: "#a7a69f", rug: 0.45, det: "pintura", detA: 0.3, suj: 0.2 }, inoxf: GR, pratb: { cor: "#d9d8d4", rug: 0.24, met: 1 }, pux: pl("#cfccc3", 0.32), vj: { cor: "#2a2a28", rug: 0.05, vidro: 1, op: 0.34, dupla: 1 }, tq: { cor: "#4a4a46", rug: 0.6 }, dent: { cor: "#74736d", rug: 0.45, met: 0.6, dupla: 1 }, gra: metal("#b9b9b6", 0.3), res: { cor: "#4a4642", rug: 0.5 }, fio: FIO }), [{ no: "porta", e: "x", max: 1.45 }]);
 }
 function renda() {
-  const m = new Molde("mae_renda"), w = 0.4, d = 0.4;
+  const m = new Molde("mae_renda"), w2 = 0.4, d = 0.4;
   m.superficie("ren", (u, v) => {
-    const x = (u - 0.5) * w, z = (v - 0.5) * d, e = min(u, 1 - u, v, 1 - v);
-    const q = max(0, z - 0.175);
-    return [x + 4e-3 * sin(v * 30), 24e-4 + 14e-4 * abs(ruido(x * 18, z * 18, 2)) - (q > 0 ? q * 0.75 : 0), z - (q > 0 ? q * 0.75 : 0)];
-  }, { nu: 90, nv: 90, gu: 6, gv: 6, dupla: true, inv: true, esc: [w, d], furo: (u, v) => {
-    const e = min(u, 1 - u, v, 1 - v) * w;
+    const x = (u - 0.5) * w2, z = (v - 0.5) * d, e = min(u, 1 - u, v, 1 - v);
+    const q2 = max(0, z - 0.175);
+    return [x + 4e-3 * sin(v * 30), 24e-4 + 14e-4 * abs(ruido(x * 18, z * 18, 2)) - (q2 > 0 ? q2 * 0.75 : 0), z - (q2 > 0 ? q2 * 0.75 : 0)];
+  }, { nu: 90, nv: 90, gu: 6, gv: 6, dupla: true, inv: true, esc: [w2, d], furo: (u, v) => {
+    const e = min(u, 1 - u, v, 1 - v) * w2;
     if (e > 0.045 || e < 4e-3) return false;
-    const t = (abs(u - 0.5) > abs(v - 0.5) ? v : u) * w / 0.012;
+    const t = (abs(u - 0.5) > abs(v - 0.5) ? v : u) * w2 / 0.012;
     return (t - Math.floor(t) - 0.5) ** 2 + ((e - 0.024) / 0.016) ** 2 * 0.25 < 0.09 && (Math.floor(t) + Math.floor(e / 0.013)) % 2 === 0;
   } });
   for (let i = 0; i < 34; i++) for (const s of [0, 1]) {
     const t = (i + 0.5) / 34 - 0.5;
-    m.em(s ? t * w : -w / 2 - 4e-3, 24e-4, s ? -d / 2 - 4e-3 : t * d, () => disco2(m, "ren", 62e-4, 1e-3, { seg: 14 }));
+    m.em(s ? t * w2 : -w2 / 2 - 4e-3, 24e-4, s ? -d / 2 - 4e-3 : t * d, () => disco2(m, "ren", 62e-4, 1e-3, { seg: 14 }));
   }
   return feito(m, { ren: { cor: "#e3ddcc", rug: 0.98, det: "linho", detA: 0.9, detE: 0.03, pelo: 0.4, dupla: 1 } });
 }
 function grill() {
-  const m = new Molde("mae_grill"), w = 0.245, d = 0.225;
+  const m = new Molde("mae_grill"), w2 = 0.245, d = 0.225;
   m.L = 0.07;
-  m.caixa("pt", [w, 0.034, d], [0, 0.026, 0], { r: 0.012, s: 4 });
-  for (let i = 0; i < 13; i++) m.caixa("pt2", [6e-3, 6e-3, d - 0.05], [-w / 2 + 0.03 + i * (w - 0.06) / 12, 0.045, 0], { r: 25e-4, s: 2, gi: false });
+  m.caixa("pt", [w2, 0.034, d], [0, 0.026, 0], { r: 0.012, s: 4 });
+  for (let i = 0; i < 13; i++) m.caixa("pt2", [6e-3, 6e-3, d - 0.05], [-w2 / 2 + 0.03 + i * (w2 - 0.06) / 12, 0.045, 0], { r: 25e-4, s: 2, gi: false });
   m.em(0, 0.05, -d / 2 + 0.012, () => {
-    m.caixa("pt", [w, 0.03, d], [0, 0.014, d / 2 - 0.012], { r: 0.012, s: 4 });
-    for (let i = 0; i < 15; i++) m.caixa("pt2", [5e-3, 5e-3, d - 0.06], [-w / 2 + 0.03 + i * (w - 0.06) / 14, 0.03, d / 2 - 0.012], { r: 2e-3, s: 2, gi: false });
-    m.tubo("inoxf", [[-w / 2 + 0.012, 0.016, d - 0.03], [-w / 2 + 0.018, 0.022, d + 0.012], [0, 0.024, d + 0.022], [w / 2 - 0.018, 0.022, d + 0.012], [w / 2 - 0.012, 0.016, d - 0.03]], 7e-3, { n: 50, lados: 16 });
+    m.caixa("pt", [w2, 0.03, d], [0, 0.014, d / 2 - 0.012], { r: 0.012, s: 4 });
+    for (let i = 0; i < 15; i++) m.caixa("pt2", [5e-3, 5e-3, d - 0.06], [-w2 / 2 + 0.03 + i * (w2 - 0.06) / 14, 0.03, d / 2 - 0.012], { r: 2e-3, s: 2, gi: false });
+    m.tubo("inoxf", [[-w2 / 2 + 0.012, 0.016, d - 0.03], [-w2 / 2 + 0.018, 0.022, d + 0.012], [0, 0.024, d + 0.022], [w2 / 2 - 0.018, 0.022, d + 0.012], [w2 / 2 - 0.012, 0.016, d - 0.03]], 7e-3, { n: 50, lados: 16 });
   }, [-0.05, 0, 0]);
   for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * 0.1, 0, b * 0.085, () => m.cilindro("borracha", 0.01, 0.01, { gi: false }));
   fioCabo(m, [[0.09, 0.03, -d / 2], [0.13, 0.02, -d / 2 - 0.02], [0.165, 0.01, -0.05], [0.15, 6e-3, 0.06], [0.1, 6e-3, 0.135], [0.09, -0.02, 0.17], [0.085, -0.09, 0.178], [0.085, -0.12, 0.176]], 36e-4);
@@ -911,26 +912,26 @@ function caixas() {
   const m = new Molde("mae_caixas");
   m.L = 0.1;
   let y = 0;
-  [[0.36, 0.27, 0.105, "tv"], [0.38, 0.28, 0.12, "tv"], [0.36, 0.27, 0.15, "tb"]].forEach(([w, d, h, t], i) => {
+  [[0.36, 0.27, 0.105, "tv"], [0.38, 0.28, 0.12, "tv"], [0.36, 0.27, 0.15, "tb"]].forEach(([w2, d, h, t], i) => {
     m.em(i === 1 ? 6e-3 : -4e-3 * i, y, 4e-3 * i, () => {
       m.superficie("cx", (u, v) => {
-        const q = sq(u * 2 * PI2, 9), k = 0.9 + 0.1 * v;
-        return [q[0] * w / 2 * k * 0.97, h * v, -q[1] * d / 2 * k * 0.97];
+        const q2 = sq(u * 2 * PI2, 9), k = 0.9 + 0.1 * v;
+        return [q2[0] * w2 / 2 * k * 0.97, h * v, -q2[1] * d / 2 * k * 0.97];
       }, { nu: 80, nv: 4, gu: 12, gv: 2, ciclo: true, dupla: true });
       m.superficie("cx", (u, v) => {
-        const q = sq(u * 2 * PI2, 9);
-        return [q[0] * w / 2 * 0.87 * v, 2e-3, q[1] * d / 2 * 0.87 * v];
+        const q2 = sq(u * 2 * PI2, 9);
+        return [q2[0] * w2 / 2 * 0.87 * v, 2e-3, q2[1] * d / 2 * 0.87 * v];
       }, { nu: 60, nv: 3, gi: false, ciclo: true });
-      m.caixa(t, [w, 0.014, d], [0, h + 4e-3, 0], { r: 6e-3, s: 4 });
-      m.caixa(t, [w - 0.05, 6e-3, d - 0.05], [0, h + 0.012, 0], { r: 3e-3, s: 2, gi: false });
-      for (const s of [-1, 1]) m.caixa(t, [0.018, 0.034, 0.07], [s * (w / 2 - 2e-3), h - 6e-3, 0], { r: 6e-3, s: 3, gi: false });
-      m.em(w * 0.16, h * 0.5, d / 2 * 0.925, () => {
+      m.caixa(t, [w2, 0.014, d], [0, h + 4e-3, 0], { r: 6e-3, s: 4 });
+      m.caixa(t, [w2 - 0.05, 6e-3, d - 0.05], [0, h + 0.012, 0], { r: 3e-3, s: 2, gi: false });
+      for (const s of [-1, 1]) m.caixa(t, [0.018, 0.034, 0.07], [s * (w2 / 2 - 2e-3), h - 6e-3, 0], { r: 6e-3, s: 3, gi: false });
+      m.em(w2 * 0.16, h * 0.5, d / 2 * 0.925, () => {
         m.caixa("etq", [0.085, 0.048, 6e-4], [0, 0, 0], { r: 2e-4, s: 1, gi: false });
         m.caixa("etqv", [0.085, 0.013, 8e-4], [0, 0.0175, 0], { r: 2e-4, s: 1, gi: false });
         m.caixa("etqr", [0.03, 0.018, 8e-4], [0.02, -0.01, 0], { r: 2e-4, s: 1, gi: false });
       });
       const r = alea(i + 3);
-      for (let k = 0; k < 7; k++) m.em((r() - 0.5) * (w - 0.14), 0.012 + 0.028 * r(), (r() - 0.5) * (d - 0.12), () => m.caixa(["rb", "rc", "rd", "rc"][k % 4], [0.07 + 0.05 * r(), 0.03 + 0.03 * r(), 0.06 + 0.05 * r()], [0, 0.018, 0], { r: 0.01, s: 3, gi: false }), [0, r() * 3, 0]);
+      for (let k = 0; k < 7; k++) m.em((r() - 0.5) * (w2 - 0.14), 0.012 + 0.028 * r(), (r() - 0.5) * (d - 0.12), () => m.caixa(["rb", "rc", "rd", "rc"][k % 4], [0.07 + 0.05 * r(), 0.03 + 0.03 * r(), 0.06 + 0.05 * r()], [0, 0.018, 0], { r: 0.01, s: 3, gi: false }), [0, r() * 3, 0]);
     });
     y += h + 0.017;
   });
@@ -1025,18 +1026,18 @@ function garrafaCroche() {
   return feito(m, { cr1: { cor: "#ded6c6", rug: 0.95, det: "linho", detA: 0.9, pelo: 0.3 }, cr2: { cor: "#c98a35", rug: 0.95, det: "linho", detA: 0.9, pelo: 0.3 }, pr: metal("#c4c4c2", 0.3) });
 }
 function calha() {
-  const m = new Molde("mae_calha"), w = 0.72;
+  const m = new Molde("mae_calha"), w2 = 0.72;
   m.superficie("al", (u, v) => {
     const a = v * H2 * 1.15;
-    return [(u - 0.5) * w, 6e-3 + 0.075 * (1 - cos(a)) * 1, 4e-3 + 0.052 * sin(a)];
-  }, { nu: 20, nv: 18, gu: 6, gv: 2, dupla: true, esc: [w, 0.1] });
-  m.caixa("al", [w, 0.012, 2e-3], [0, 0.088, 0.052], { r: 6e-4, s: 1, gi: false });
+    return [(u - 0.5) * w2, 6e-3 + 0.075 * (1 - cos(a)) * 1, 4e-3 + 0.052 * sin(a)];
+  }, { nu: 20, nv: 18, gu: 6, gv: 2, dupla: true, esc: [w2, 0.1] });
+  m.caixa("al", [w2, 0.012, 2e-3], [0, 0.088, 0.052], { r: 6e-4, s: 1, gi: false });
   for (const s of [-1, 1]) {
     m.superficie("al", (u, v) => {
       const a = u * H2 * 1.15;
-      return [s * w / 2, 6e-3 + 0.075 * (1 - cos(a)) * v, 4e-3 + 0.052 * sin(a) * v];
+      return [s * w2 / 2, 6e-3 + 0.075 * (1 - cos(a)) * v, 4e-3 + 0.052 * sin(a) * v];
     }, { nu: 12, nv: 3, gi: false, dupla: true });
-    m.em(s * (w / 2 - 0.03), 0.01, 6e-3, () => disco2(m, "inox", 4e-3, 2e-3), [H2, 0, 0]);
+    m.em(s * (w2 / 2 - 0.03), 0.01, 6e-3, () => disco2(m, "inox", 4e-3, 2e-3), [H2, 0, 0]);
   }
   return feito(m, { al: metal("#a9a596", 0.42, { dupla: 1, suj: 0.4 }) });
 }
@@ -1047,8 +1048,8 @@ function gas() {
     const t = u * 2 * PI2;
     return [cos(t) * 0.108, 0.384 + 0.088 * v, -sin(t) * 0.108];
   }, { nu: 120, nv: 10, gu: 16, gv: 2, ciclo: true, dupla: true, furo: (u, v) => {
-    const q = u * 3 % 1;
-    return v > 0.18 && v < 0.78 && q > 0.16 && q < 0.62;
+    const q2 = u * 3 % 1;
+    return v > 0.18 && v < 0.78 && q2 > 0.16 && q2 < 0.62;
   } });
   m.tubo("bot", Array.from({ length: 28 }, (_, i) => {
     const t = i / 28 * 2 * PI2;
@@ -1112,14 +1113,14 @@ function galinha() {
   const m = new Molde("mae_galinha");
   m.L = 0.05;
   m.superficie("lo", (u, v) => {
-    const a = u * 2 * PI2, y = 0.158 * v, q = v < 0.55 ? Math.sqrt(max(0, 1 - ((v - 0.4) / 0.46) ** 2)) : Math.sqrt(max(0, 1 - ((v - 0.4) / 0.46) ** 2)) + 0.05 * (v - 0.55);
-    const r = max(1e-4, 0.066 * (v < 0.02 ? 0.55 + v * 22 : q) * (v > 0.86 ? 0 + Math.sqrt(max(0, (1 - v) / 0.14)) : 1));
+    const a = u * 2 * PI2, y = 0.158 * v, q2 = v < 0.55 ? Math.sqrt(max(0, 1 - ((v - 0.4) / 0.46) ** 2)) : Math.sqrt(max(0, 1 - ((v - 0.4) / 0.46) ** 2)) + 0.05 * (v - 0.55);
+    const r = max(1e-4, 0.066 * (v < 0.02 ? 0.55 + v * 22 : q2) * (v > 0.86 ? 0 + Math.sqrt(max(0, (1 - v) / 0.14)) : 1));
     return [cos(a) * r * 1.02, y, -sin(a) * r];
   }, { nu: 80, nv: 50, gu: 10, gv: 6, ciclo: true });
   m.em(0.02, 0.112, 0.052, () => m.em(0, 0, 0, () => disco2(m, "fundo_preto", 0.0125, 15e-4), [H2 - 0.45, 0.35, 0]));
   for (const s of [-1, 1]) m.em(s * 0.028, 2e-3, 0.044, () => m.esfera("lar", 0.011, { seg: 16, gi: false }), 0, [1.2, 0.5, 1.4]);
   m.superficie("cou", (u, v) => {
-    const a = u * 2 * PI2, q = v, r = 0.018 + 0.052 * q, y = 0.17 - 0.03 * q * q + 0.01 * sin(a * 2 + 0.6) * q + (q > 0.55 ? -0.012 * (q - 0.55) + 7e-3 * cos(a) * q : 0) + 4e-3 * ruido(cos(a) * q * 4, sin(a) * q * 4, 3);
+    const a = u * 2 * PI2, q2 = v, r = 0.018 + 0.052 * q2, y = 0.17 - 0.03 * q2 * q2 + 0.01 * sin(a * 2 + 0.6) * q2 + (q2 > 0.55 ? -0.012 * (q2 - 0.55) + 7e-3 * cos(a) * q2 : 0) + 4e-3 * ruido(cos(a) * q2 * 4, sin(a) * q2 * 4, 3);
     return [cos(a) * r * 1.12 + 0.01, y, -sin(a) * r + 4e-3];
   }, { nu: 70, nv: 26, gu: 6, gv: 3, ciclo: true, dupla: true, inv: true });
   m.superficie("cou", (u, v) => {
@@ -1139,13 +1140,13 @@ var coca = () => garrafa("mae_coca");
 var cocaVazia = () => garrafa("mae_coca2", { nivel: 0, tampa: "#5aa9d6" });
 function jarra() {
   const m = new Molde("mae_jarra");
-  const P = [[0, 2e-3], [0.045, 1e-3], [0.052, 6e-3], [0.056, 0.03], [0.066, 0.09], [0.068, 0.12], [0.06, 0.158], [0.046, 0.186], [0.044, 0.2], [0.05, 0.214]];
-  m.revolve("vid", P, { seg: 72, gi: false });
-  m.revolve("vid", P.map(([a, b]) => [a * 0.965, b * 0.99 + 3e-3]), { seg: 72, gi: false });
+  const P2 = [[0, 2e-3], [0.045, 1e-3], [0.052, 6e-3], [0.056, 0.03], [0.066, 0.09], [0.068, 0.12], [0.06, 0.158], [0.046, 0.186], [0.044, 0.2], [0.05, 0.214]];
+  m.revolve("vid", P2, { seg: 72, gi: false });
+  m.revolve("vid", P2.map(([a, b]) => [a * 0.965, b * 0.99 + 3e-3]), { seg: 72, gi: false });
   m.revolve("lei", [[0, 6e-3], [0.044, 6e-3], [0.052, 0.012], [0.0545, 0.03], [0, 0.03]], { seg: 50, gi: false });
   m.tubo("vid2", [[0.044, 0.196, 0], [0.08, 0.196, 0], [0.104, 0.17, 0], [0.102, 0.11, 0], [0.082, 0.062, 0], [0.058, 0.05, 0]], 75e-4, { n: 60, lados: 16 });
   m.superficie("etq", (u, v) => {
-    const a = (u - 0.5) * 1.25, q = (1 - abs(u * 2 - 1) ** 2.4) ** 0.5, y = 0.092 + (v - 0.5) * 0.074 * q, r = 0.0668;
+    const a = (u - 0.5) * 1.25, q2 = (1 - abs(u * 2 - 1) ** 2.4) ** 0.5, y = 0.092 + (v - 0.5) * 0.074 * q2, r = 0.0668;
     return [sin(a) * r, y, cos(a) * r];
   }, { nu: 30, nv: 10, gi: false, dupla: true });
   rotula(m, "etv", "Jarra Luna", 95e-4, [0.0672, 0.0672, 2], 0.104, {});
@@ -1156,17 +1157,17 @@ function jarra() {
 function margarina() {
   const m = new Molde("mae_marg");
   m.superficie("am", (u, v) => {
-    const q = sq(u * 2 * PI2, 4);
+    const q2 = sq(u * 2 * PI2, 4);
     const k = 0.82 + 0.18 * v;
-    return [q[0] * 0.055 * k, 0.062 * v, -q[1] * 0.044 * k];
+    return [q2[0] * 0.055 * k, 0.062 * v, -q2[1] * 0.044 * k];
   }, { nu: 60, nv: 6, gu: 8, gv: 2, ciclo: true, dupla: true });
   m.superficie("am", (u, v) => {
-    const q = sq(u * 2 * PI2, 4);
-    return [q[0] * 0.045 * v, 3e-3, q[1] * 0.036 * v];
+    const q2 = sq(u * 2 * PI2, 4);
+    return [q2[0] * 0.045 * v, 3e-3, q2[1] * 0.036 * v];
   }, { nu: 40, nv: 2, gi: false, ciclo: true });
   m.superficie("vm", (u, v) => {
-    const a = -PI2 / 2 + (u - 0.5) * 1.5, q = sq(a, 4), y = 0.018 + 0.03 * v, k = 0.82 + 0.18 * y / 0.062;
-    return [q[0] * 0.0554 * k, y, -q[1] * 0.0444 * k];
+    const a = -PI2 / 2 + (u - 0.5) * 1.5, q2 = sq(a, 4), y = 0.018 + 0.03 * v, k = 0.82 + 0.18 * y / 0.062;
+    return [q2[0] * 0.0554 * k, y, -q2[1] * 0.0444 * k];
   }, { nu: 24, nv: 2, gi: false });
   m.em(0, 0.062, 0.046, () => 0);
   m.em(4e-3, 0.05, 0, () => {
@@ -1189,9 +1190,9 @@ function garrafaCoco() {
 }
 function vidroTampa() {
   const m = new Molde("mae_vt");
-  const P = [[0, 2e-3], [0.026, 1e-3], [0.031, 6e-3], [0.032, 0.09], [0.028, 0.112], [0.022, 0.12]];
-  m.revolve("vid", P, { seg: 52, gi: false });
-  m.revolve("ag", P.slice(0, 4).map(([a, b], i) => [a * 0.95, i === 3 ? 0.058 : b + 2e-3]).concat([[0, 0.058]]), { seg: 44, gi: false });
+  const P2 = [[0, 2e-3], [0.026, 1e-3], [0.031, 6e-3], [0.032, 0.09], [0.028, 0.112], [0.022, 0.12]];
+  m.revolve("vid", P2, { seg: 52, gi: false });
+  m.revolve("ag", P2.slice(0, 4).map(([a, b], i) => [a * 0.95, i === 3 ? 0.058 : b + 2e-3]).concat([[0, 0.058]]), { seg: 44, gi: false });
   m.revolve("pt", [[0.0245, 0.118], [0.026, 0.121], [0.026, 0.15], [0.0235, 0.154], [0, 0.155]], { seg: 44, gi: false });
   m.sombra([0.6, 0.62, 0.62], [0.05, 0.13, 0.05], [0, 0.07, 0]);
   return feito(m, { vid: { cor: "#e0ebe9", rug: 0.05, vidro: 1, op: 0.16, dupla: 1 }, ag: { cor: "#d5e6e6", rug: 0.05, vidro: 1, op: 0.25 }, pt: pl("#1a1b1d", 0.3) });
@@ -1201,8 +1202,8 @@ function torneira() {
   m.L = 0.06;
   m.revolve("br", [[0, 0], [0.036, 0], [0.038, 4e-3], [0.036, 0.012], [0.03, 0.02], [0.029, 0.03], [0.03, 0.12], [0.031, 0.2], [0.029, 0.226], [0.022, 0.24], [0, 0.246]], { seg: 56, gs: 12 });
   m.superficie("br", (u, v) => {
-    const C = new CatmullRomCurve3([[0, 0.2, 0], [0, 0.262, 0.018], [0, 0.292, 0.07], [0, 0.282, 0.128], [0, 0.24, 0.16], [0, 0.212, 0.166]].map((p2) => new Vector3(...p2))), p = C.getPoint(v), t = C.getTangent(v), a = u * 2 * PI2, w = 0.0215 - 4e-3 * v, h = 0.0165 - 3e-3 * v;
-    return [sin(a) * w, p.y + t.z * cos(a) * h, p.z - t.y * cos(a) * h];
+    const C = new CatmullRomCurve3([[0, 0.2, 0], [0, 0.262, 0.018], [0, 0.292, 0.07], [0, 0.282, 0.128], [0, 0.24, 0.16], [0, 0.212, 0.166]].map((p2) => new Vector3(...p2))), p = C.getPoint(v), t = C.getTangent(v), a = u * 2 * PI2, w2 = 0.0215 - 4e-3 * v, h = 0.0165 - 3e-3 * v;
+    return [sin(a) * w2, p.y + t.z * cos(a) * h, p.z - t.y * cos(a) * h];
   }, { nu: 30, nv: 70, gu: 8, gv: 10, ciclo: true, inv: true });
   m.em(0, 0.196, 0.166, () => {
     m.cilindro("cz", 0.0165, 0.02, { seg: 44, gi: false });
@@ -1222,9 +1223,9 @@ function toalhaPia() {
   const m = new Molde("mae_toa");
   m.superficie("to", (u, v) => {
     const x = (u - 0.5) * 0.3 + 0.02 * sin(v * 5), z = (v - 0.5) * 0.46;
-    const q = max(0, z - 0.105), ca = min(1, q / 0.03);
-    const y = 6e-3 + 0.01 * abs(ruido(u * 4, v * 6, 1)) + 7e-3 * abs(ruido(u * 9, v * 11, 4)) - (q > 0 ? q - 0.012 * ca : 0);
-    return [x * (1 - 0.12 * v) + 6e-3 * ruido(v * 7, u * 3, 2), y, z - (q > 0 ? q * 0.92 : 0) + 0.01 * ca * ruido(u * 6, v * 3, 8)];
+    const q2 = max(0, z - 0.105), ca = min(1, q2 / 0.03);
+    const y = 6e-3 + 0.01 * abs(ruido(u * 4, v * 6, 1)) + 7e-3 * abs(ruido(u * 9, v * 11, 4)) - (q2 > 0 ? q2 - 0.012 * ca : 0);
+    return [x * (1 - 0.12 * v) + 6e-3 * ruido(v * 7, u * 3, 2), y, z - (q2 > 0 ? q2 * 0.92 : 0) + 0.01 * ca * ruido(u * 6, v * 3, 8)];
   }, { nu: 80, nv: 110, gu: 6, gv: 9, dupla: true, inv: true, esc: [0.3, 0.46] });
   return feito(m, { to: { ...MAT.toalha, cor: "#27333f", dupla: 1, rug: 1, pelo: 0.5, det: "pelo", detA: 1.1 }, to2: { cor: "#161d27", rug: 0.9, det: "linho", dupla: 1 } });
 }
@@ -1235,12 +1236,12 @@ function naCuba() {
     m.em(0, 0.04, 0, () => m.tubo("pn", [[-0.09, 0, 0.075], [-0.15, 0.03, 0.11], [-0.18, 0.045, 0.125]], 85e-4, { n: 20, lados: 14 }));
     m.em(6e-3, 0.016, -4e-3, () => {
       m.superficie("azb", (u, v) => {
-        const q = sq(u * 2 * PI2, 5), k = 0.62 + 0.38 * v;
-        return [q[0] * 0.098 * k, 0.055 * v, -q[1] * 0.092 * k];
+        const q2 = sq(u * 2 * PI2, 5), k = 0.62 + 0.38 * v;
+        return [q2[0] * 0.098 * k, 0.055 * v, -q2[1] * 0.092 * k];
       }, { nu: 60, nv: 8, gu: 8, gv: 2, ciclo: true, dupla: true, inv: true });
       m.superficie("azb", (u, v) => {
-        const q = sq(u * 2 * PI2, 5);
-        return [q[0] * 0.061 * v, 2e-3, q[1] * 0.057 * v];
+        const q2 = sq(u * 2 * PI2, 5);
+        return [q2[0] * 0.061 * v, 2e-3, q2[1] * 0.057 * v];
       }, { nu: 40, nv: 2, gi: false, ciclo: true });
       m.em(0, 0.06, 4e-3, () => {
         const [ux, uy, uw, uh] = ROT.tampafl, R2 = 0.082;
@@ -1269,15 +1270,15 @@ function tabuaR() {
   return feito(m, { tb: { cor: "#d3c7a6", rug: 0.55, det: "cimento", detE: 0.05, detA: 0.5, suj: 0.4 } });
 }
 function som() {
-  const m = new Molde("mae_som"), w = 0.4, R2 = 0.066;
+  const m = new Molde("mae_som"), w2 = 0.4, R2 = 0.066;
   m.L = 0.09;
   const y = 0.078;
   m.superficie("vm", (u, v) => {
-    const a = u * 2 * PI2, x = (v - 0.5) * w, e = min(1, (1 - abs(v * 2 - 1)) / 0.05), k = 1 - 0.1 * (1 - Math.sqrt(max(0, 1 - (1 - e) ** 2)));
+    const a = u * 2 * PI2, x = (v - 0.5) * w2, e = min(1, (1 - abs(v * 2 - 1)) / 0.05), k = 1 - 0.1 * (1 - Math.sqrt(max(0, 1 - (1 - e) ** 2)));
     return [x, y + sin(a) * R2 * k * (1 - 0 * abs(x)), cos(a) * R2 * k * 1.12];
   }, { nu: 72, nv: 40, gu: 12, gv: 6, ciclo: true, inv: true });
   for (const s of [-1, 1]) {
-    m.em(s * w / 2 * 0.995, y, 0, () => m.em(0, 0, 0, () => {
+    m.em(s * w2 / 2 * 0.995, y, 0, () => m.em(0, 0, 0, () => {
       m.superficie("vm", (u, v) => {
         const a = u * 2 * PI2, r = R2 * 0.9 * (1 - v);
         return [cos(a) * r, 4e-3 * v, -sin(a) * r * 1.12];
@@ -1304,15 +1305,15 @@ function som() {
   });
   m.em(0, y + 0.052, -4e-3, () => {
     m.superficie("vm", (u, v) => {
-      const q = sq(u * 2 * PI2, 4);
-      return [q[0] * 0.088 * (1 - v * 0) * Math.sqrt(max(0, 1 - v * v * 0.999)), 0.012 * v + 1e-3, -q[1] * 0.05 * Math.sqrt(max(0, 1 - v * v * 0.999))];
+      const q2 = sq(u * 2 * PI2, 4);
+      return [q2[0] * 0.088 * (1 - v * 0) * Math.sqrt(max(0, 1 - v * v * 0.999)), 0.012 * v + 1e-3, -q2[1] * 0.05 * Math.sqrt(max(0, 1 - v * v * 0.999))];
     }, { nu: 56, nv: 10, gu: 8, gv: 2, ciclo: true });
     m.extrude("vis", retangulo(0.03, 0.014, 65e-4), 1e-3, { b: 2e-4, gi: false });
   }, [-0, 0, 0]);
   m.em(0, y + 0.066, 0.012, () => m.em(0, 0, 0, () => escreve(m, "pt", "PHILCO", 75e-4, [0, 0.018, 0], { alto: 3e-4 }), [-H2, 0, 0]));
   m.superficie("pr", (u, v) => {
-    const x = (u - 0.5) * 0.27, a = v * 2 * PI2, q = abs(2 * u - 1);
-    return [x, y + 0.048 + 0.03 * (1 - q ** 5) + cos(a) * 45e-4, -0.052 + sin(a) * 0.0105];
+    const x = (u - 0.5) * 0.27, a = v * 2 * PI2, q2 = abs(2 * u - 1);
+    return [x, y + 0.048 + 0.03 * (1 - q2 ** 5) + cos(a) * 45e-4, -0.052 + sin(a) * 0.0105];
   }, { nu: 44, nv: 14, gi: false, ciclo: false });
   for (const s of [-1, 1]) m.caixa("pt", [0.045, 0.016, 0.09], [s * 0.12, 8e-3, 0], { r: 5e-3, s: 3, gi: false });
   m.tubo("ant", [[0.11, y + 0.045, -0.066], [0.155, 0.47, -0.075]], 21e-4, { reto: true, lados: 10 });
@@ -1323,8 +1324,8 @@ function banana() {
   const m = new Molde("mae_banana");
   m.L = 0.05;
   for (const [g, l, k] of [[0.2, 0.13, 0], [1.5, 0.11, 1], [2.7, 0.12, 2]]) m.em(0, 4e-3, 0, () => m.superficie("ban", (u, v) => {
-    const x = v * l, w = 0.017 * Math.sqrt(max(0.02, 1 - (v * 2 - 1) ** 4)) * (1 - 0.5 * v), y = 6e-3 + 0.026 * (1 - v) ** 2.2 + 6e-3 * sin(v * 4 + k);
-    return [x, y + 6e-3 * (1 - (u * 2 - 1) ** 2), (u - 0.5) * 2 * w + 0.012 * sin(v * 3 + k)];
+    const x = v * l, w2 = 0.017 * Math.sqrt(max(0.02, 1 - (v * 2 - 1) ** 4)) * (1 - 0.5 * v), y = 6e-3 + 0.026 * (1 - v) ** 2.2 + 6e-3 * sin(v * 4 + k);
+    return [x, y + 6e-3 * (1 - (u * 2 - 1) ** 2), (u - 0.5) * 2 * w2 + 0.012 * sin(v * 3 + k)];
   }, { nu: 14, nv: 34, gu: 3, gv: 4, dupla: true }), [0, g, 0]);
   m.em(0, 0.03, 0, () => m.tubo("bam", [[0, -0.012, 0], [2e-3, 8e-3, 2e-3], [0.01, 0.028, 4e-3]], 62e-4, { n: 12, lados: 10 }));
   return feito(m, { ban: { cor: "#c39a34", rug: 0.62, det: "couro", detA: 0.5, dupla: 1 }, bam: { cor: "#4a3319", rug: 0.8 } });
@@ -1356,13 +1357,13 @@ function oculos() {
   m.em(0, 0.018, 0, () => {
     for (const s of [-1, 1]) {
       m.tubo("pt", Array.from({ length: 20 }, (_, i) => {
-        const q = sq(i / 20 * 2 * PI2, 3);
-        return [s * 0.032 + q[0] * 0.026, q[1] * 0.017, 0];
+        const q2 = sq(i / 20 * 2 * PI2, 3);
+        return [s * 0.032 + q2[0] * 0.026, q2[1] * 0.017, 0];
       }), 16e-4, { fechado: true, n: 60, lados: 8 });
       m.tubo("pt", [[s * 0.058, 8e-3, 0], [s * 0.06, 6e-3, -0.05], [s * 0.056, -4e-3, -0.1], [s * 0.052, -0.014, -0.13]], 17e-4, { n: 26, lados: 8 });
       m.em(s * 0.032, 0, 0, () => m.superficie("len", (u, v) => {
-        const q = sq(u * 2 * PI2, 3);
-        return [q[0] * 0.026 * v, q[1] * 0.017 * v, 8e-4 * (1 - v)];
+        const q2 = sq(u * 2 * PI2, 3);
+        return [q2[0] * 0.026 * v, q2[1] * 0.017 * v, 8e-4 * (1 - v)];
       }, { nu: 30, nv: 3, gi: false, ciclo: true, dupla: true }));
     }
     m.tubo("pt", [[-7e-3, 4e-3, 0], [0, 7e-3, 1e-3], [7e-3, 4e-3, 0]], 16e-4, { n: 8, lados: 8 });
@@ -1390,9 +1391,9 @@ function garrafaoLaranja() {
 function galao() {
   const m = new Molde("mae_galao"), R2 = 0.136;
   m.L = 0.09;
-  const P = [[0, 4e-3], [R2 - 0.02, 2e-3], [R2 - 3e-3, 0.012], [R2, 0.04], [R2, 0.1], [R2 - 6e-3, 0.108], [R2 - 6e-3, 0.122], [R2, 0.13], [R2, 0.2], [R2 - 6e-3, 0.208], [R2 - 6e-3, 0.222], [R2, 0.23], [R2, 0.3], [R2 - 0.01, 0.34], [0.08, 0.398], [0.034, 0.42], [0.028, 0.434], [0.028, 0.478]];
-  m.revolve("ga", P, { seg: 80, gs: 14 });
-  m.revolve("ga2", P.map(([a, b]) => [a * 0.97, b + 2e-3]).slice(0, -1), { seg: 60, gi: false });
+  const P2 = [[0, 4e-3], [R2 - 0.02, 2e-3], [R2 - 3e-3, 0.012], [R2, 0.04], [R2, 0.1], [R2 - 6e-3, 0.108], [R2 - 6e-3, 0.122], [R2, 0.13], [R2, 0.2], [R2 - 6e-3, 0.208], [R2 - 6e-3, 0.222], [R2, 0.23], [R2, 0.3], [R2 - 0.01, 0.34], [0.08, 0.398], [0.034, 0.42], [0.028, 0.434], [0.028, 0.478]];
+  m.revolve("ga", P2, { seg: 80, gs: 14 });
+  m.revolve("ga2", P2.map(([a, b]) => [a * 0.97, b + 2e-3]).slice(0, -1), { seg: 60, gi: false });
   m.revolve("br", [[0.03, 0.448], [0.032, 0.45], [0.032, 0.482], [0.029, 0.488], [0, 0.489]], { seg: 40, gi: false });
   return feito(m, { ga: { cor: "#3f97ab", rug: 0.1, vidro: 1, op: 0.45, dupla: 1 }, ga2: { cor: "#2a7f95", rug: 0.2, vidro: 1, op: 0.35 }, br: pl("#dfe3e3", 0.35) });
 }
@@ -1423,25 +1424,25 @@ function bandejaVerde() {
   m.L = 0.07;
   const R2 = 0.185, borda = (a) => R2 * (1 - 0.03 * max(0, ruido(a * 2.2, 3, 1) - 0.15) - 0.16 * Math.exp(-(((a - 2) / 0.16) ** 2)) - 0.1 * Math.exp(-(((a - 0.9) / 0.12) ** 2)));
   for (const i of [0, 1]) m.superficie("vd", (u, v) => {
-    const a = u * 2 * PI2, r = borda(a) * v, q = max(0, (v - 0.8) / 0.2);
-    return [cos(a) * r, R2 * 0.98 + sin(a) * r, (i ? -15e-4 : 15e-4) + 0.018 * q * q * (3 - 2 * q)];
+    const a = u * 2 * PI2, r = borda(a) * v, q2 = max(0, (v - 0.8) / 0.2);
+    return [cos(a) * r, R2 * 0.98 + sin(a) * r, (i ? -15e-4 : 15e-4) + 0.018 * q2 * q2 * (3 - 2 * q2)];
   }, { nu: 150, nv: 30, gu: 12, gv: 4, ciclo: true, inv: !i });
   return feito(m, { vd: pl("#1f8a3a", 0.3, { dupla: 1, emi: "#1f9a3a", emiI: 0.05 }) });
 }
-function cortinas({ w = 2.32, h = 1.42 } = {}) {
+function cortinas({ w: w2 = 2.32, h = 1.42 } = {}) {
   const m = new Molde("mae_cort");
-  m.tubo("va", [[-w / 2, 0, 0.055], [w / 2, 0, 0.055]], 95e-4, { reto: true, lados: 18 });
+  m.tubo("va", [[-w2 / 2, 0, 0.055], [w2 / 2, 0, 0.055]], 95e-4, { reto: true, lados: 18 });
   for (const s of [-1, 1]) {
-    m.em(s * w / 2, 0, 0.055, () => m.em(0, 0, 0, () => m.revolve("va", [[0, -4e-3], [0.013, 0], [0.015, 0.012], [0.01, 0.024], [0, 0.03]], { seg: 28, gi: false }), [0, 0, -s * H2]));
-    m.tubo("va", [[s * (w / 2 - 0.1), 0, 0.055], [s * (w / 2 - 0.1), -0.01, 0.028], [s * (w / 2 - 0.1), -0.012, 0]], 5e-3, { n: 12, lados: 10 });
+    m.em(s * w2 / 2, 0, 0.055, () => m.em(0, 0, 0, () => m.revolve("va", [[0, -4e-3], [0.013, 0], [0.015, 0.012], [0.01, 0.024], [0, 0.03]], { seg: 28, gi: false }), [0, 0, -s * H2]));
+    m.tubo("va", [[s * (w2 / 2 - 0.1), 0, 0.055], [s * (w2 / 2 - 0.1), -0.01, 0.028], [s * (w2 / 2 - 0.1), -0.012, 0]], 5e-3, { n: 12, lados: 10 });
   }
-  const P = [[-0.93, -0.34, 0.62, 0], [0.6, 0.98, 0.5, 1]];
-  P.forEach(([a, b, Lp, k]) => m.no("c" + k, [k ? b : a, 0, 0.055], () => m.em(-(k ? b : a), 0, -0.055, () => {
+  const P2 = [[-0.93, -0.34, 0.62, 0], [0.6, 0.98, 0.5, 1]];
+  P2.forEach(([a, b, Lp, k]) => m.no("c" + k, [k ? b : a, 0, 0.055], () => m.em(-(k ? b : a), 0, -0.055, () => {
     const L = b - a, n = k ? 5 : 7;
     m.superficie("pa", (u, v) => {
-      const q = 1 - v, x0 = a + L * u, f = u * n * 2 * PI2, am = 0.019 + 0.012 * q, ab = (k ? -1 : 1) * 0.035 * q * (1 - u * (k ? -1 : 1)) * 0.6;
-      const y = 0.045 - (h + 0.02) * q + 0.01 * sin(u * 7 + k) * q;
-      const X = x0 + 0.01 * sin(f * 2 + 1) * q + ab + (k ? 0 : 0.05 * q * q * (u - 0.3)), Z = 0.055 + sin(f + 0.5 * sin(u * 9)) * am + 0.01 * q * ruido(u * 8, q * 3, k + 2);
+      const q2 = 1 - v, x0 = a + L * u, f = u * n * 2 * PI2, am = 0.019 + 0.012 * q2, ab = (k ? -1 : 1) * 0.035 * q2 * (1 - u * (k ? -1 : 1)) * 0.6;
+      const y = 0.045 - (h + 0.02) * q2 + 0.01 * sin(u * 7 + k) * q2;
+      const X = x0 + 0.01 * sin(f * 2 + 1) * q2 + ab + (k ? 0 : 0.05 * q2 * q2 * (u - 0.3)), Z = 0.055 + sin(f + 0.5 * sin(u * 9)) * am + 0.01 * q2 * ruido(u * 8, q2 * 3, k + 2);
       return [X, y, Z];
     }, { nu: n * 30, nv: 50, gu: n * 2, gv: 9, dupla: true, esc: [Lp * 1.36, -(h + 0.02)], uv0: [k * 0.21, 0.42] });
     for (let i = 0; i < n * 2; i++) {
@@ -1454,23 +1455,23 @@ function cortinas({ w = 2.32, h = 1.42 } = {}) {
   })));
   return feito(m, { va: metal("#b3afa4", 0.35), pa: { tex: "mae_cortina", esc: [0.424, 0.9], rug: 1, nor: 0.8, pelo: 0.25, dupla: 1, trans: 0.5 } });
 }
-var tap = (id, tex, w, d) => {
+var tap = (id, tex, w2, d) => {
   const m = new Molde(id);
   m.superficie("tp", (u, v) => {
-    const x = (u - 0.5) * w, z = (0.5 - v) * d;
+    const x = (u - 0.5) * w2, z = (0.5 - v) * d;
     return [x, 62e-4 + 8e-4 * ruido(x * 9, z * 9, 2), z];
-  }, { nu: 40, nv: 20, gu: 8, gv: 4, uvp: (p) => [p[0] / w + 0.5, p[2] / d + 0.5] });
-  for (const [a, b, g] of [[w, d / 2, 0], [w, -d / 2, 0], [d, w / 2, 1], [d, -w / 2, 1]]) m.em(g ? b : 0, 3e-3, g ? 0 : b, () => m.caixa("bo", [a, 62e-4, 6e-3], [0, 0, 0], { r: 25e-4, s: 3, gi: false }), [0, g ? H2 : 0, 0]);
+  }, { nu: 40, nv: 20, gu: 8, gv: 4, uvp: (p) => [p[0] / w2 + 0.5, p[2] / d + 0.5] });
+  for (const [a, b, g] of [[w2, d / 2, 0], [w2, -d / 2, 0], [d, w2 / 2, 1], [d, -w2 / 2, 1]]) m.em(g ? b : 0, 3e-3, g ? 0 : b, () => m.caixa("bo", [a, 62e-4, 6e-3], [0, 0, 0], { r: 25e-4, s: 3, gi: false }), [0, g ? H2 : 0, 0]);
   return feito(m, { tp: { tex, esc: [1, 1], rug: 1, nor: 1, pelo: 0.35 }, bo: { cor: "#1b1418", rug: 0.95, det: "linho" } });
 };
 var tapeteG = () => tap("mae_tg", "mae_tap_g", 1.2, 0.45);
 var tapeteP = () => tap("mae_tp", "mae_tap_p", 0.6, 0.4);
 function panoChao() {
-  const m = new Molde("mae_pc"), w = 0.62, d = 0.46;
+  const m = new Molde("mae_pc"), w2 = 0.62, d = 0.46;
   m.superficie("pn", (u, v) => {
-    const x = (u - 0.5) * w, z = (0.5 - v) * d;
+    const x = (u - 0.5) * w2, z = (0.5 - v) * d;
     return [x + 0.012 * ruido(v * 4, 2, 1), 36e-4 + 45e-4 * pow(abs(ruido(x * 5, z * 5, 3)), 1.3) + 2e-3 * pow(abs(u * 2 - 1), 8), z + 0.012 * ruido(u * 4, 7, 1)];
-  }, { nu: 70, nv: 56, gu: 8, gv: 6, esc: [w, d] });
+  }, { nu: 70, nv: 56, gu: 8, gv: 6, esc: [w2, d] });
   return feito(m, { pn: { cor: "#b7ad97", rug: 0.97, det: "linho", detE: 0.05, detA: 1, pelo: 0.4, dupla: 1, suj: 0.4 } });
 }
 function lixeira() {
@@ -1500,16 +1501,16 @@ function lixeira() {
   }, { nu: 50, nv: 12, gi: false, ciclo: true, dupla: true });
   return feito(m, { ba: pl("#22242a", 0.42, { dupla: 1, suj: 0.3 }), sa: { cor: "#1c7a4a", rug: 0.25, vidro: 1, op: 0.75, dupla: 1 }, sa2: { cor: "#12402b", rug: 0.3, dupla: 1 } });
 }
-function mesa({ w = 1.18, d = 0.78, h = 0.74 } = {}) {
+function mesa({ w: w2 = 1.18, d = 0.78, h = 0.74 } = {}) {
   const m = new Molde("mae_mesa");
   m.L = 0.13;
-  m.em(0, h - 0.028, 0, () => m.extrude("tampo", retangulo(w, d, 0.05), 0.028, { b: 4e-3, s: 3, cur: 12 }), [-H2, 0, 0]);
+  m.em(0, h - 0.028, 0, () => m.extrude("tampo", retangulo(w2, d, 0.05), 0.028, { b: 4e-3, s: 3, cur: 12 }), [-H2, 0, 0]);
   m.caixa("tampo", [0.3, h - 0.06, 0.16], [0, (h - 0.06) / 2 + 0.02, 0], { r: 0.012, s: 3 });
   m.caixa("tampo", [0.56, 0.045, 0.4], [0, 0.0225, 0], { r: 0.01, s: 3 });
-  const W3 = w + 0.4, D3 = d + 0.4;
+  const W3 = w2 + 0.4, D3 = d + 0.4;
   const g = (u, v) => {
     let x = (u - 0.5) * W3, z = (0.5 - v) * D3;
-    const a = w / 2 + 4e-3, b = d / 2 + 4e-3, ox = max(0, abs(x) - a), oz = max(0, abs(z) - b), sx = Math.sign(x), sz = Math.sign(z), s = max(ox, oz), f = ox > 0 && oz > 0 ? min(ox, oz) : 0;
+    const a = w2 / 2 + 4e-3, b = d / 2 + 4e-3, ox = max(0, abs(x) - a), oz = max(0, abs(z) - b), sx = Math.sign(x), sz = Math.sign(z), s = max(ox, oz), f = ox > 0 && oz > 0 ? min(ox, oz) : 0;
     let X = sx * min(abs(x), a), Z = sz * min(abs(z), b);
     const t = ox > oz ? z : x, on = min(1, s / 0.12);
     const pr = 0.01 * sin(t * 17 + sx + sz) + 6e-3 * sin(t * 31 + 2);
@@ -1525,7 +1526,7 @@ function mesa({ w = 1.18, d = 0.78, h = 0.74 } = {}) {
     return [X, y, Z];
   };
   m.superficie("gal", g, { nu: 170, nv: 130, gu: 18, gv: 14, dupla: true, esc: [W3, D3] });
-  return feito(m, { tampo: { tex: "calacatta", cor: "#b9b0a4", esc: [1.2, 1.2], rug: 1, f0: 0.05, det: "polido" }, gal: { tex: "mae_galo", esc: [0.84, 0.84], rug: 1, nor: 0.8, pelo: 0.2, dupla: 1 } }, { apoios: [{ y: h + 4e-3, x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, livre: 1.6, carga: 25, nome: "mesa" }] });
+  return feito(m, { tampo: { tex: "calacatta", cor: "#b9b0a4", esc: [1.2, 1.2], rug: 1, f0: 0.05, det: "polido" }, gal: { tex: "mae_galo", esc: [0.84, 0.84], rug: 1, nor: 0.8, pelo: 0.2, dupla: 1 } }, { apoios: [{ y: h + 4e-3, x0: -w2 / 2, x1: w2 / 2, z0: -d / 2, z1: d / 2, livre: 1.6, carga: 25, nome: "mesa" }] });
 }
 var cadeira = () => cadeiraPlastica({ mat: { cor: "#31482f", rug: 0.38, det: "plastico", detA: 0.4, suj: 0.3 } });
 var ventil = () => ventilador({ d: 0.44, h: 0.56, id: "mae_vent", cor: { cor: "#111113", rug: 0.24, det: "polido", f0: 0.05 }, marcaN: "mondial" });
@@ -1533,16 +1534,16 @@ function mochila() {
   const m = new Molde("mae_moch"), T2 = "no";
   m.L = 0.08;
   const c = (u, v, k = 1) => {
-    const a = u * 2 * PI2, q = sq(a, 3.2), t = v, e = Math.sqrt(max(0, 1 - pow(abs(t * 2 - 1), 3.6)));
-    return [q[0] * 0.158 * k * (0.8 + 0.2 * e), 0, q[1] * 0.225 * k * (0.8 + 0.2 * e), e];
+    const a = u * 2 * PI2, q2 = sq(a, 3.2), t = v, e = Math.sqrt(max(0, 1 - pow(abs(t * 2 - 1), 3.6)));
+    return [q2[0] * 0.158 * k * (0.8 + 0.2 * e), 0, q2[1] * 0.225 * k * (0.8 + 0.2 * e), e];
   };
   m.superficie(T2, (u, v) => {
     const p = c(u, v, v < 0.02 || v > 0.98 ? 0 : 1), y = 0.17 * v + 0.01 * sin(p[2] * 9) * v + 4e-3 * ruido(p[0] * 16, p[2] * 16, v * 3);
     return [p[0] * (v < 0.02 || v > 0.98 ? 0 : 1), y, -p[2] * (v < 0.02 || v > 0.98 ? 0 : 1)];
   }, { nu: 100, nv: 50, gu: 12, gv: 6, ciclo: true });
   m.em(0, 0.15, 0.045, () => m.superficie(T2, (u, v) => {
-    const a = u * 2 * PI2, q = sq(a, 3.6), r = Math.cos(v * H2);
-    return [q[0] * 0.122 * Math.pow(r, 0.3), 0.034 * sin(v * H2), -q[1] * 0.12 * Math.pow(r, 0.3)];
+    const a = u * 2 * PI2, q2 = sq(a, 3.6), r = Math.cos(v * H2);
+    return [q2[0] * 0.122 * Math.pow(r, 0.3), 0.034 * sin(v * H2), -q2[1] * 0.12 * Math.pow(r, 0.3)];
   }, { nu: 70, nv: 16, gu: 8, gv: 3, ciclo: true }));
   m.caixa("co", [0.245, 5e-3, 0.045], [0, 0.186, -0.06], { r: 2e-3, s: 2, gi: false });
   m.tubo("zi", [[-0.12, 0.172, -0.07], [-0.05, 0.182, -0.076], [0.05, 0.182, -0.076], [0.12, 0.172, -0.07]], 3e-3, { n: 30, lados: 8 });
@@ -1554,7 +1555,7 @@ function mochila() {
   }, [0, 0.05, 0]);
   m.tubo(T2, [[-0.03, 0.15, -0.215], [-0.03, 0.185, -0.262], [0.03, 0.185, -0.262], [0.03, 0.15, -0.215]], 85e-4, { n: 30, lados: 12 });
   for (const s of [-1, 1]) m.superficie("al", (u, v) => {
-    const P = [[s * 0.09, 0.03, 0.21], [s * 0.13, 0.01, 0.28], [s * 0.2, 6e-3, 0.26], [s * 0.225, 7e-3, 0.12], [s * 0.18, 8e-3, -0.02]], C = new CatmullRomCurve3(P.map((p2) => new Vector3(...p2))), p = C.getPoint(v);
+    const P2 = [[s * 0.09, 0.03, 0.21], [s * 0.13, 0.01, 0.28], [s * 0.2, 6e-3, 0.26], [s * 0.225, 7e-3, 0.12], [s * 0.18, 8e-3, -0.02]], C = new CatmullRomCurve3(P2.map((p2) => new Vector3(...p2))), p = C.getPoint(v);
     return [p.x + (u - 0.5) * 0.034, p.y + 4e-3 * sin(u * PI2) + 4e-3 * sin(v * 9), p.z];
   }, { nu: 8, nv: 40, gi: false, dupla: true });
   return feito(m, { no: { cor: "#141416", rug: 0.85, det: "tela", detE: 0.02, detA: 0.7, pelo: 0.15 }, co: { cor: "#111113", rug: 0.45, det: "couro" }, zi: pl("#26282b", 0.4), pr: metal("#b5b5b3", 0.3), ve: pl("#a3141c", 0.4), al: { cor: "#17171a", rug: 0.85, det: "tela", dupla: 1 } });
@@ -1589,11 +1590,11 @@ function copoPreto() {
   return feito(m, { pt: pl("#141416", 0.42, { dupla: 1 }), br: { cor: "#d9d9d6", rug: 0.5 } });
 }
 function panoXadrez() {
-  const m = new Molde("mae_px"), w = 0.4, d = 0.17;
+  const m = new Molde("mae_px"), w2 = 0.4, d = 0.17;
   for (let k = 0; k < 3; k++) m.em(6e-3 * k, 3e-3 + 8e-3 * k, -4e-3 * k, () => m.superficie("px", (u, v) => {
-    const x = (u - 0.5) * w * (1 - 0.03 * k), z = (0.5 - v) * d * (1 - 0.05 * k), e = max(abs(u * 2 - 1), abs(v * 2 - 1));
+    const x = (u - 0.5) * w2 * (1 - 0.03 * k), z = (0.5 - v) * d * (1 - 0.05 * k), e = max(abs(u * 2 - 1), abs(v * 2 - 1));
     return [x + 8e-3 * ruido(v * 5, k, 1), 0.01 * Math.sqrt(max(0, 1 - pow(e, 8))) + 4e-3 * ruido(x * 12, z * 12, k) - (1 - Math.sqrt(max(0, 1 - pow(e, 8)))) * 4e-3, z + 0.01 * ruido(u * 5, k, 3)];
-  }, { nu: 70, nv: 36, gu: 7, gv: 4, dupla: true, esc: [w, d], uv0: [0.01, 0.47] }), [0, 0.06 * k - 0.05, 0]);
+  }, { nu: 70, nv: 36, gu: 7, gv: 4, dupla: true, esc: [w2, d], uv0: [0.01, 0.47] }), [0, 0.06 * k - 0.05, 0]);
   return feito(m, { px: { tex: "mae_cortina", esc: [0.424, 0.9], rug: 1, nor: 0.8, pelo: 0.3, dupla: 1 } });
 }
 function potes() {
@@ -1637,7 +1638,7 @@ function bacia() {
   const m = new Molde("mae_bac");
   m.L = 0.08;
   m.superficie("vm", (u, v) => {
-    const a = u * 2 * PI2, q = v < 0.55 ? v / 0.55 : 1, r = v < 0.55 ? 0.15 * q : 0.15 + 0.055 * ((v - 0.55) / 0.45), y = v < 0.55 ? 4e-3 : 4e-3 + 0.072 * pow((v - 0.55) / 0.45, 0.8);
+    const a = u * 2 * PI2, q2 = v < 0.55 ? v / 0.55 : 1, r = v < 0.55 ? 0.15 * q2 : 0.15 + 0.055 * ((v - 0.55) / 0.45), y = v < 0.55 ? 4e-3 : 4e-3 + 0.072 * pow((v - 0.55) / 0.45, 0.8);
     return [cos(a) * r * 1.06, y, -sin(a) * r * 0.98];
   }, { nu: 90, nv: 26, gu: 14, gv: 5, ciclo: true, dupla: true, inv: true });
   m.tubo("vm", Array.from({ length: 40 }, (_, i) => {
@@ -1683,24 +1684,24 @@ function raquete() {
         return [cos(a) * 0.108, sin(a) * 0.1, 0];
       }), 95e-4, { fechado: true, n: 140, lados: 14 });
       for (let i = -9; i <= 9; i++) {
-        const q = i / 9.6, x = q * 0.108, y = Math.sqrt(1 - q * q) * 0.1;
+        const q2 = i / 9.6, x = q2 * 0.108, y = Math.sqrt(1 - q2 * q2) * 0.1;
         m.tubo("te", [[x, -y, 0], [x, y, 0]], 55e-5, { reto: true, lados: 4, tampa: false });
-        m.tubo("te", [[-Math.sqrt(1 - q * q) * 0.108, q * 0.1, 2e-3], [Math.sqrt(1 - q * q) * 0.108, q * 0.1, 2e-3]], 55e-5, { reto: true, lados: 4, tampa: false });
+        m.tubo("te", [[-Math.sqrt(1 - q2 * q2) * 0.108, q2 * 0.1, 2e-3], [Math.sqrt(1 - q2 * q2) * 0.108, q2 * 0.1, 2e-3]], 55e-5, { reto: true, lados: 4, tampa: false });
       }
       for (let k = 0; k < 4; k++) m.tubo("az", [[(k - 1.5) * 0.045, -0.085 * Math.cos((k - 1.5) * 0.42), 3e-3], [(k - 1.5) * 0.052 + 0.012, 0, 4e-3], [(k - 1.5) * 0.045, 0.085 * Math.cos((k - 1.5) * 0.42), 3e-3]], 22e-4, { n: 16, lados: 7 });
     });
   });
   return feito(m, { az: pl("#1a73ac", 0.3), pt: pl("#161618", 0.45), te: metal("#b9babb", 0.35) });
 }
-function caixaAberta({ pend = false } = {}) {
-  const m = new Molde("mae_cxa" + (pend ? 1 : 0));
-  const w = 0.052, h = 0.096, p = 0.042;
-  m.face("fu", [-w / 2, -h / 2, 12e-4], [w, 0, 0], [0, h, 0], { gi: false, nu: 1, nv: 1 });
-  for (const s of [-1, 1]) m.caixa("cz", [4e-3, h, 6e-3], [s * w / 2, 0, 2e-3], { r: 1e-3, gi: false });
-  for (const s of [-1, 1]) m.caixa("cz", [w, 4e-3, 6e-3], [0, s * h / 2, 2e-3], { r: 1e-3, gi: false });
+function caixaAberta({ pend: pend2 = false } = {}) {
+  const m = new Molde("mae_cxa" + (pend2 ? 1 : 0));
+  const w2 = 0.052, h = 0.096, p = 0.042;
+  m.face("fu", [-w2 / 2, -h / 2, 12e-4], [w2, 0, 0], [0, h, 0], { gi: false, nu: 1, nv: 1 });
+  for (const s of [-1, 1]) m.caixa("cz", [4e-3, h, 6e-3], [s * w2 / 2, 0, 2e-3], { r: 1e-3, gi: false });
+  for (const s of [-1, 1]) m.caixa("cz", [w2, 4e-3, 6e-3], [0, s * h / 2, 2e-3], { r: 1e-3, gi: false });
   const r = alea(3);
-  for (let k = 0; k < 4; k++) m.tubo(["f1", "f2", "f3", "f1"][k], [[-0.014 + 9e-3 * k, 0.03, 3e-3], [-0.01 + 8e-3 * k, 0.012, 0.012 + 6e-3 * r()], [-4e-3 + 4e-3 * k, -0.012 - 0.01 * r(), 0.01 + 0.01 * r()], [2e-3 * k, pend ? -0.046 : 4e-3, pend ? 0.018 : 4e-3]], 14e-4, { n: 18, lados: 7 });
-  if (pend) m.em(4e-3, -0.064, 0.016, () => {
+  for (let k = 0; k < 4; k++) m.tubo(["f1", "f2", "f3", "f1"][k], [[-0.014 + 9e-3 * k, 0.03, 3e-3], [-0.01 + 8e-3 * k, 0.012, 0.012 + 6e-3 * r()], [-4e-3 + 4e-3 * k, -0.012 - 0.01 * r(), 0.01 + 0.01 * r()], [2e-3 * k, pend2 ? -0.046 : 4e-3, pend2 ? 0.018 : 4e-3]], 14e-4, { n: 18, lados: 7 });
+  if (pend2) m.em(4e-3, -0.064, 0.016, () => {
     m.caixa("br", [0.026, 0.046, 0.022], [0, 0, 0], { r: 3e-3, s: 2, gi: false });
     m.caixa("br", [0.018, 0.03, 4e-3], [0, 0, 0.012], { r: 2e-3, s: 2, gi: false });
   }, [0.2, 0.1, 0.35]);
@@ -1742,8 +1743,8 @@ function panelaArroz() {
   }, { nu: 160, nv: 50, gu: 10, gv: 3, ciclo: true, inv: true });
   const r = alea(5);
   for (let i = 0; i < 260; i++) {
-    const a = r() * 6.28, q = 0.098 * Math.sqrt(r());
-    m.em(cos(a) * q, 0.076 + 0.01 * (1 - (q / 0.1) ** 2) + 2e-3 * r(), sin(a) * q, () => m.esfera("arr", 17e-4, { seg: 6, gi: false }), [r() * 0.8, r() * 3, 0], [2.4, 0.8, 0.8]);
+    const a = r() * 6.28, q2 = 0.098 * Math.sqrt(r());
+    m.em(cos(a) * q2, 0.076 + 0.01 * (1 - (q2 / 0.1) ** 2) + 2e-3 * r(), sin(a) * q2, () => m.esfera("arr", 17e-4, { seg: 6, gi: false }), [r() * 0.8, r() * 3, 0], [2.4, 0.8, 0.8]);
   }
   for (const s of [-1, 1]) m.em(s * 0.118, 0.078, 0, () => m.caixa("cabo", [0.045, 0.022, 0.034], [0, 0, 0], { r: 8e-3, s: 4, gi: false }));
   return feito(m, { al: metal("#b9b9b6", 0.34), arr: { cor: "#e9e4d4", rug: 0.7 }, cabo: pl("#141414", 0.5) });
@@ -1800,10 +1801,10 @@ function ponto(m, x, z, { on = 0, solto = true, s = 1 } = {}) {
     for (let i = 0; i < 22; i++) m.caixa("grade2", [35e-4, 4e-3, 0.1], [-0.18 + i * 0.0172, -4e-3, 0], { r: 5e-4, s: 1, gi: false });
     m.em(0, -65e-4, 0, () => m.cilindro("buraco", 0.036, 2e-3, { gi: false, seg: 24 }));
     for (let k = 0; k < 7; k++) {
-      const p = [], a0 = r() * 6.28, q = 0.05 + 0.05 * r();
+      const p = [], a0 = r() * 6.28, q2 = 0.05 + 0.05 * r();
       for (let i = 0; i < 9; i++) {
         const t = i / 8, a = a0 + t * (5 + 4 * r());
-        p.push([cos2(a) * q * sin2(t * PI3) * (0.6 + 0.6 * r()), -4e-3 - sin2(t * PI3) * (0.05 + 0.09 * r()), sin2(a) * q * sin2(t * PI3) * 0.8]);
+        p.push([cos2(a) * q2 * sin2(t * PI3) * (0.6 + 0.6 * r()), -4e-3 - sin2(t * PI3) * (0.05 + 0.09 * r()), sin2(a) * q2 * sin2(t * PI3) * 0.8]);
       }
       m.tubo(["fp", "fb", "fa", "fb"][k % 4], p, 16e-4, { n: 50, lados: 6 });
     }
@@ -1825,8 +1826,8 @@ function teto() {
   for (let k = 0; k < 10; k++) J.push(x0 + k * pas);
   const fx = (a2, b, i) => {
     const z0 = a2 < POCO.x - 0.02 ? POCO.z : 0;
-    const w = b - a2;
-    m.face("lajota", [b, H3, z0], [0, 0, D - z0], [-w, 0, 0], { uv: [i * 0.37 % 1, 4e-3], ev: 0.522 / w, L: 0.17, nv: 2 });
+    const w2 = b - a2;
+    m.face("lajota", [b, H3, z0], [0, 0, D - z0], [-w2, 0, 0], { uv: [i * 0.37 % 1, 4e-3], ev: 0.522 / w2, L: 0.17, nv: 2 });
   };
   let a = 0;
   J.forEach((j, i) => {
@@ -1860,8 +1861,8 @@ var fechoForro = (m, h) => {
     m.caixa("carvalho", [p + 0.03, 0.034, l + 0.012], [x - p / 2 + 0.015, y2 + 0.017, l / 2 + 7e-3], { r: 4e-3, s: 3, veio: "z", L: 0.12 });
     m.face(g, [x + 0.0105, y2 - a + (i ? 0.034 : 0), l + 2e-3], [0, 0, -l], [0, a - (i ? 0.034 : 0), 0], { L: 0.2, nv: 1 });
   }
-  const y = (t) => (Xs - t) / p * a + a * 0.6, z = l - 0.028, P = (t) => [t, y(t) + 0.9, z], b = 0.32;
-  m.tubo("preto_liso", [P(Xs - 0.08), P(b)], 0.017, { reto: true, lados: 16, n: 4 });
+  const y = (t) => (Xs - t) / p * a + a * 0.6, z = l - 0.028, P2 = (t) => [t, y(t) + 0.9, z], b = 0.32;
+  m.tubo("preto_liso", [P2(Xs - 0.08), P2(b)], 0.017, { reto: true, lados: 16, n: 4 });
   for (let i = 0; i < n - 1; i++) {
     const t = Xs - (i + 0.5) * p;
     if (t < b) break;
@@ -1876,8 +1877,8 @@ function poco() {
   const m = new Molde("mae_poco"), { x: X, z: Z } = POCO, c = 0.42, y0 = H3 + c, y1 = H3 + 2.15, Xe = -2.6;
   m.L = 0.22;
   const cinta = (p, u, L, s) => m.superficie("cinz", (a, v) => {
-    const q = a * L, k = 6e-3 * ruido(q * 4, v * 3, s) + 25e-4 * ruido(q * 19, v * 14, s);
-    return [p[0] + u[0] * q - u[2] * k, H3 + v * c + (v > 0.99 ? 0.012 * ruido(q * 8, s) : 0), p[2] + u[2] * q + u[0] * k];
+    const q2 = a * L, k = 6e-3 * ruido(q2 * 4, v * 3, s) + 25e-4 * ruido(q2 * 19, v * 14, s);
+    return [p[0] + u[0] * q2 - u[2] * k, H3 + v * c + (v > 0.99 ? 0.012 * ruido(q2 * 8, s) : 0), p[2] + u[2] * q2 + u[0] * k];
   }, { nu: 90, nv: 14, gu: 10, gv: 2, esc: [L, c] });
   cinta([X, 0, Z], [-1, 0, 0], X, 2);
   cinta([X, 0, 0], [0, 0, 1], Z, 5);
@@ -1905,9 +1906,9 @@ function poco() {
   m.face("reb", [Xe, H3, Z + 0.6], [0, 0, -Z - 0.6], [0, 0.95, 0], {});
   m.face("reb", [-1.1, H3, Z + 0.02], [-1.5, 0, 0], [0, 0.9, 0], {});
   m.em(-1.45, H3, 0.34, () => {
-    for (const q of [0, 1]) {
-      m.caixa("pla", [0.045, 0.72, 0.62], [-q * 0.1, 0.4, 0], { r: 0.012, s: 4, gi: false });
-      for (const z of [-1, 1]) m.em(-q * 0.1 + 0.04, 0.4, 0, () => m.caixa("pla", [0.022, 0.74, 0.04], [0, 0, 0], { r: 6e-3, s: 3, gi: false }), [z * 0.62, 0, 0]);
+    for (const q2 of [0, 1]) {
+      m.caixa("pla", [0.045, 0.72, 0.62], [-q2 * 0.1, 0.4, 0], { r: 0.012, s: 4, gi: false });
+      for (const z of [-1, 1]) m.em(-q2 * 0.1 + 0.04, 0.4, 0, () => m.caixa("pla", [0.022, 0.74, 0.04], [0, 0, 0], { r: 6e-3, s: 3, gi: false }), [z * 0.62, 0, 0]);
     }
   });
   const ty = (x) => y1 - 0.05 - 0.1 * (X - x);
@@ -1925,9 +1926,9 @@ function poco() {
   return fechaCom(m, { bruto: M.bruto, tij: TIJ, mas: { cor: "#a59f94", rug: 0.95, det: "cimento", detA: 1 }, cinz: CINZ, alu: { cor: "#cfd3d8", rug: 0.24, met: 1, dupla: 1 }, reb: { cor: "#c9b58f", rug: 0.95, det: "cimento", detA: 1, suj: 0.4 }, pla: pl("#e8e8e6", 0.4), fib: { cor: "#b7ad97", rug: 0.92, det: "cimento", detA: 0.8, dupla: 1 }, ripa: { tex: "dono_ambar", cor: "#a5673f", esc: [0.7, 0.7], rug: 1, det: "madeira" }, ceu: { cor: "#000", rug: 1, emi: "#e6f1fb", emiI: 3, grupo: 7 } });
 }
 function escada() {
-  const m = new Molde("mae_escada"), { x: X, l, n } = ESC, h = H3 / n, p = X / n, w = 0.15, s = new Shape();
+  const m = new Molde("mae_escada"), { x: X, l, n } = ESC, h = H3 / n, p = X / n, w2 = 0.15, s = new Shape();
   m.L = 0.16;
-  const k = h / p, q = w * Math.hypot(1, k);
+  const k = h / p, q2 = w2 * Math.hypot(1, k);
   s.moveTo(X, 0);
   s.lineTo(X, h);
   for (let i = 1; i < n; i++) {
@@ -1935,8 +1936,8 @@ function escada() {
     s.lineTo(X - i * p, (i + 1) * h);
   }
   s.lineTo(2e-3, H3);
-  s.lineTo(2e-3, H3 - q - 0.02);
-  s.lineTo(X - q / k - 0.02, 0);
+  s.lineTo(2e-3, H3 - q2 - 0.02);
+  s.lineTo(X - q2 / k - 0.02, 0);
   s.closePath();
   m.extrude("cal", s, l - 4e-3, { b: 4e-3, s: 2, L: 0.16, z: 2e-3 });
   const r = alea(8);
@@ -1958,42 +1959,42 @@ function escada() {
 function vaos(C0, furos) {
   const m = new Molde("vaos");
   m.L = 0.15;
-  for (const f of furos) C0.noVao(m, f, (w, h) => {
+  for (const f of furos) C0.noVao(m, f, (w2, h) => {
     const e = E;
     if (f.tipo === "janela") {
-      C0.requadro(m, w, h, { par: "azul", es: e });
-      m.caixa("marm", [w + 0.03, 0.02, e + 0.03], [0, 2e-3, -e / 2 + 0.014], { r: 4e-3, s: 3 });
+      C0.requadro(m, w2, h, { par: "azul", es: e });
+      m.caixa("marm", [w2 + 0.03, 0.02, e + 0.03], [0, 2e-3, -e / 2 + 0.014], { r: 4e-3, s: 3 });
     } else if (f.parede === "esq") {
       const b = 0.036, p = e + 0.02;
       for (const s of [-1, 1]) {
-        m.caixa("mad", [b, h - 4e-3, p], [s * (w / 2 - b / 2), h / 2 - 2e-3, -p / 2 + 0.01], { r: 5e-3, s: 3, L: 0.2, veio: "y", disp: (x, y, z) => 16e-4 * ruido(y * 7, x * 40, s) });
-        m.caixa("mad", [0.014, h - 0.05, 0.03], [s * (w / 2 - b - 6e-3), (h - 0.05) / 2, -0.075], { r: 3e-3, s: 2, gi: false, veio: "y" });
+        m.caixa("mad", [b, h - 4e-3, p], [s * (w2 / 2 - b / 2), h / 2 - 2e-3, -p / 2 + 0.01], { r: 5e-3, s: 3, L: 0.2, veio: "y", disp: (x, y, z) => 16e-4 * ruido(y * 7, x * 40, s) });
+        m.caixa("mad", [0.014, h - 0.05, 0.03], [s * (w2 / 2 - b - 6e-3), (h - 0.05) / 2, -0.075], { r: 3e-3, s: 2, gi: false, veio: "y" });
       }
-      m.caixa("mad", [w - 2 * b + 4e-3, b, p], [0, h - b / 2, -p / 2 + 0.01], { r: 5e-3, s: 3, veio: "x" });
-      m.caixa("soleira", [w, 0.012, e + 0.01], [0, 0, -e / 2], { r: 2e-3 });
+      m.caixa("mad", [w2 - 2 * b + 4e-3, b, p], [0, h - b / 2, -p / 2 + 0.01], { r: 5e-3, s: 3, veio: "x" });
+      m.caixa("soleira", [w2, 0.012, e + 0.01], [0, 0, -e / 2], { r: 2e-3 });
       for (const s of [-1, 1]) m.superficie("falha", (u, v) => {
         const y = v * (h + 0.02), k = 0.012 + 0.012 * abs2(ruido(y * 6, s, 2)) + 8e-3 * abs2(ruido(y * 21, s, 5));
-        return [s * (w / 2 - 4e-3 + k * u), y, 16e-4 * (1 - u) + 4e-4];
+        return [s * (w2 / 2 - 4e-3 + k * u), y, 16e-4 * (1 - u) + 4e-4];
       }, { nu: 3, nv: 120, gi: false, inv: s < 0 });
     } else {
-      C0.requadro(m, w, h, { par: "gesso", es: e });
+      C0.requadro(m, w2, h, { par: "gesso", es: e });
       m.superficie("gesso", (u, v) => {
         const y = v * (h + 0.012);
-        return [-w / 2 - 4e-3 - 0.01 * u - 6e-3 * ruido(y * 9, 2) * u, y, 3e-3 * (1 - u)];
+        return [-w2 / 2 - 4e-3 - 0.01 * u - 6e-3 * ruido(y * 9, 2) * u, y, 3e-3 * (1 - u)];
       }, { nu: 3, nv: 90, gi: false, inv: false, dupla: true });
-      m.caixa("soleira", [w, 0.012, e + 0.01], [0, 0, -e / 2], { r: 2e-3 });
+      m.caixa("soleira", [w2, 0.012, e + 0.01], [0, 0, -e / 2], { r: 2e-3 });
     }
   });
   return fechaCom(m, { azul: { ...M.azul }, gesso: { cor: "#e9e6dd", rug: 0.86, det: "cimento", detA: 0.5, suj: 0.3 }, marm: { tex: "calacatta", cor: "#d2ccc0", esc: [0.8, 0.8], rug: 1, f0: 0.05, det: "polido" }, mad: M.mad_v, soleira: M.rodape, falha: { cor: "#b7a98f", rug: 0.95, det: "cimento", detA: 1 } });
 }
 function fora(J) {
-  const m = new Molde("fora_tras"), w = J.b - J.a, cx = (J.a + J.b) / 2, z0 = D + E, zf = z0 + 1.75, X0 = 1.62, X1 = 7.2;
+  const m = new Molde("fora_tras"), w2 = J.b - J.a, cx = (J.a + J.b) / 2, z0 = D + E, zf = z0 + 1.75, X0 = 1.62, X1 = 7.2;
   m.L = 0.5;
   for (let i = 0; i < 8; i++) {
-    const x = J.a + w * (i + 0.5) / 8;
+    const x = J.a + w2 * (i + 0.5) / 8;
     m.tubo("gra", [[x, J.y0 - 0.02, z0 - 0.012], [x, J.y1 + 0.02, z0 - 0.012]], 75e-4, { reto: true, lados: 10 });
   }
-  for (const y of [J.y0 + 0.42]) m.caixa("gra", [w + 0.04, 0.024, 6e-3], [cx, y, z0 - 0.012], { r: 1e-3, gi: false });
+  for (const y of [J.y0 + 0.42]) m.caixa("gra", [w2 + 0.04, 0.024, 6e-3], [cx, y, z0 - 0.012], { r: 1e-3, gi: false });
   m.face("parV", [X1, -0.6, zf], [X0 - X1, 0, 0], [0, 2.62, 0], { L: 0.4 });
   for (let i = 0; i < 3; i++) m.caixa("risco", [4e-3, 1.2 + 0.3 * i, 2e-3], [2.35 + i * 0.55, 1.2, zf - 1e-3], { r: 5e-4, s: 1, gi: false });
   m.superficie("telha", (u, v) => {
@@ -2007,7 +2008,7 @@ function fora(J) {
   m.face("ceu", [X1 + 4, 1, zf + 3], [X0 - X1 - 8, 0, 0], [0, 6, 0], { gi: false, nu: 1, nv: 1 });
   m.face("ceu2", [X0 - 4, 7, z0 - 0.1], [0, 0, 5], [X1 - X0 + 8, 0, 0], { gi: false, nu: 1, nv: 1 });
   m.luz({ tipo: 0, g: 7, p: [(X0 + X1) / 2, 4.6, z0 + 0.95], u: [(X1 - X0) / 2, 0, 0], v: [0, 0, 0.9], n: [0, -1, 0], c: [6.6, 6.9, 7.2], area: (X1 - X0) * 1.8, r: 0.05 });
-  m.luz({ tipo: 0, g: 7, p: [cx, (J.y0 + J.y1) / 2, z0 + 0.1], u: [w / 2, 0, 0], v: [0, (J.y1 - J.y0) / 2, 0], n: [0, -0.22, -0.975], c: [4, 4.1, 4.15], area: w * (J.y1 - J.y0), r: 0.02 });
+  m.luz({ tipo: 0, g: 7, p: [cx, (J.y0 + J.y1) / 2, z0 + 0.1], u: [w2 / 2, 0, 0], v: [0, (J.y1 - J.y0) / 2, 0], n: [0, -0.22, -0.975], c: [4, 4.1, 4.15], area: w2 * (J.y1 - J.y0), r: 0.02 });
   return fechaCom(m, { gra: pl("#e4e3df", 0.4), parV: { cor: "#dba27a", rug: 0.9, det: "cimento", detA: 0.8, suj: 0.4 }, risco: { cor: "#8a5f45", rug: 1 }, telha: { cor: "#8f8a83", rug: 0.9, det: "cimento", dupla: 1 }, beiral: { cor: "#cfc4b4", rug: 0.9, det: "cimento" }, chao: { cor: "#9b978e", rug: 0.95, det: "cimento" }, parL: { cor: "#d9d2c6", rug: 0.9, det: "cimento" }, ceu: { cor: "#000", rug: 1, emi: "#dcebf8", emiI: 2.8, grupo: 7 }, ceu2: { cor: "#000", rug: 1, emi: "#9cc4ec", emiI: 2.3, grupo: 7 } });
 }
 var TETOQ = (m, x0, x1, z0, z1, h, eixo) => {
@@ -2047,7 +2048,7 @@ function quartinho(V) {
     for (const f of [-1, 1]) m.caixa("ferro", [4e-3, 0.13, 0.022], [f * 0.018, 1.02, -0.655], { r: 1e-3, gi: false });
   }, [0, 0.1, 0]);
   m.em((pd[0] + pd[1]) / 2 - 0.02, 2.24, z1 - 8e-3, () => {
-    for (const s of [-1, 1]) for (const [a, l, w] of [[0.55, 0.085, 0.046], [-0.45, 0.065, 0.04]]) m.em(s * 0.04, sin2(a) * 0.038, 0, () => m.esfera("mad", 0.05, { seg: 18, gi: false }), [0, 0, s * a], [l / 0.05 * 0.62, w / 0.05 * 0.62, 0.12]);
+    for (const s of [-1, 1]) for (const [a, l, w2] of [[0.55, 0.085, 0.046], [-0.45, 0.065, 0.04]]) m.em(s * 0.04, sin2(a) * 0.038, 0, () => m.esfera("mad", 0.05, { seg: 18, gi: false }), [0, 0, s * a], [l / 0.05 * 0.62, w2 / 0.05 * 0.62, 0.12]);
     m.caixa("mad", [0.01, 0.075, 0.01], [0, 0, 0], { r: 3e-3, gi: false });
   });
   m.tubo("fio", [[0.86, h, z0 + 1.3], [0.88, h - 0.12, z0 + 1.31], [0.86, h - 0.24, z0 + 1.3]], 22e-4, { lados: 6 });
@@ -2080,8 +2081,8 @@ function quartinho(V) {
         return [cos2(a) * (0.04 + 6e-3 * sin2(a)), 4e-3 + 0.022 * v, sin2(a) * 0.135];
       }, { nu: 36, nv: 3, gi: false, ciclo: true, inv: true });
       m.superficie(k, (u, v) => {
-        const a = u * 2 * PI3, q = 1 - v, z2 = sin2(a), al = 0.03 + (z2 < 0 ? 0.075 : 0.075 - 0.05 * z2) * sin2(v * H23);
-        return [cos2(a) * 0.04 * (q ** 0.45 * 0.9 + 0.1), al, z2 * 0.132 * (q ** 0.35 * 0.9 + 0.1) - 0.02 * v];
+        const a = u * 2 * PI3, q2 = 1 - v, z2 = sin2(a), al = 0.03 + (z2 < 0 ? 0.075 : 0.075 - 0.05 * z2) * sin2(v * H23);
+        return [cos2(a) * 0.04 * (q2 ** 0.45 * 0.9 + 0.1), al, z2 * 0.132 * (q2 ** 0.35 * 0.9 + 0.1) - 0.02 * v];
       }, { nu: 36, nv: 16, gi: false, ciclo: true, inv: true });
     });
   }, [0, g, 0]);
@@ -2134,9 +2135,9 @@ function quarto(V) {
   m.plano("par", [x1, 0, z0], [0, 0, z1 - z0], [0, h, 0], { res: 0.1, furos: [[V.a - z0, 0, V.b - z0, V.y1]] });
   const J = [2.72, 3.86, 1.12, 2.28];
   m.plano("par", [X0, 0, z1], [0, 0, z0 - z1], [0, h, 0], { res: 0.1, furos: [[z1 - J[1], J[2], z1 - J[0], J[3]]] });
-  const mancha = (k, cx, cy, rx, ry, q, s) => m.superficie(k, (u, v) => {
-    const a = u * 2 * PI3, w = v * (1 + 0.3 * ruido(cos2(a) * 1.3, sin2(a) * 1.3, s) + 0.07 * ruido(cos2(a) * 3.2, sin2(a) * 3.2, s + 3) + 0.022 * ruido(cos2(a) * 9, sin2(a) * 9, s + 5));
-    return [cx - cos2(a) * rx * w, max2(0.02, cy + sin2(a) * ry * w), z1 - q];
+  const mancha = (k, cx, cy, rx, ry, q2, s) => m.superficie(k, (u, v) => {
+    const a = u * 2 * PI3, w2 = v * (1 + 0.3 * ruido(cos2(a) * 1.3, sin2(a) * 1.3, s) + 0.07 * ruido(cos2(a) * 3.2, sin2(a) * 3.2, s + 3) + 0.022 * ruido(cos2(a) * 9, sin2(a) * 9, s + 5));
+    return [cx - cos2(a) * rx * w2, max2(0.02, cy + sin2(a) * ry * w2), z1 - q2];
   }, { nu: 260, nv: 4, gi: false, ciclo: true, dupla: true, esc: [rx * 2, ry * 2] });
   mancha("um", x1 - 1.15, 0.66, 0.72, 0.62, 1e-3, 1);
   mancha("ci", x1 - 1.28, 0.8, 0.4, 0.42, 18e-4, 4);
@@ -2155,7 +2156,7 @@ function quarto(V) {
     for (let k = 0; k < 4; k++) {
       const a = k * H23 + PI3 / 4;
       m.tubo("pt", Array.from({ length: 14 }, (_, t) => {
-        const q = t / 13, R2 = 0.13 * (1 - q * 0.8), b = a + q * 4.4;
+        const q2 = t / 13, R2 = 0.13 * (1 - q2 * 0.8), b = a + q2 * 4.4;
         return [X0 - 0.075, cy + sin2(a) * 0.02 + sin2(b) * R2 * 0.62, cz + cos2(a) * 0.02 + cos2(b) * R2 * 0.62];
       }), 35e-4, { n: 30, lados: 6 });
     }
@@ -2165,24 +2166,24 @@ function quarto(V) {
   m.face("telh", [X0 - 1.7, 1.5, z1 + 0.8], [0, 0, -4], [-0.5, 0.3, 0], {});
   m.tubo("inoxd", [[X0 + 0.07, 2.4, J[0] - 0.15], [X0 + 0.07, 2.4, J[1] + 0.45]], 0.011, { reto: true, lados: 12 });
   m.superficie("cort", (u, v) => {
-    const z = J[1] - 0.16 + 0.56 * u, q = 1 - v;
-    return [X0 + 0.07 + 0.034 * sin2(u * PI3 * 11) * (0.8 + 0.3 * q) + 0.01 * sin2(u * 37), 2.44 - q * 2.1, z + 0.02 * q * sin2(u * 9)];
+    const z = J[1] - 0.16 + 0.56 * u, q2 = 1 - v;
+    return [X0 + 0.07 + 0.034 * sin2(u * PI3 * 11) * (0.8 + 0.3 * q2) + 0.01 * sin2(u * 37), 2.44 - q2 * 2.1, z + 0.02 * q2 * sin2(u * 9)];
   }, { nu: 200, nv: 26, gu: 12, gv: 8, dupla: true, esc: [0.9, 2.1] });
   m.em(X0 + 0.78, 0, z1 - 1.02, () => {
-    const w = 1.4, l = 1.92;
-    m.caixa("box", [w, 0.3, l], [0, 0.19, 0], { r: 0.02, s: 3, L: 0.2 });
+    const w2 = 1.4, l = 1.92;
+    m.caixa("box", [w2, 0.3, l], [0, 0.19, 0], { r: 0.02, s: 3, L: 0.2 });
     m.superficie("saia", (u, v) => {
       const a = u * 2 * PI3, k = 1 / max2(abs2(cos2(a)), abs2(sin2(a))), x = cos2(a) * k, z = -sin2(a) * k, o = 0.01 * sin2(u * 170) * (1 - v);
-      return [x * (w / 2 + 0.014) + o * x, 0.24 + 0.17 * v + 0.05 * ruido(u * 9, 1) * (1 - v), z * (l / 2 + 0.014) + o * z];
+      return [x * (w2 / 2 + 0.014) + o * x, 0.24 + 0.17 * v + 0.05 * ruido(u * 9, 1) * (1 - v), z * (l / 2 + 0.014) + o * z];
     }, { nu: 400, nv: 8, gu: 24, gv: 2, ciclo: true, dupla: true });
-    m.caixa("col", [w + 0.03, 0.24, l + 0.03], [0, 0.46, 0], { r: 0.055, s: 6, L: 0.16, disp: (x, y, z) => 0.012 * ruido(x * 4, y * 3, z * 4) + 5e-3 * ruido(x * 13, z * 13, 2) });
+    m.caixa("col", [w2 + 0.03, 0.24, l + 0.03], [0, 0.46, 0], { r: 0.055, s: 6, L: 0.16, disp: (x, y, z) => 0.012 * ruido(x * 4, y * 3, z * 4) + 5e-3 * ruido(x * 13, z * 13, 2) });
     m.superficie("col", (u, v) => {
-      const x = w / 2 + 0.018 + 0.01 * ruido(u * 8, v * 3), z = (u - 0.5) * (l + 0.02);
+      const x = w2 / 2 + 0.018 + 0.01 * ruido(u * 8, v * 3), z = (u - 0.5) * (l + 0.02);
       return [x + 6e-3 * sin2(u * 60) * (1 - v), 0.36 + 0.2 * v - 0.03 * ruido(u * 5, 3) * (1 - v), z];
     }, { nu: 120, nv: 12, gu: 9, gv: 2, inv: true, dupla: true, esc: [l, 0.22] });
     for (const [k, x, z, y, g] of [["fron", -0.32, 0.62, 0.63, 0.1], ["fron", 0.3, 0.66, 0.62, -0.15], ["azu", 0.22, 0.8, 0.72, 0.2]]) m.em(x, y, z, () => m.superficie(k, (u, v) => {
-      const a = u * 2 * PI3, b = (v - 0.5) * PI3, q = abs2(cos2(b)) ** 0.5;
-      return [Math.sign(cos2(a)) * abs2(cos2(a)) ** 0.6 * 0.3 * q, sin2(b) * 0.075 * (1 + 0.25 * ruido(cos2(a) * 3, sin2(a) * 3, x * 9)), -Math.sign(sin2(a)) * abs2(sin2(a)) ** 0.6 * 0.2 * q];
+      const a = u * 2 * PI3, b = (v - 0.5) * PI3, q2 = abs2(cos2(b)) ** 0.5;
+      return [Math.sign(cos2(a)) * abs2(cos2(a)) ** 0.6 * 0.3 * q2, sin2(b) * 0.075 * (1 + 0.25 * ruido(cos2(a) * 3, sin2(a) * 3, x * 9)), -Math.sign(sin2(a)) * abs2(sin2(a)) ** 0.6 * 0.2 * q2];
     }, { nu: 60, nv: 26, gu: 7, gv: 4, ciclo: true }), [-0.12, g, 0]);
   });
   m.tubo("br", Array.from({ length: 26 }, (_, i) => {
@@ -2195,12 +2196,12 @@ function quarto(V) {
 function cortinaNo() {
   const m = new Molde("mae_no"), yn = -0.66;
   const cai = (x) => {
-    const q = (x + 1) / 2 * 3 % 1, k = abs2(x) > 0.999 ? 0 : sin2(q * PI3);
+    const q2 = (x + 1) / 2 * 3 % 1, k = abs2(x) > 0.999 ? 0 : sin2(q2 * PI3);
     return -0.1 * k ** 0.8 * (abs2(x) < 0.34 ? 1.5 : 0.75);
   };
   const pano2 = (k, x0, x1, dz, nu) => m.superficie(k, (u, v) => {
-    const q = 1 - v, x = x0 + (x1 - x0) * u, s = q ** 0.8, w = 0.415 * (1 - s) + 0.036 * s;
-    return [x * w, cai(x) * (1 - q) + yn * q - 0.05 * sin2(q * PI3) * abs2(x) ** 1.5, 0.016 + dz + (0.01 * sin2(x * 34) * (0.4 + q) + 5e-3 * sin2(x * 71 + 1)) + 0.03 * q * (1 - x * x)];
+    const q2 = 1 - v, x = x0 + (x1 - x0) * u, s = q2 ** 0.8, w2 = 0.415 * (1 - s) + 0.036 * s;
+    return [x * w2, cai(x) * (1 - q2) + yn * q2 - 0.05 * sin2(q2 * PI3) * abs2(x) ** 1.5, 0.016 + dz + (0.01 * sin2(x * 34) * (0.4 + q2) + 5e-3 * sin2(x * 71 + 1)) + 0.03 * q2 * (1 - x * x)];
   }, { nu, nv: 60, gu: 8, gv: 7, dupla: true, esc: [0.42 * (x1 - x0), 0.66] });
   pano2("ren", -1, 1, 4e-3, 220);
   pano2("lar", -0.62, -0.1, -6e-3, 60);
@@ -2214,8 +2215,8 @@ function cortinaNo() {
     return [cos2(a) * R2 * 1.12, t * 0.15 + cos2(a) * 0.022, sin2(a) * R2 * 0.68];
   }, { nu: 70, nv: 44, gu: 7, gv: 4, ciclo: true, inv: true, esc: [0.4, 0.17] }), [0, 0, -0.45]);
   m.superficie("lis", (u, v) => {
-    const q = 1 - v, x = (u - 0.5) * 2, w = 0.03 + 0.068 * min2(1, q * 2.6) - 4e-3 * q;
-    return [x * w + 0.018 * q, yn - 0.1 - 0.6 * q + (0.045 * x + 0.02) * q, 0.044 + 0.016 * sin2(x * 8) * (0.5 + q) + 7e-3 * sin2(x * 21) - 0.012 * x * x];
+    const q2 = 1 - v, x = (u - 0.5) * 2, w2 = 0.03 + 0.068 * min2(1, q2 * 2.6) - 4e-3 * q2;
+    return [x * w2 + 0.018 * q2, yn - 0.1 - 0.6 * q2 + (0.045 * x + 0.02) * q2, 0.044 + 0.016 * sin2(x * 8) * (0.5 + q2) + 7e-3 * sin2(x * 21) - 0.012 * x * x];
   }, { nu: 110, nv: 44, gu: 4, gv: 7, dupla: true, esc: [0.25, 0.6] });
   return feito(m, { ren: { cor: "#cdb995", rug: 0.95, det: "tela", detE: 0.022, detA: 1, pelo: 0.3, dupla: 1, vidro: 1, op: 0.8 }, lar: { cor: "#d08a4e", rug: 0.95, det: "linho", pelo: 0.3, dupla: 1 }, lis: { cor: "#a87a4c", rug: 0.95, det: "linho", pelo: 0.35, dupla: 1 } });
 }
@@ -2308,9 +2309,413 @@ var MED = {
   "potes": [[0.271, 0.056, 0.146], [0.0655, 0.029, -3e-3], [0.146, 0.056, 0.271], [3e-3, 0.029, 0.0655]]
 };
 
-// v2/js/casas/mae.js
+// v2/js/casas/mae_projetos.js
 var PI4 = Math.PI;
-var H24 = PI4 / 2;
+var E2 = PI4 / 2;
+var LZ = (l, k = 3e3, led = null, x = {}) => ({ exp: x.exp || 0, g: [[l, k], [Math.min(1, l + 0.1), k], [0.9, k], [0.7, Math.min(3e3, k)], [1, k, led], [1, x.dec || 3e3], [1, 6500], [1, 4e3]].map(([int, k2, cor = null]) => ({ on: true, int, k: k2, cor })) });
+var P = (fun, dir, tras, esq) => ({ fun: w(fun), dir: w(dir), tras: w(tras), esq: w(esq) });
+var w = (v) => Array.isArray(v) ? { o: v[0], c: v[1] } : { o: v, c: null };
+var loc = (x, z, r, a, b) => ({ x: +(x + a * Math.cos(r) + b * Math.sin(r)).toFixed(3), z: +(z - a * Math.sin(r) + b * Math.cos(r)).toFixed(3) });
+var banq = (k, c, x, z, r, w2, n) => Array.from({ length: n }, (_, i) => [k, c, null, { ...loc(x, z, r, ((i + 0.5) / n - 0.5) * w2, 0.68), r: r + PI4 }]);
+var cad = (c, x, z, r, w2, n, lados = [1, -1], d = 0.62) => lados.flatMap((s) => Array.from({ length: n }, (_, i) => ["cad_jantar", c, null, { ...loc(x, z, r, ((i + 0.5) / n - 0.5) * w2, s * d), r: s > 0 ? r + PI4 : r }]));
+var roda = (c, x, z, n, g = PI4 / 4, R2 = 0.72) => Array.from({ length: n }, (_, i) => {
+  const a = g + i * 2 * PI4 / n;
+  return ["cad_jantar", c, null, { x: +(x + Math.sin(a) * R2).toFixed(3), z: +(z + Math.cos(a) * R2).toFixed(3), r: a + PI4 }];
+});
+var pend = (k, x, z, r, w2, n, c = null) => Array.from({ length: n }, (_, i) => [k, c, null, { teto: 1, ...loc(x, z, r, ((i + 0.5) / n - 0.5) * w2, 0), r }]);
+var q = (q2, u, y) => ({ q: q2, u, y });
+var PROJETOS = [
+  {
+    id: "mae_recife",
+    nome: "O recife no meio da casa",
+    frase: "Um aquário de coral de 1,60 m separa a cozinha da sala. Quem cozinha e quem está no sofá veem os mesmos peixes.",
+    cor: ["#2f4a57", "#e9e4da", "#c8a77c"],
+    piso: w("madeira_clara"),
+    paredes: P(["cinza", "#d9d6cf"], "marmore", ["cinza", "#d9d6cf"], ["azul", "#33505f"]),
+    teto: w("sanca_aberta"),
+    rodape: w("branco10"),
+    luz: LZ(0.62, 3e3, null, { dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#ece8df", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["gel_preta", null, null, q("dir", 0.36)],
+      ["torre_forno", "#2f4a57", null, q("dir", 1)],
+      ["bal_212@3.60+cook+lixo", "#2f4a57", "quartzo", { ...q("dir", 3.105), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["aer_212@3.60x0.80+coifa+vidro", "#c8a77c", null, { acima: "bal", y: 1.95 }],
+      ["aqua_ilha", "#2f4a57", null, { x: 2.42, z: 2.42, r: E2 }],
+      ["sofa_nuvem", null, null, q("esq", 2.42)],
+      ["tapete_liso", "#cfc8bb", null, { x: 1.35, z: 2.42, r: E2 }],
+      ["lat_pedestal", "#e6e1d7", null, { x: 0.27, z: 3.62 }],
+      ["planta_mesa", null, null, { em: "lat_pedestal" }],
+      ["banc_est@1.90", "#c8a77c", null, { ...q("tras", 2.42), id: "mesinha" }],
+      ["cad_jantar", "#8d8c89", null, { x: 1.98, z: 4.18, r: 0 }],
+      ["cad_jantar", "#8d8c89", null, { x: 2.86, z: 4.18, r: 0 }],
+      ["pend_globo", null, null, { teto: 1, x: 2.42, z: 4.55 }],
+      ["cafeteira", "#17181a", null, { em: "bal", x: -1.55, z: -0.02 }],
+      ["fruteira", null, null, { em: "bal", x: -1.22 }],
+      ["ervas", null, null, { em: "mesinha", x: 0.55 }],
+      ["planta_espada", "#e6e3dc", null, { x: 0.25, z: 1.06 }]
+    ]
+  },
+  {
+    id: "mae_mata",
+    nome: "Mata dentro de casa",
+    frase: "Uma parede inteira de plantas vivas de frente para a porta. A pia vai para baixo da janela e o fogo para a ilha.",
+    cor: ["#35483d", "#70503a", "#e8e2d3"],
+    piso: w(["madeira_carvalho", "#83705d"]),
+    paredes: P(["branco", "#ece7da"], ["verde", "#3a4a3c"], "travertino", ["branco", "#ece7da"]),
+    teto: w("ripado"),
+    rodape: w("nogueira"),
+    luz: LZ(0.6, 3e3, null, { dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#35483d", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["gel_inox", null, null, q("fun", 3.67)],
+      ["torre_forno", "#35483d", null, q("fun", 4.3)],
+      ["bal_212@3.10+lixo+aberto", "#35483d", "travertino", { ...q("tras", 3.1), id: "pia" }],
+      ["pen_ilha@1.90+cook", "#70503a", "travertino", { x: 2.92, z: 2.62, r: -E2, id: "ilha" }],
+      ["cook4", null, null, { cook: "ilha" }],
+      ["coifa_ilha", "#1b1c1e", null, { teto: 1, x: 3.07, z: 2.62, r: E2 }],
+      ["verde_240", "#17181a", null, q("dir", 2.45, 1.24)],
+      ...banq("banq_alta", "#5c6b58", 2.92, 2.62, -E2, 1.9, 3),
+      ["mesa_jantar", "#70503a", "madeira", { x: 0.94, z: 2.4, r: E2, id: "mesa" }],
+      ["banco_jantar", "#70503a", null, { x: 0.24, z: 2.4, r: E2 }],
+      ["pend_tecido", null, null, { teto: 1, x: 0.94, z: 2.4 }],
+      ["q_floresta", null, null, q("esq", 2.4, 1.55)],
+      ["fruteira", null, null, { em: "mesa", x: 0.1 }],
+      ["ervas", null, null, { em: "pia", x: -1.2, z: -0.08 }],
+      ["purificador", null, null, { em: "pia", x: 1.3 }],
+      ["pachira", "#8d8a84", null, { x: 0.48, z: 1.3 }]
+    ]
+  },
+  {
+    id: "mae_cinema",
+    nome: "Cinema com cozinha",
+    frase: "TV de 75 polegadas num painel ripado de ponta a ponta, sofá no centro e a cozinha escondida atrás, tudo na mesma parede.",
+    cor: ["#1c1d1f", "#70503a", "#8a8178"],
+    piso: w("espinha"),
+    paredes: P(["grafite", "#46413c"], "nero", ["grafite", "#46413c"], ["grafite", "#46413c"]),
+    teto: w("cinema"),
+    rodape: w("preto7"),
+    cortina: { o: "blackout", c: "#2a2b2d", abre: 0.5 },
+    luz: LZ(0.55, 2700, null),
+    layout: [
+      ["sob_escada", "#1c1d1f", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["bal_212@3.62+cook+lixo", "#1c1d1f", "nero", { ...q("dir", 1.84), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["aer_212@3.62x0.80+coifa", "#70503a", null, { acima: "bal", y: 1.95 }],
+      ["torre_forno", "#1c1d1f", null, q("dir", 3.95)],
+      ["gel_preta", null, null, q("dir", 4.57)],
+      ["painel_tv30", "#70503a", null, { ...q("esq", 2.4), id: "pn" }],
+      ["tv75", null, null, q("esq", 2.4, 1.42)],
+      ["ps5", null, null, { em: "pn", x: -0.75 }],
+      ["soundbar95", null, null, { em: "pn", x: 0 }],
+      ["sofa_couro", "#7b4a2d", null, { x: 2.72, z: 2.4, r: -E2, id: "sofa" }],
+      ["tapete_grande", "#8f9194", null, { x: 1.35, z: 2.4, r: E2 }],
+      ["centro_preta", null, null, { x: 1.45, z: 2.4 }],
+      ["planta_monstera", "#2a2b2d", null, { x: 2.55, z: 4.32 }],
+      ["cafeteira", "#17181a", null, { em: "bal", x: -1.55 }],
+      ["micro", null, null, { em: "bal", x: -1.2 }]
+    ]
+  },
+  {
+    id: "mae_conectada",
+    nome: "Casa conectada",
+    frase: "Horta que se cuida sozinha, luz que muda de cor, robô, assistente e TV. A cozinha inteira passa para a parede da esquerda.",
+    cor: ["#1c1d1f", "#5f8dff", "#d8dadc"],
+    piso: w("cimento"),
+    paredes: P(["grafite", "#4a4d51"], ["cimento", "#8c8f92"], ["cinza", "#c9cbcd"], "nero"),
+    teto: w("linhas"),
+    rodape: w("aluminio"),
+    luz: LZ(0.6, 4e3, "#4f7dff", { dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#46494d", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["gel_inox", null, null, q("esq", 1.16)],
+      ["torre_forno", "#1c1d1f", null, q("esq", 1.79)],
+      ["bal_212@1.84+cook+lixo+meio", "#1c1d1f", "nero", { ...q("esq", 3.02), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["aer_212@1.84x0.80+coifa", "#1c1d1f", null, { acima: "bal", y: 1.95 }],
+      ["pen_ilha@2.20", "#46494d", "cinza", { x: 2.25, z: 2.45, r: E2, id: "ilha" }],
+      ...banq("banq_alta", "#1d1e20", 2.25, 2.45, E2, 2.2, 3),
+      ["tv65", null, null, q("dir", 2.6, 1.5)],
+      ["rack_flutuante", "#1c1d1f", null, { ...q("dir", 2.6, 0.5), id: "rk" }],
+      ["philco_torre", null, null, { em: "rk", x: 0.62 }],
+      ["assistente", null, null, { em: "rk", x: -0.6 }],
+      ["horta", "#1c1d1f", null, q("fun", 3.68)],
+      ["horta", "#1c1d1f", null, q("fun", 4.31)],
+      ["hexagonos", "#5f8dff", null, q("dir", 4.05, 1.6)],
+      ["robo_torre", null, null, q("dir", 4.35)],
+      ["aqua_mesa", null, null, { em: "ilha", x: 0.6, z: 0.02 }],
+      ["banc_est@1.60", "#1c1d1f", null, { ...q("tras", 3), id: "bt" }],
+      ["gamer_branca", "#1f5fbf", null, { x: 3, z: 3.98, r: 0 }],
+      ["pc_gamer", "#38b6ff", null, { x: 2.02, z: 4.66, r: PI4 }],
+      ["monitor34", null, null, { em: "bt", x: -0.1, z: -0.06 }],
+      ["teclado", null, null, { em: "bt", x: -0.1, z: 0.12 }]
+    ]
+  },
+  {
+    id: "mae_mediterraneo",
+    nome: "Mediterrâneo moderno",
+    frase: "Oliveira de verdade, travertino e curvas claras. A cozinha faz um L na janela, com a mesa redonda no centro.",
+    cor: ["#d8ccb4", "#a9694b", "#8b9883"],
+    piso: w("porc_claro"),
+    paredes: P(["textura", "#ece3d2"], "travertino", "travertino", ["terracota", "#c08e6e"]),
+    teto: w("tabica"),
+    rodape: w("cor_parede"),
+    cortina: { o: "linho_trilho", c: "#e9dfcb", abre: 0.7 },
+    luz: LZ(0.66, 3e3, null, { exp: 0.45 }),
+    layout: [
+      ["sob_escada", "#ddd6c8", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["torre_forno", "#ddd6c8", null, q("dir", 1.3)],
+      ["gel_branca", null, null, q("dir", 1.9)],
+      ["bal_212@2.70+cook+seco+meio", "#ddd6c8", "travertino", { ...q("dir", 3.565), id: "fogo" }],
+      ["cook4", null, null, { cook: "fogo" }],
+      ["aer_212@2.70x0.70+coifa", "#ddd6c8", null, { acima: "fogo", y: 1.95 }],
+      ["bal_212@2.66+lixo+aberto", "#c8a77c", "travertino", { ...q("tras", 2.79), id: "pia" }],
+      ["oliveira", "#d8ccb4", null, { x: 4.1, z: 0.52 }],
+      ["mesa_redonda", "#c8a77c", "travertino", { x: 1.62, z: 2.42, id: "mesa" }],
+      ...roda("#cfc3ad", 1.62, 2.42, 4),
+      ["pend_tecido", null, null, { teto: 1, x: 1.62, z: 2.42 }],
+      ["canteiro_180", "#a9694b", null, { x: 1.1, z: 1.03 }],
+      ["estante_exib", null, null, q("esq", 2.45)],
+      ["vaso_ceramica", null, null, { em: "mesa" }],
+      ["ervas", null, null, { em: "pia", x: 1, z: -0.06 }],
+      ["facas", null, null, q("dir", 2.6, 1.3)],
+      ["chaleira", null, null, { em: "fogo", x: -1.1 }]
+    ]
+  },
+  {
+    id: "mae_cascata",
+    nome: "Cascata de pedra",
+    frase: "A água desce pela pedra num nicho iluminado, de frente para a ilha. A geladeira troca de lado e o canto vira sala de estar.",
+    cor: ["#3a3d40", "#b9ae9f", "#e2b27a"],
+    piso: w("porc_grafite"),
+    paredes: P(["cimento", "#a09c95"], ["greige", "#b9ae9f"], "calacatta", ["greige", "#b9ae9f"]),
+    teto: w("sanca_aberta"),
+    rodape: w("grafite10"),
+    luz: LZ(0.58, 3e3, null, { exp: 0.35 }),
+    layout: [
+      ["sob_escada", "#b9ae9f", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["agua_130", "#3a3d40", null, q("fun", 4.01)],
+      ["gel_inox", null, null, q("esq", 1.16)],
+      ["torre_forno", "#46494d", null, q("esq", 1.79)],
+      ["torre_despensa", "#46494d", null, q("esq", 2.25)],
+      ["bal_212@1.50+seco", "#46494d", "calacatta", { ...q("esq", 3.18), id: "cafe" }],
+      ["aer_canelado", "#46494d", null, q("esq", 3.18, 1.75)],
+      ["bal_212@3.20+lixo", "#b9ae9f", "calacatta", { ...q("tras", 3.06), id: "pia" }],
+      ["pen_ilha@2.20+cook", "#46494d", "calacatta", { x: 2.55, z: 3.02, r: PI4, id: "ilha" }],
+      ["cook4", null, null, { cook: "ilha" }],
+      ["coifa_ilha", "#1b1c1e", null, { teto: 1, x: 2.55, z: 3.17, r: 0 }],
+      ...banq("banq_alta", "#cfc3ad", 2.55, 3.02, PI4, 2.2, 4),
+      ["polt_giro_creme", null, null, { x: 2.08, z: 1.38, r: E2 - 0.2 }],
+      ["polt_giro_creme", null, null, { x: 4.1, z: 1.62, r: -E2 - 0.3 }],
+      ["centro_marm", null, null, { x: 3.08, z: 1.38 }],
+      ["tapete_redondo", "#8f9194", null, { x: 3.2, z: 1.55 }],
+      ["cafeteira", "#17181a", null, { em: "cafe", x: 0.4 }],
+      ["purificador", null, null, { em: "cafe", x: -0.5 }],
+      ["ervas2", null, null, { em: "pia", x: 1.3 }]
+    ]
+  },
+  {
+    id: "mae_chef",
+    nome: "A ilha do chef",
+    frase: "Fogo e coifa no meio, numa ilha de 2,60 m, com a família em volta. A parede inteira vira torre: geladeira, forno, despensa e adega.",
+    cor: ["#eceae5", "#1c1d1f", "#a9694b"],
+    piso: w("madeira_carvalho"),
+    paredes: P(["branco", "#f0ede6"], ["branco", "#f0ede6"], "metro", ["branco", "#f0ede6"]),
+    teto: w("trilho"),
+    rodape: w("branco15"),
+    luz: LZ(0.72, 3500),
+    layout: [
+      ["sob_escada", "#eceae5", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["torre_despensa", "#eceae5", null, q("dir", 1.16)],
+      ["gel_inox", null, null, q("dir", 1.63)],
+      ["torre_forno", "#eceae5", null, q("dir", 2.25)],
+      ["adega", "#1c1d1f", null, q("dir", 2.86)],
+      ["bal_212@1.72+seco+aberto", "#eceae5", "quartzo", { ...q("dir", 4.055), id: "canto" }],
+      ["bal_212@2.60+lixo", "#eceae5", "quartzo", { ...q("tras", 2.8), id: "pia" }],
+      ["pen_ilha@2.60+cook", "#1c1d1f", "quartzo", { x: 2.35, z: 2.35, r: -E2, id: "ilha" }],
+      ["cook4", null, null, { cook: "ilha" }],
+      ["coifa_ilha", "#a9694b", null, { teto: 1, x: 2.5, z: 2.35, r: E2 }],
+      ...banq("banq_alta", "#a3694c", 2.35, 2.35, -E2, 2.6, 4),
+      ["pend_globo", null, null, { teto: 1, x: 2.2, z: 1.45 }],
+      ["pend_globo", null, null, { teto: 1, x: 2.2, z: 3.25 }],
+      ["ganchos", null, null, q("dir", 4.05, 1.55)],
+      ["prat_nog", null, null, q("dir", 4.05, 1.95)],
+      ["rack_nog", null, null, { ...q("esq", 2.4), id: "ap" }],
+      ["arte_formas", "#ebe9e4", null, q("esq", 2.05, 1.55)],
+      ["arte_arcos", "#ebe9e4", null, q("esq", 2.75, 1.55)],
+      ["vaso_trio", null, null, { em: "ap", x: 0.4 }],
+      ["airfryer", null, null, { em: "canto", x: 0.3 }],
+      ["liquidificador", null, null, { em: "canto", x: -0.55 }],
+      ["oliveira", "#e6e3dc", null, { x: 4.1, z: 0.52 }]
+    ]
+  },
+  {
+    id: "mae_japandi",
+    nome: "Japandi com jardim",
+    frase: "A cozinha encosta na escada e libera a janela. Um jardim baixo corre ao lado da mesa comprida.",
+    cor: ["#c8a77c", "#e8e2d6", "#5d6a58"],
+    piso: w("madeira_clara"),
+    paredes: P(["branco", "#ede7da"], ["branco", "#ede7da"], "porcelanato", ["branco", "#ede7da"]),
+    teto: w("madeira_ilha"),
+    rodape: w("madeira"),
+    cortina: { o: "voal", c: "#f3efe6", abre: 0.55 },
+    luz: LZ(0.64, 3e3, null, { exp: 0.25 }),
+    layout: [
+      ["sob_escada", "#c8a77c", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["torre_despensa", "#c8a77c", null, q("dir", 0.2)],
+      ["gel_branca", null, null, q("dir", 0.66)],
+      ["torre_forno", "#c8a77c", null, q("dir", 1.26)],
+      ["bal_212@3.22+cook+lixo", "#c8a77c", "quartzo", { ...q("tras", 3.065), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["coifa60", null, null, q("tras", 1.755, 2.06)],
+      ["mesa_jantar", "#c8a77c", "madeira", { x: 2.3, z: 2.35, r: 0, id: "mesa" }],
+      ["banco_jantar", "#c8a77c", null, { x: 2.3, z: 3.08, r: PI4 }],
+      ...cad("#cfc3ad", 2.3, 2.35, 0, 1.6, 3, [-1]),
+      ["pend_tecido", null, null, { teto: 1, x: 1.9, z: 2.35 }],
+      ["pend_tecido", null, null, { teto: 1, x: 2.7, z: 2.35 }],
+      ["canteiro_180", "#9a978f", null, { x: 4.44, z: 2.55, r: -E2 }],
+      ["pachira", "#e6e3dc", null, { x: 0.48, z: 1.3 }],
+      ["banc_est@1.60", "#c8a77c", null, { ...q("esq", 2.75), id: "ap" }],
+      ["esp_organico", null, null, q("esq", 2.75, 1.6)],
+      ["planta_mesa", null, null, { em: "ap", x: -0.4 }],
+      ["vaso_ceramica", null, null, { em: "mesa" }],
+      ["chaleira", null, null, { em: "bal", x: 0.42 }]
+    ]
+  },
+  {
+    id: "mae_horta",
+    nome: "Horta viva em U",
+    frase: "Bancada em U com península, jardim suspenso em cima dela e duas hortas iluminadas de frente para a mesa.",
+    cor: ["#8b9883", "#eceae5", "#c8a77c"],
+    piso: w("porc_claro"),
+    paredes: P(["branco", "#efece3"], "metro_verde", "metro_verde", ["branco", "#efece3"]),
+    teto: w("sanca_aberta"),
+    rodape: w("branco10"),
+    luz: LZ(0.68, 3500, null, { dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#8b9883", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["gel_branca", null, null, q("fun", 3.65)],
+      ["torre_forno", "#8b9883", null, q("fun", 4.27)],
+      ["bal_212@3.10+cook+seco+meio", "#8b9883", "quartzo", { ...q("dir", 3.365), id: "fogo" }],
+      ["cook4", null, null, { cook: "fogo" }],
+      ["aer_212@3.10x0.70+coifa", "#eceae5", null, { acima: "fogo", y: 1.95 }],
+      ["bal_212@1.32+lixo", "#8b9883", "quartzo", { ...q("tras", 3.46), id: "pia" }],
+      ["pen_ilha@1.80", "#8b9883", "quartzo", { x: 2.34, z: 4.02, r: -E2, id: "pen" }],
+      ...banq("banq_alta", "#cfc3ad", 2.34, 3.8, -E2, 1.4, 2),
+      ["jardim_susp", "#1b1c1e", null, { teto: 1, x: 2.34, z: 3.95, r: E2 }],
+      ["horta", "#eceae5", null, q("esq", 1.14)],
+      ["horta", "#eceae5", null, q("esq", 1.76)],
+      ["mesa_redonda", "#c8a77c", "madeira", { x: 1.22, z: 2.62, id: "mesa" }],
+      ...roda("#8d8c89", 1.22, 2.62, 2, E2),
+      ["pend_globo", null, null, { teto: 1, x: 1.22, z: 2.62 }],
+      ["com_salada", null, null, { em: "mesa" }],
+      ["liquidificador", null, null, { em: "fogo", x: -1.2 }],
+      ["fruteira", null, null, { em: "pen", x: 0.5 }]
+    ]
+  },
+  {
+    id: "mae_adega",
+    nome: "Adega e bar",
+    frase: "Duas adegas acesas, balcão de pedra e poltronas de couro. Cozinha de um lado, bar do outro.",
+    cor: ["#4a1f26", "#70503a", "#b8935a"],
+    piso: w(["madeira_carvalho", "#83705d"]),
+    paredes: P(["grafite", "#3c3a39"], "marmore", ["greige", "#a89b8b"], ["terracota", "#5a2a30"]),
+    teto: w("sanca_aberta"),
+    rodape: w("nogueira"),
+    cortina: { o: "veludo", c: "#5a2a30", abre: 0.7 },
+    luz: LZ(0.52, 2700),
+    layout: [
+      ["sob_escada", "#70503a", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["torre_forno", "#70503a", null, q("dir", 0.34)],
+      ["bal_212@2.60+cook+lixo+meio", "#1c1d1f", "calacatta", { ...q("dir", 1.95), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["aer_212@2.60x0.80+coifa+vidro", "#70503a", null, { acima: "bal", y: 1.95 }],
+      ["torre_despensa", "#70503a", null, q("dir", 3.42)],
+      ["gel_preta", null, null, q("dir", 3.9)],
+      ["adega", "#1c1d1f", null, q("esq", 1.14)],
+      ["adega", "#1c1d1f", null, q("esq", 1.76)],
+      ["bal_212@1.75+seco", "#1c1d1f", "calacatta", { ...q("esq", 2.95), id: "bar" }],
+      ["prateleira_led", "#70503a", null, q("esq", 2.535, 1.5)],
+      ["prateleira_led", "#70503a", null, q("esq", 3.46, 1.5)],
+      ["pen_bar@2.20", "#1c1d1f", "nero", { x: 2.25, z: 2.1, r: -E2, id: "balcao" }],
+      ...Array.from({ length: 3 }, (_, i) => ["banq_bar", "#a3694c", null, { x: 1.72, z: 1.4 + 0.7 * i, r: E2 }]),
+      ...pend("pend_cilindro", 2.25, 2.1, E2, 1.9, 3),
+      ["polt_lounge", null, null, { x: 1.85, z: 4.38, r: PI4 + 0.4 }],
+      ["polt_lounge", null, null, { x: 2.92, z: 4.38, r: PI4 - 0.4 }],
+      ["tapete_redondo", "#a4664a", null, { x: 2.4, z: 3.75 }],
+      ["cafeteira", "#17181a", null, { em: "bar", x: 0.6 }],
+      ["vaso_trio", null, null, { em: "balcao", x: -0.7 }]
+    ]
+  },
+  {
+    id: "mae_familia",
+    nome: "Mesa grande de família",
+    frase: "A mesa vai para o centro, com seis lugares. Fogo de um lado, pia na janela e um aquário plantado enchendo o nicho.",
+    cor: ["#a9694b", "#c8a77c", "#eee6d6"],
+    piso: w("porc_claro"),
+    paredes: P(["branco", "#f0e9db"], ["branco", "#f0e9db"], "granilite", "granilite"),
+    teto: w("tabica"),
+    rodape: w("madeira"),
+    luz: LZ(0.68, 3e3, null, { exp: 0.45, dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#ece6da", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["aqua_nicho_rio", "#a9694b", null, q("fun", 4)],
+      ["bal_212@3.10+cook+seco+lixo+forno+meio", "#a9694b", "granilite", { ...q("esq", 2.41), id: "fogo" }],
+      ["cook4", null, null, { cook: "fogo" }],
+      ["aer_212@3.02x0.70+coifa+micro", "#eceae5", null, { acima: "fogo", y: 1.95 }],
+      ["bal_212@2.45+aberto", "#c8a77c", "granilite", { ...q("tras", 2.75), id: "pia" }],
+      ["gel_inox", null, null, q("dir", 4.02)],
+      ["torre_despensa", "#a9694b", null, q("dir", 4.49)],
+      ["mesa_jantar", "#c8a77c", "madeira", { x: 2.55, z: 2.45, r: E2, id: "mesa" }],
+      ...cad("#cfc3ad", 2.55, 2.45, E2, 1.6, 3),
+      ["pend_tecido", null, null, { teto: 1, x: 2.55, z: 2.05 }],
+      ["pend_tecido", null, null, { teto: 1, x: 2.55, z: 2.85 }],
+      ["almoco", null, null, { em: "mesa" }],
+      ["armario_baixo", null, null, { ...q("dir", 2.3), id: "ap" }],
+      ["q_montanha", null, null, q("dir", 2.3, 1.55)],
+      ["fonte_mesa", null, null, { em: "ap", x: 0.8 }],
+      ["vaso_trio", null, null, { em: "ap", x: -0.7 }],
+      ["ervas", null, null, { em: "pia", x: -0.9, z: -0.06 }]
+    ]
+  },
+  {
+    id: "mae_praia",
+    nome: "Casa de praia",
+    frase: "Areia, azul e muita luz. Sofá embaixo da janela, recife ao lado da mesa e cozinha curta com península.",
+    cor: ["#7fa3b5", "#f2ede1", "#d2b98f"],
+    piso: w("madeira_clara"),
+    paredes: P(["azul", "#9fbccb"], "kitkat", ["branco", "#f3efe4"], ["branco", "#f3efe4"]),
+    teto: w("madeira_ilha"),
+    rodape: w("branco15"),
+    cortina: { o: "linho_trilho", c: "#f5f0e4", abre: 0.75 },
+    luz: LZ(0.7, 3500, null, { dec: 4e3 }),
+    layout: [
+      ["sob_escada", "#eceae5", null, { x: 1.545, z: 0.812, r: 0 }],
+      ["gel_branca", null, null, q("fun", 3.65)],
+      ["torre_forno", "#eceae5", null, q("fun", 4.27)],
+      ["bal_212@2.40+cook+lixo", "#eceae5", "quartzo", { ...q("dir", 1.98), id: "bal" }],
+      ["cook4", null, null, { cook: "bal" }],
+      ["aer_212@2.40x0.70+coifa", "#eceae5", null, { acima: "bal", y: 1.95 }],
+      ["sofa_cyprus", null, null, { x: 2.9, z: 4.42, r: PI4 }],
+      ["tapete_onda", null, null, { x: 2.75, z: 3.55, r: 0 }],
+      ["centro_organica", "#ece8e0", null, { x: 2.8, z: 3.45 }],
+      ["aqua_mar", "#7fa3b5", null, q("esq", 1.62)],
+      ["banc_est@1.40", "#c8a77c", null, { ...q("esq", 3.18), id: "ap" }],
+      ["q_ondas", null, null, q("esq", 3.18, 1.55)],
+      ["mesa_redonda", "#eceae5", "madeira", { x: 2.15, z: 2.05, id: "mesa" }],
+      ...roda("#cfc3ad", 2.15, 2.05, 3, E2 * 1),
+      ["pend_tecido", null, null, { teto: 1, x: 2.15, z: 2.05 }],
+      ["com_frutas", null, null, { em: "mesa" }],
+      ["planta_alta", null, null, { x: 4.32, z: 4.52 }],
+      ["vaso_branco", null, null, { em: "ap", x: 0.4 }]
+    ]
+  }
+];
+
+// v2/js/casas/mae.js
+var PI5 = Math.PI;
+var H24 = PI5 / 2;
 var { W: W2, D: D2, H: H4 } = mae_casa_exports;
 var T = "bancada";
 var B = "balcao";
@@ -2318,7 +2723,7 @@ var yp = PIA.h + 5e-4;
 var yb = 0.8925;
 var ya = 1.445;
 var yt = 0.7475;
-var pia = (x, p, rot2 = PI4) => ({ pos: [x, yp, D2 - p], rot: rot2, sobre: T });
+var pia = (x, p, rot2 = PI5) => ({ pos: [x, yp, D2 - p], rot: rot2, sobre: T });
 var bal = (d, z, rot2, y = yb, s = B) => ({ pos: [W2 - d, y, z], rot: rot2, sobre: s });
 var me = (x, z, rot2 = 0) => ({ pos: [x, yt, z], rot: rot2, sobre: "mesa" });
 var LISTA = [
@@ -2338,7 +2743,7 @@ var LISTA = [
   ["armarinho", armarinho, { pos: [W2, 1.85, 4.35], rot: -H24 }],
   ["pratos", pratosAlto, { ...bal(0.15, 4.33, -H24, 2.2705, "armarinho") }],
   ["chaleira", chaleira, bal(0.6, 0.235, 0.1)],
-  ["airfryer", airfryer, bal(0.262, 0.268, -PI4 / 4)],
+  ["airfryer", airfryer, bal(0.262, 0.268, -PI5 / 4)],
   ["termica", termica, bal(0.085, 0.462, -H24 + 0.5)],
   ["pressao", pressao, bal(0.262, 0.668, -H24)],
   ["feijao", poteBiscuit, bal(0.425, 0.822, -H24 + 0.2)],
@@ -2346,40 +2751,40 @@ var LISTA = [
   ["renda", renda, bal(0.232, 1.08, -H24 + 0.06, 1.2095, "forno")],
   ["grill", grill, bal(0.225, 0.995, -H24 + 0.05, 1.2135, "forno")],
   ["arrozeira", arrozeira, bal(0.225, 1.268, -H24 - 0.05, 1.211, "forno")],
-  ["bancada", bancada, { pos: [2.595, 0, D2], rot: PI4 }],
+  ["bancada", bancada, { pos: [2.595, 0, D2], rot: PI5 }],
   ["torneira", torneira, pia(2.48, 0.05)],
-  ["nacuba", naCuba, { pos: [2.48, PIA.h - 0.167, D2 - 0.262], rot: PI4, sobre: T }],
-  ["caneca", canecaPano, pia(3.455, 0.215, PI4 + 0.15)],
+  ["nacuba", naCuba, { pos: [2.48, PIA.h - 0.167, D2 - 0.262], rot: PI5, sobre: T }],
+  ["caneca", canecaPano, pia(3.455, 0.215, PI5 + 0.15)],
   ["isqueiro", isqueiroAzul, pia(3.33, 0.33, 0.5)],
-  ["afiador", afiador, pia(3.3, 0.13, PI4 - 0.1)],
-  ["galinha", galinha, pia(3.14, 0.15, PI4 - 0.25)],
-  ["coca", coca, pia(3.01, 0.12, PI4 + 0.1)],
-  ["jarra", jarra, pia(2.865, 0.13, PI4 + 0.35)],
-  ["margarina", margarina, pia(2.79, 0.375, PI4 - 0.2)],
-  ["agcoco", garrafaCoco, pia(2.72, 0.075, PI4 + 0.2)],
-  ["vidro", vidroTampa, pia(2.33, 0.05, PI4)],
-  ["toalha", toalhaPia, pia(2.085, 0.385, PI4)],
-  ["tabuar", tabuaR, pia(1.83, 0.215, PI4)],
-  ["som", som, { pos: [1.825, yp + 0.0147, D2 - 0.205], rot: PI4 - 0.06, sobre: "tabuar" }],
-  ["cadeado", cadeado, pia(1.7, 0.43, PI4 - 0.5)],
+  ["afiador", afiador, pia(3.3, 0.13, PI5 - 0.1)],
+  ["galinha", galinha, pia(3.14, 0.15, PI5 - 0.25)],
+  ["coca", coca, pia(3.01, 0.12, PI5 + 0.1)],
+  ["jarra", jarra, pia(2.865, 0.13, PI5 + 0.35)],
+  ["margarina", margarina, pia(2.79, 0.375, PI5 - 0.2)],
+  ["agcoco", garrafaCoco, pia(2.72, 0.075, PI5 + 0.2)],
+  ["vidro", vidroTampa, pia(2.33, 0.05, PI5)],
+  ["toalha", toalhaPia, pia(2.085, 0.385, PI5)],
+  ["tabuar", tabuaR, pia(1.83, 0.215, PI5)],
+  ["som", som, { pos: [1.825, yp + 0.0147, D2 - 0.205], rot: PI5 - 0.06, sobre: "tabuar" }],
+  ["cadeado", cadeado, pia(1.7, 0.43, PI5 - 0.5)],
   ["banana", banana, pia(3.01, 0.36, 0.6)],
-  ["oculos", oculos, pia(2.3, 0.455, PI4 + 0.2)],
-  ["laranja", garrafaoLaranja, { pos: [3.265, 0.2055, D2 - 0.215], rot: PI4, sobre: T }],
-  ["cocav", cocaVazia, { pos: [3.055, 0.2055, D2 - 0.33], rot: PI4 - 0.4, sobre: T }],
-  ["galao", galao, { pos: [2.88, 0.2055, D2 - 0.18], rot: PI4, sobre: T }],
-  ["caixav", caixaVerm, { pos: [2.66, 0.2055, D2 - 0.24], rot: PI4 + 0.3, sobre: T }],
-  ["cortinas", cortinas, { pos: [2.995, 2.555, D2], rot: PI4 }],
-  ["bandeja", bandejaVerde, { pos: [3.115, 1.2325, D2 + 0.018], rot: PI4, sobre: "casa" }],
-  ["macacos", macacos, { pos: [2.33, 1.2325, D2 + 0.012], rot: PI4, sobre: "casa" }],
-  ["tomp1", () => caixaAberta({ pend: true }), { pos: [1.955, 1.27, D2], rot: PI4 }],
-  ["tomp2", () => caixaAberta(), { pos: [1.7, 1.27, D2], rot: PI4 }],
-  ["lixeira", lixeira, { pos: [1.44, 0, D2 - 0.165], rot: PI4 - 0.2 }],
-  ["tapp", tapeteP, { pos: [2.5, 0, 4.175], rot: PI4 }],
+  ["oculos", oculos, pia(2.3, 0.455, PI5 + 0.2)],
+  ["laranja", garrafaoLaranja, { pos: [3.265, 0.2055, D2 - 0.215], rot: PI5, sobre: T }],
+  ["cocav", cocaVazia, { pos: [3.055, 0.2055, D2 - 0.33], rot: PI5 - 0.4, sobre: T }],
+  ["galao", galao, { pos: [2.88, 0.2055, D2 - 0.18], rot: PI5, sobre: T }],
+  ["caixav", caixaVerm, { pos: [2.66, 0.2055, D2 - 0.24], rot: PI5 + 0.3, sobre: T }],
+  ["cortinas", cortinas, { pos: [2.995, 2.555, D2], rot: PI5 }],
+  ["bandeja", bandejaVerde, { pos: [3.115, 1.2325, D2 + 0.018], rot: PI5, sobre: "casa" }],
+  ["macacos", macacos, { pos: [2.33, 1.2325, D2 + 0.012], rot: PI5, sobre: "casa" }],
+  ["tomp1", () => caixaAberta({ pend: true }), { pos: [1.955, 1.27, D2], rot: PI5 }],
+  ["tomp2", () => caixaAberta(), { pos: [1.7, 1.27, D2], rot: PI5 }],
+  ["lixeira", lixeira, { pos: [1.44, 0, D2 - 0.165], rot: PI5 - 0.2 }],
+  ["tapp", tapeteP, { pos: [2.5, 0, 4.175], rot: PI5 }],
   ["tapg", tapeteG, { pos: [3.56, 0, 2.88], rot: -H24 }],
   ["panoch", panoChao, { pos: [3.69, 0, 1.19], rot: 0.15 }],
   ["cortno", cortinaNo, { pos: [-0.03, 2.085, 4.405], rot: H24 }],
   ["ventpe", ventilPe, { pos: [0.33, 0, 4.56], rot: 2.3 }],
-  ["pote", potePlastico, pia(2.11, 0.12, PI4)],
+  ["pote", potePlastico, pia(2.11, 0.12, PI5)],
   ["panela", panelaArroz, { pos: [W2 - 0.42, 0.8795, 4.08], rot: -H24 + 0.4, sobre: "fogao" }],
   ["cega", placaCega, { pos: [3.31, 1.3, 0], rot: 0 }],
   ["carr", carregador, { pos: [4.475, 1.33, 0.012], rot: 0 }],
@@ -2387,7 +2792,7 @@ var LISTA = [
   ["mesa", mesa, { pos: [0.505, 0, 2.15], rot: H24 }],
   ["cad1", cadeira, { pos: [0.42, 0, 0.46], rot: H24 - 0.25 }],
   ["banq", banquinho, { pos: [1.255, 0, 1.95], rot: 0.3 }],
-  ["cad2", cadeira, { pos: [0.54, 0, 3.08], rot: PI4 + 0.1 }],
+  ["cad2", cadeira, { pos: [0.54, 0, 3.08], rot: PI5 + 0.1 }],
   ["cad3", cadeira, { pos: [0.56, 0, 1.235], rot: 0.08 }],
   ["cad4", cadeira, { pos: [1.23, 0, 0.47], rot: 0.15 }],
   ["ventil", ventil, { pos: [1.23, 0.43, 0.46], rot: 0.25, sobre: "cad4" }],
@@ -2487,7 +2892,8 @@ function monta({ furos }) {
   return {
     CAT_ATUAL,
     ITENS,
-    FIXOS: [...R.FIXOS, { k: "escada", f: escada, pos: [0, 0, 0], rot: 0, de: null }, { k: "poco", f: poco, pos: [0, 0, 0], rot: 0, de: null }],
+    projetos: PROJETOS,
+    FIXOS: [...R.FIXOS.map((f) => /^(tomp|cega|carr)/.test(f.k) ? { ...f, par: /^tomp/.test(f.k) ? "tras" : "fun" } : f), ...[[1.955, 1.27], [1.7, 1.27]].map(([x, y], i) => ({ k: "tomn" + i, f: () => tomada({ mods: i ? ["T"] : ["T", "T"] }), pos: [x, y, D2], rot: PI5, de: null, par: "tras", novo: 1 })), { k: "escada", f: escada, pos: [0, 0, 0], rot: 0, de: null }, { k: "poco", f: poco, pos: [0, 0, 0], rot: 0, de: null }],
     vaos: (C0) => vaos(C0, furos),
     viz: [["fora_tras", () => fora(J)], ["q", () => quartinho(V)], ["c", () => quarto(Q)]],
     teto: { nome: "Como é hoje", txt: "Laje de lajota à vista, com vigotas caiadas e as lâmpadas no fio.", rebaixo: 0, luzes: LAMP.filter((l) => l.on).map((l) => ({ x: l.x, z: l.z, lm: 810, K: 6500, g: 0 })), f: () => teto() },

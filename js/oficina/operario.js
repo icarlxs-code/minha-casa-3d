@@ -53,7 +53,7 @@ async function luz(q) {
   try {
     const r = await fetch(q.url);
     if (!r.ok) throw new Error(r.status);
-    const u = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()), h = new DataView(u.buffer).getUint32(0, true), c = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + h))), n = c.n;
+    const u = new Uint8Array(await new Response((q.url.endsWith(".json") ? new Blob([Uint8Array.from(atob((await r.json()).b), (c2) => c2.charCodeAt(0))]).stream() : r.body).pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()), h = new DataView(u.buffer).getUint32(0, true), c = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + h))), n = c.n;
     let o = 4 + h;
     const junta = () => {
       const a = new Uint8Array(n * 4);

@@ -1,6 +1,10 @@
 import {
-  CAM
+  CAM,
+  Passe
 } from "./c_luz_motor.js";
+import {
+  carrega
+} from "./c_nucleo_acervo.js";
 import {
   material
 } from "./c_nucleo_shader.js";
@@ -9,139 +13,11 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
-  NoColorSpace,
-  RepeatWrapping,
-  SRGBColorSpace,
   Sphere,
-  Texture,
   Vector3
 } from "./c_build_three.module.js";
-
-// v2/js/nucleo/acervo_mapa.js
-var PACOTE = { "puff_cubo": 0, "polt_lounge": 1, "almo_zig": 2, "esc_cinza": 2, "polt_giro_creme": 3, "q_floresta": 3, "sofa_chaise": 4, "cama_cinza": 4, "ph_planta_mesa": 5, "ph_polt_0": 5, "ph_planta_alta_1": 6, "gamer_cinza": 6, "ph_armario": 7, "sofa_nuvem": 7, "polt_aberta": 8, "ph_planta_alta_0": 8, "almo_marinho": 9, "cama_revolve": 9, "polt_giro_cinza": 10, "puff_bege": 10, "almo_mosaico": 11, "sofa_apex": 11, "tap_creme": 12, "sofa_cyprus": 12, "tap_ondas": 13, "bean_cinza": 13, "almo_geo": 14, "ph_planta_folha_0": 14, "ph_polt_lounge": 15, "sofa_couro": 15, "piso_curva": 15, "gamer_branca": 16, "gamer_alta": 16, "piso_globo": 16, "vent_madeira": 17, "estante_metal": 17, "ph_planta_folha_1": 17, "sofa_encosto_couro": 18, "sofa_bloco": 18, "rack_oak": 18, "esp_organico": 18, "cama_compacta": 19, "q_ondas": 19, "mesa_gamer": 19, "piso_led": 19, "mesa_nogueira": 20, "vent_reto": 20, "ph_exib": 20, "aran_concreto": 20, "ph_pend_0": 21, "pend_domo": 21, "rack_nog": 21, "ph_vaso_latao": 21, "centro_oval": 22, "centro_retang": 22, "ph_centro_ret": 22, "q_agata": 22, "vaso_trio": 22, "ar_portatil": 23, "estante_fina": 23, "pend_concreto": 23, "vent_preto": 23, "esp_corpo": 23, "rack_preto": 24, "q_monstera": 24, "centro_marm": 24, "mesa_oak": 24, "piso_arco": 24, "vaso_alto": 25, "q_azul_ouro": 25, "ph_pend_1": 25, "q_abs_preto": 25, "mesa_branca": 25, "lat_gaveta": 25, "ph_polt_1": 26, "rack_branco_pe": 26, "relogio": 26, "rack_susp": 26, "rack_branco": 26, "vaso_branco": 26, "vaso_par": 26, "centro_preta": 27, "esp_pilula": 27, "q_montanha": 27, "ph_vaso_cer": 27, "lat_preta": 27, "vaso_preto": 27, "c_cerebro": 28, "c_couve": 28, "c_chifre": 28, "c_leque": 29, "c_ramos": 29, "c_dedo": 29, "c_alface": 30, "c_estrela": 30, "c_meandro": 30, "c_rocha": 30, "r_pedra_a": 31, "r_pedra_b": 31, "r_pedra_c": 31, "r_concha": 31, "r_raiz": 32, "r_galho": 32, "r_samamb_a": 33, "r_samamb_b": 33, "r_cala_a": 33, "r_cala_c": 33, "r_antur_c": 34, "r_antur_e": 34, "r_arbu_a": 34, "r_arbu_c": 34, "r_rosca_a": 35, "r_rosca_d": 35, "r_pachira_t": 36, "r_pachira_f": 36, "r_vaso_1": 37, "r_vaso_3": 37, "r_tigela": 37 };
-
-// v2/js/nucleo/acervo.js
-var b64 = (s) => {
-  const b = atob(s), u = new Uint8Array(b.length);
-  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  return u;
-};
-async function infla(u) {
-  const s = new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate"));
-  return new Uint8Array(await new Response(s).arrayBuffer());
-}
-var memo = /* @__PURE__ */ new Map();
-var pac = /* @__PURE__ */ new Map();
-function pacote(base, n) {
-  if (globalThis.RAIZ) throw new Error("acervo");
-  const u = base + "p" + String(n).padStart(2, "0") + (globalThis.CASA?.acervo || ".json");
-  if (!pac.has(u)) {
-    const p = fetch(u).then(async (r) => {
-      if (!r.ok) throw new Error("pacote " + u + " " + r.status);
-      return u.endsWith(".bin") ? JSON.parse(new TextDecoder().decode(await infla(new Uint8Array(await r.arrayBuffer())))) : r.json();
-    });
-    p.catch(() => pac.delete(u));
-    pac.set(u, p);
-  }
-  return pac.get(u);
-}
-function carrega(id, base = "acervo/") {
-  if (!memo.has(id)) memo.set(id, (async () => {
-    const o = (await pacote(base, PACOTE[id]))[id];
-    if (!o) throw new Error("peça " + id + " não encontrada");
-    return monta(o);
-  })().catch((e) => {
-    memo.delete(id);
-    throw e;
-  }));
-  return memo.get(id);
-}
-var adianta = (e) => {
-  for (const i of e.itens || []) {
-    const k = String(i.o || "").split("@")[0];
-    if (k in PACOTE) carrega(k).catch(() => {
-    });
-  }
-};
-async function monta(o) {
-  const u = await infla(b64(o.geo));
-  let q = 0;
-  const pega = (n2) => {
-    const r2 = u.subarray(q, q + n2);
-    q += n2;
-    return r2;
-  };
-  const inv = (n2, s, b) => {
-    const m = n2 * s, r2 = pega(m * b), o2 = new Int32Array(m);
-    for (let k = 0; k < s; k++) {
-      let p = 0;
-      for (let i = 0; i < n2; i++) {
-        const j = i * s + k;
-        let v = 0;
-        for (let c = b - 1; c >= 0; c--) v = v * 256 + r2[c * m + j];
-        const d = v & 1 ? -((v + 1) / 2) : v / 2;
-        p += d;
-        o2[j] = p;
-      }
-    }
-    return o2;
-  };
-  const { nv, nt, gv, gt } = o;
-  const qp = inv(nv, 3, 4), qn = inv(nv, 2, 2), qu = inv(nv, 2, 4), gi = inv(nv, 3, 4), gw = pega(nv * 3).slice(), cl = pega(nv).slice(), ix = inv(nt * 3, 1, 4), gp = inv(gv, 3, 4), gn = new Int8Array(pega(gv * 2).slice().buffer), gT = inv(gt * 3, 1, 4), alb = pega(gt * 3);
-  const oc = (x, y, o2, j) => {
-    let z = 1 - Math.abs(x) - Math.abs(y);
-    if (z < 0) {
-      const a2 = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1);
-      x = a2;
-      y = b;
-    }
-    const l = Math.hypot(x, y, z) || 1;
-    o2[j] = x / l;
-    o2[j + 1] = y / l;
-    o2[j + 2] = z / l;
-  };
-  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2);
-  for (let i = 0; i < nv * 3; i++) P[i] = o.lo[i % 3] + qp[i] * o.esc;
-  for (let i = 0; i < nv; i++) {
-    oc(qn[i * 2] / 2047, qn[i * 2 + 1] / 2047, N, i * 3);
-    U[i * 2] = o.uv[0] + qu[i * 2] / 65535 * o.uv[2];
-    U[i * 2 + 1] = o.uv[1] + qu[i * 2 + 1] / 65535 * o.uv[3];
-  }
-  const GP = new Float32Array(gv * 3), GN = new Float32Array(gv * 3), C = new Float32Array(gt * 3);
-  for (let i = 0; i < gv * 3; i++) GP[i] = o.lo[i % 3] + gp[i] * o.esc;
-  for (let i = 0; i < gv; i++) oc(gn[i * 2] / 127, gn[i * 2 + 1] / 127, GN, i * 3);
-  for (let i = 0; i < gt * 3; i++) C[i] = Math.min(0.9, Math.pow(alb[i] / 255, 2.2));
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(P, 3));
-  g.setAttribute("normal", new BufferAttribute(N, 3));
-  g.setAttribute("uv", new BufferAttribute(U, 2));
-  g.setAttribute("gi", new BufferAttribute(Uint32Array.from(gi), 3));
-  g.setAttribute("gw", new BufferAttribute(gw, 3, true));
-  g.setAttribute("cl", new BufferAttribute(cl, 1));
-  g.setIndex(new BufferAttribute(nv < 65536 ? Uint16Array.from(ix) : Uint32Array.from(ix), 1));
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
-  const tex = async (s, srgb) => {
-    if (!s) return null;
-    const bmp = await createImageBitmap(new Blob([b64(s)], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
-    const t = new Texture(bmp);
-    t.flipY = false;
-    t.wrapS = t.wrapT = RepeatWrapping;
-    t.minFilter = LinearMipmapLinearFilter;
-    t.magFilter = LinearFilter;
-    t.anisotropy = 8;
-    t.generateMipmaps = true;
-    t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-    t.needsUpdate = true;
-    return t;
-  };
-  const [a, n, r, e] = await Promise.all([tex(o.alb, 1), tex(o.nor), tex(o.orm), tex(o.emi, 1)]);
-  return { id: o.id, nome: o.nome, tipo: o.tipo, dim: o.dim, geo: g, luz: { P: GP, N: GN, T: Uint32Array.from(gT), C, dupla: false, grades: [] }, tex: { alb: a, nor: n, orm: r, emi: e }, cor: o.cor, met: o.met, rug: o.rug, alfa: o.alfa, mats: o.mats };
-}
 
 // v2/js/nucleo/cena.js
 var cont = 0;
@@ -428,16 +304,31 @@ var Cena = class {
     this.rd.cena.add(gr);
     this.itens.set(chave, it);
     it.aoVivo = peca.aoVivo;
+    if (this.duplo) {
+      gr.visible = false;
+      this.duplo.novos.add(it);
+      const E = this.rd.espelhos, meu = (e) => it.malhas.includes(e.m);
+      this.duplo.esp.push(...E.filter(meu));
+      this.rd.espelhos = E.filter((e) => !meu(e));
+    }
     for (const m of it.malhas) if (m.material.uniforms) m.material.uniforms.uMov.value = 1;
     this.rd.mudou = true;
     return it;
   }
+  arruma() {
+    this.luz.arruma();
+    for (const it of [...this.itens.values(), ...this.saindo]) if (it.a && it.pc) this._onde(it);
+    this.precisa = true;
+  }
   _liga(it) {
-    const a = this.luz.aloca(it.pc);
-    it.a = a;
+    it.a = this.luz.aloca(it.pc);
+    this._onde(it);
+  }
+  _onde(it) {
+    const a = it.a;
     for (const m of it.malhas) {
-      const u = m.material.uniforms;
-      if (!u) continue;
+      if (!m.material.uniforms) continue;
+      const u = this._u(m);
       if (m.parte.lm != null) {
         const g = a.g[m.parte.lm];
         u.uLm.value.set(g.x, g.y);
@@ -462,8 +353,77 @@ var Cena = class {
     }
     if (V.size) this.tVe = setTimeout(() => this._varre(), 60);
   }
+  // troca de projeto inteiro: o de agora continua vivo na tela, em 3D, e o novo é montado escondido; a troca é num quadro só
+  abreDuplo() {
+    if (this.duplo) return;
+    const d = this.duplo = { novos: /* @__PURE__ */ new Set(), velhos: /* @__PURE__ */ new Set(), esp: [], fim: [], gelo: [] }, r = this.rd.r, L = this.luz, ac = r.autoClear;
+    const pc = this.rd.pGelo ||= new Passe("layout(location=0) out vec4 a;layout(location=1) out vec4 b;uniform sampler2D x,y;void main(){ivec2 p=ivec2(gl_FragCoord.xy);a=texelFetch(x,p,0);b=texelFetch(y,p,0);}", { x: { value: null }, y: { value: null } });
+    r.autoClear = false;
+    d.rt = [L.mix, L.mix6].map((m) => {
+      const c = m.clone();
+      pc.u.x.value = m.textures[0];
+      pc.u.y.value = m.textures[1];
+      pc.vai(r, c);
+      return c;
+    });
+    r.setRenderTarget(null);
+    r.autoClear = ac;
+    const T = { tE: d.rt[0].textures[0], tD: d.rt[0].textures[1], tE6: d.rt[1].textures[0], tD6: d.rt[1].textures[1] };
+    for (const it of [...this.itens.values(), ...this.saindo]) for (const m of it.malhas) {
+      const u = m.material.uniforms;
+      if (!u?.tE) continue;
+      const o = {}, n = {};
+      for (const k in T) {
+        o[k] = u[k];
+        n[k] = { value: T[k] };
+      }
+      for (const k of ["uLm", "uLs", "uR0"]) if (u[k]) {
+        o[k] = u[k];
+        n[k] = { value: u[k].value.clone?.() ?? u[k].value };
+      }
+      Object.assign(u, n);
+      const q = m.material.rapido;
+      if (q) Object.assign(q.uniforms, n);
+      d.gelo.push([it, m.material, o]);
+    }
+  }
+  // onde a peça escreve o lugar dela na folha: durante a troca, o que está na tela continua lendo da cópia
+  _u(m) {
+    const u = m.material.uniforms, g = this.duplo?.gelo.find((x) => x[1] === m.material);
+    return g ? { ...u, ...g[2] } : u;
+  }
+  fechaDuplo() {
+    const d = this.duplo;
+    if (!d) return;
+    this.duplo = null;
+    for (const [it, m, o] of d.gelo) {
+      Object.assign(m.uniforms, o);
+      if (m.rapido) Object.assign(m.rapido.uniforms, o);
+    }
+    for (const it of d.velhos) this.remove(it);
+    for (const t of d.rt) t.dispose();
+    for (const it of d.novos) if (!it.foi) {
+      it.g.visible = true;
+    }
+    this.rd.espelhos.push(...d.esp.filter((e) => !e.m.item.foi));
+    for (const f of d.fim) f();
+    this.rd.mudou = true;
+  }
   remove(it) {
     if (it.foi) return;
+    if (this.duplo && !this.duplo.novos.has(it)) {
+      this.duplo.velhos.add(it);
+      if (this.itens.get(it.chave) === it) this.itens.delete(it.chave);
+      if (it.pc) {
+        this.luz.solta(it.pc.id);
+        it.pc = null;
+      }
+      if (it.canal) {
+        this.canais.push(it.canal);
+        it.canal = 0;
+      }
+      return;
+    }
     it.foi = true;
     if (it.canal) this.canais.push(it.canal);
     this.rd.cena.remove(it.g);
@@ -742,7 +702,6 @@ async function doAcervo(id, op = {}) {
 }
 
 export {
-  adianta,
   caixas,
   poeBlocos,
   blocos,

@@ -31595,6 +31595,7 @@ if (typeof window !== "undefined") {
 export {
   PCFShadowMap,
   FrontSide,
+  BackSide,
   DoubleSide,
   NoBlending,
   NormalBlending,

@@ -2,13 +2,13 @@ import {
   GRUPOS
 } from "./c_app_estado.js";
 import {
+  imagem
+} from "./c_nucleo_shader.js";
+import {
   CIRC,
   circuito,
   comEnergia
 } from "./c_regras_energia.js";
-import {
-  imagem
-} from "./c_nucleo_shader.js";
 
 // v2/js/regras/consumo.js
 var H = [[/^geladeira/, 9.6], [/^ar$/, 5], [/^vent/, 8], [/^tv$/, 5], [/^monitor|^pc$|computador/, 4], [/^console/, 1.5], [/^chuveiro/, 0.4], [/^fritadeira|^forno/, 0.35], [/^panela/, 0.4], [/^micro/, 0.2], [/^liquidificador/, 0.05], [/^cafeteira|^torradeira/, 0.1], [/^maquina/, 0.6], [/^fogao|^cooktop/, 0.05], [/^coifa/, 0.8], [/^purificador/, 8], [/^roteador|^alexa|^som/, 24], [/^ledtv|^decor|lumin|abajur|^luz|^pend|^spot/, 4]];

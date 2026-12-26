@@ -5,15 +5,15 @@ import {
   corLed
 } from "./c_pecas_moderno.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito,
   painelAtual
 } from "./c_pecas_marcas.js";
 import {
   Tecido
 } from "./c_nucleo_tecido.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT,
   comMats

@@ -1,10 +1,10 @@
 import {
+  Matrix4
+} from "./c_build_three.module.js";
+import {
   PAPEL,
   circuito
 } from "./c_regras_energia.js";
-import {
-  Matrix4
-} from "./c_build_three.module.js";
 
 // v2/js/app/corrente.js
 var num = (x, c = 1) => x.toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });

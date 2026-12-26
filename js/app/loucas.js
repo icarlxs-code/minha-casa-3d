@@ -24,14 +24,14 @@ import {
 } from "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   escreve,
   feito,
   rotula
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT,
   M_AGUA,

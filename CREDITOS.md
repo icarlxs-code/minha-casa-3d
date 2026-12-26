@@ -6,3 +6,5 @@
 
 - Plantas, vasos, pedras, tronco, concha, rótulos e texturas escaneadas: Poly Haven, domínio público (CC0). https://polyhaven.com/license
 - Corais: Smithsonian Institution, coleção 3D em acesso aberto (CC0). https://www.si.edu/openaccess
+
+- meshoptimizer 0.22 (Arseny Kapoulkine), licença MIT: simplificação de malhas distantes. https://github.com/zeux/meshoptimizer

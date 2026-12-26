@@ -2,8 +2,8 @@ import {
   ESP
 } from "./c_casa_levanta.js";
 import "./c_banco_projetista.js";
-import "./c_pecas_quadro.js";
 import "./c_comodo_hoje.js";
+import "./c_pecas_quadro.js";
 import "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
 import "./c_comodo_casca.js";
@@ -13,21 +13,18 @@ import "./c_regras_parede.js";
 import "./c_ambientes_indice.js";
 import "./c_app_estado.js";
 import "./c_regras_encaixe.js";
+import "./c_luz_motor.js";
 import "./c_pecas_moderno.js";
+import "./c_pecas_marcas.js";
+import "./c_nucleo_tecido.js";
 import "./c_pecas_fotos.js";
 import {
   cortina,
   descreve,
   lugar
 } from "./c_app_descreve.js";
-import "./c_pecas_marcas.js";
-import "./c_nucleo_tecido.js";
 import "./c_pecas_vida.js";
 import "./c_nucleo_malha.js";
-import "./c_casa_planta.js";
-import "./c_regras_energia.js";
-import "./c_casa_imovel.js";
-import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
 import {
   BoxGeometry,
@@ -64,6 +61,9 @@ import {
   WebGLRenderer
 } from "./c_build_three.module.js";
 import "./c_luz_wasm.js";
+import "./c_casa_planta.js";
+import "./c_regras_energia.js";
+import "./c_casa_imovel.js";
 import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
@@ -204,7 +204,7 @@ var Maquete = class {
     });
     t.wrapS = t.wrapT = RepeatWrapping;
     t.flipY = false;
-    t.anisotropy = 8;
+    t.anisotropy = Math.min(8, globalThis.ANISO || 16);
     t.colorSpace = cor ? SRGBColorSpace : NoColorSpace;
     t.repeat.set(1 / esc[0], 1 / esc[1]);
     if (troca) {

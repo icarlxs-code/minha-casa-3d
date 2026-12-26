@@ -418,6 +418,22 @@ var MotorLuz = class {
     if (a.n) this._devolve(a.r0, a.n);
     for (const g of a.g) this._apaga(g.x, g.y, g.w, g.h);
   }
+  // o quadro da luz ficou picado depois de muitas trocas: põe tudo lado a lado outra vez, do maior para o menor
+  arruma() {
+    const L2 = [...this.pecas.values()];
+    this.linhas = 0;
+    this.livre = [];
+    this.mapa?.fill(0);
+    this.dica?.clear();
+    for (const a of L2.filter((a2) => a2.n).sort((x, y) => y.n - x.n)) a.r0 = this._linear(a.n);
+    for (const g of L2.flatMap((a) => a.g).sort((x, y) => y.h - x.h || y.w - x.w)) {
+      const q = this._ret(g.w, g.h);
+      g.x = q.x;
+      g.y = q.y;
+    }
+    for (const a of L2) this.novos.add(a.pc.id);
+    this.sujo = true;
+  }
   // ---------- resolver
   // itens: [{pc,m:Matrix4}]; luzes: [{tipo,g,p,u,v,n,c,...}] já no mundo
   // sem: ids que estão em movimento (não entram na cena; viram sombra dinâmica)
@@ -1668,7 +1684,7 @@ var Render = class {
     t.minFilter = LinearMipmapLinearFilter;
     t.magFilter = LinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 8;
+    t.anisotropy = Math.min(8, globalThis.ANISO || 16);
     t.needsUpdate = true;
     G.tDet.value = t;
     this.mudou = true;
@@ -1748,6 +1764,7 @@ var Render = class {
     if (a) {
       a.P.dispose();
       a.E.dispose();
+      a.E1?.dispose();
     }
     const p = nome === "fix" ? Math.max(0.6, this.q.plano) : this.q.plano;
     const mk = (e, m, n) => {
@@ -1795,7 +1812,11 @@ var Render = class {
     G.uPasse.value = p;
     const r = this.r, tx = rt.textures || [rt.texture], mip = tx.map((t) => t.generateMipmaps);
     r.setRenderTarget(rt, face);
-    r.clear();
+    const aC = r.autoClear;
+    if (this.mantem) {
+      this.mantem = false;
+      r.autoClear = false;
+    } else r.clear();
     this.al = { rt, face, n: 0, tx, mip };
     this.pilha.length = 0;
     this._veste(s);
@@ -1807,6 +1828,7 @@ var Render = class {
       r.render(s.cena, cam);
     } finally {
       this._raizT = T;
+      r.autoClear = aC;
       this.al = null;
       tx.forEach((t, i) => {
         t.generateMipmaps = mip[i];
@@ -1954,7 +1976,7 @@ var Render = class {
       k.lookAt(c.x + k.dir[0], c.y + k.dir[1], c.z + k.dir[2]);
       k.updateMatrixWorld();
       b.texture.generateMipmaps = f === 5;
-      this._passe(b, k, 1, f, s);
+      this.leve ? this.leve.rapido().face(b, k, f, s) : this._passe(b, k, 1, f, s);
       s.face = (f + 1) % 6;
       s.cuboSujo--;
       if (s.face === 0) {
@@ -2052,7 +2074,7 @@ var Render = class {
     g.boundingSphere || g.computeBoundingSphere();
     return new Vector3(...e.o || g.boundingSphere.center.toArray()).applyMatrix4(e.m.matrixWorld);
   }
-  _espelho(R, P) {
+  _espelho(R, P, vivo = null) {
     const cam = this.cam;
     this.espAt = null;
     let me = 1e9;
@@ -2130,10 +2152,13 @@ var Render = class {
       }
       this._reflete(this.camE, nS, d, k);
       G.uPlano.value.set(nS.x, nS.y, nS.z, d - 4e-3);
-      this._passe(R.E, this.camE, 3, void 0, A.s);
+      if (vivo) {
+        const T = R.E1 ||= new WebGLRenderTarget(R.E.width, R.E.height, { type: HalfFloatType, generateMipmaps: false, depthBuffer: true });
+        vivo.espelho(T, this.camE, A.s, nS, d - 4e-3);
+      } else this._passe(R.E, this.camE, 3, void 0, A.s);
     });
-    G.tEsp.value = R.E.textures[0];
-    G.tEsp6.value = R.E.textures[1];
+    G.tEsp.value = vivo && R.E1 ? R.E1.texture : R.E.textures[0];
+    if (!vivo) G.tEsp6.value = R.E.textures[1];
   }
   _ssr(c, liga) {
     G.uSSR.value = liga && this.q.ssr && this.pos.hist > 0 && this.vpS && this.pos.at ? 1 : 0;

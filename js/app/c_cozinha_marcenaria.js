@@ -9,12 +9,12 @@ import {
   abreFecha
 } from "./c_cozinha_movel.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito,
   marca
 } from "./c_pecas_marcas.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT
 } from "./c_pecas_vida.js";

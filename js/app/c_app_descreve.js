@@ -43,6 +43,7 @@ function descreve(pa, e) {
     L.push({ k: it.id, s: j([it.o, it.c || null, it.pose || null]), modo: 2, pos: pa.lugar(it).p, rot: pa.lugar(it).r, item: it, faz: () => c.faz({ c: it.c, pose: it.pose, on: it.on !== false, prog: it.prog }) });
   }
   for (const f of lib.FIXOS || []) {
+    if (f.par && e.paredes?.[f.par]?.o === "atual" !== !f.novo) continue;
     if (f.de) {
       const a = e.itens.find((i) => i.id === f.de), b = lib.ITENS0.find((i) => i.id === f.de);
       if (!a || a.o !== b.o || Math.hypot(a.x - b.x, a.z - b.z) > 0.03) continue;

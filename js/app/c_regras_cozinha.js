@@ -92,7 +92,7 @@ function analisa(proj, estado, CAT, ex = {}) {
       N.fogo -= 25;
       add({ id: "coifa", parte: "fogo", grav: "ideia", titulo: "Ponha uma coifa", txt: "A cozinha é aberta para a sala: sem exaustão, a gordura vai para o sofá. A parede do fogão fica a 2 m da janela, o tubo é curto.", corrige: poe("coifa60") });
     } else if (coifa.o.startsWith("coifa")) {
-      const [, h] = dims(CAT[coifa.o]), v = coifa.y - h / 2 - (fogo.y || 0) - dims(CAT[fogo.o])[1];
+      const [, h] = dims(CAT[coifa.o]), v = coifa.y - (CAT[coifa.o].apoio === "teto" ? h : h / 2) - (fogo.y || 0) - dims(CAT[fogo.o])[1];
       if (v < 0.55 || v > 0.85) {
         N.fogo -= 20;
         add({ id: "alturacoifa", parte: "fogo", grav: "alerta", titulo: "Altura da coifa", txt: `Ela está a ${cm(v)} do fogo; o usual é de 65 a 75 cm.`, alvo: coifa.id, corrige: (e) => ({ ...e, itens: e.itens.map((i) => i.id === coifa.id ? { ...i, y: (fogo.y || 0) + dims(CAT[fogo.o])[1] + 0.65 + h / 2 } : i) }) });

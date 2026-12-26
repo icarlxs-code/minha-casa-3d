@@ -2,12 +2,12 @@ import {
   corLed
 } from "./c_pecas_moderno.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import "./c_pecas_vida.js";
 import {
   Molde,

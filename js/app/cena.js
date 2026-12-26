@@ -6,6 +6,7 @@ import {
   poeBlocos
 } from "./c_nucleo_cena.js";
 import "./c_luz_motor.js";
+import "./c_nucleo_acervo.js";
 import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
 import "./c_luz_wasm.js";

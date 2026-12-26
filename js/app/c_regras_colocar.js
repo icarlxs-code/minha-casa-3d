@@ -44,8 +44,8 @@ function coloca(proj, estado, CAT, EX, o, { id, velho = null, alvo = null, c = n
   if (e.sobreCook) {
     const b = resto.find((i) => CAT[i.o]?.cook);
     if (b) {
-      const [u, w] = CAT[b.o].cook, s = Math.sin(b.r || 0), k = Math.cos(b.r || 0);
-      cand.unshift({ ...base, x: b.x + u * k + w * s, z: b.z - u * s + w * k, y: CAT[b.o].tampos[0].y, r: b.r, sobre: b.id });
+      const [u, w, g = 0] = CAT[b.o].cook, s = Math.sin(b.r || 0), k = Math.cos(b.r || 0);
+      cand.unshift({ ...base, x: b.x + u * k + w * s, z: b.z - u * s + w * k, y: CAT[b.o].tampos[0].y, r: b.r + g, sobre: b.id });
     }
   }
   const toma = new Set(e.toma || []);

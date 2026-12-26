@@ -17,11 +17,11 @@ import {
   p3Quadro
 } from "./c_sala_casca.js";
 import {
-  F
-} from "./c_pecas_fotos.js";
-import {
   feito
 } from "./c_pecas_marcas.js";
+import {
+  F
+} from "./c_pecas_fotos.js";
 import {
   MAT
 } from "./c_pecas_vida.js";
@@ -38,18 +38,18 @@ var CATS_COMIDA = [{ id: "comida", nome: "Comida e panelas", icone: "mesa" }];
 var PA = { feijao: ["Panela de feijão", "Panela de alumínio com feijão, linguiça e louro. Em cima da boca acesa, levanta fervura e solta vapor.", [0.276, 0.19, 0.21], 2.4], arroz: ["Panela de arroz", "Panela vermelha com arroz cozinhando. Borbulha quando a boca acende.", [0.256, 0.095, 0.192], 1.6], macarrao: ["Caldeirão de macarrão", "Caldeirão de inox com espaguete na água fervendo.", [0.29, 0.134, 0.224], 3], ovo: ["Frigideira com ovos", "Dois ovos fritando no óleo.", [0.42, 0.07, 0.245], 1.1] };
 var PR = { frango: ["Frango assado", "Assado inteiro com batatas e alecrim.", [0.32, 0.11, 0.24], 2.2], lasanha: ["Lasanha", "Gratinada, na travessa de vidro.", [0.3, 0.062, 0.18], 1.8], pizza: ["Pizza de calabresa", "Com cebola e azeitona preta.", [0.33, 0.03, 0.33], 0.9], tender: ["Tender com cravos", "Capa em losangos, cravo e frutas em volta.", [0.34, 0.12, 0.24], 1.8], arroz: ["Tigela de arroz", "Arroz branco soltinho.", [0.21, 0.08, 0.21], 0.9], arrozPassas: ["Arroz com passas", "O arroz da ceia.", [0.22, 0.08, 0.22], 1], feijaoTig: ["Tigela de feijão", "Feijão de caldo grosso.", [0.2, 0.06, 0.2], 1], farofa: ["Farofa", "Com calabresa e cheiro-verde.", [0.19, 0.065, 0.19], 0.6], salada: ["Salada verde", "Folhas, tomate-cereja e pepino.", [0.25, 0.1, 0.25], 0.7], salpicao: ["Salpicão", "Com batata palha por cima.", [0.22, 0.07, 0.22], 1], rabanada: ["Rabanadas", "Passadas no açúcar com canela.", [0.3, 0.052, 0.21], 0.7], panetone: ["Panetone aberto", "Uma fatia já saiu.", [0.26, 0.115, 0.26], 0.7], bolo: ["Bolo de chocolate", "Com cobertura escorrida.", [0.27, 0.09, 0.27], 1.1], pudim: ["Pudim de leite", "Com calda de caramelo.", [0.25, 0.066, 0.25], 1], frutas: ["Fruteira", "Maçã, laranja, uva e banana.", [0.27, 0.15, 0.27], 1.6], nozes: ["Tigela de nozes", "Nozes com casca.", [0.15, 0.062, 0.15], 0.3] };
 var PANELAS = Object.entries(PA).map(([k, q]) => [k, q[0]]);
-function serve(CAT6, amb = ["sala", "cozinha", "jantar"]) {
+function serve(CAT7, amb = ["sala", "cozinha", "jantar"]) {
   for (const k in PA) {
     const [n, t, d, kg] = PA[k];
-    CAT6["pan_" + k] = { nome: n, cat: "comida", classe: "panelafogo", dim: d, kg, apoio: "mesa", frente: 0, estilos: [], amb, txt: t, livre: true, som: "metal", faz: async () => (await Co()).panela({ tipo: k }) };
+    CAT7["pan_" + k] = { nome: n, cat: "comida", classe: "panelafogo", dim: d, kg, apoio: "mesa", frente: 0, estilos: [], amb, txt: t, livre: true, som: "metal", faz: async () => (await Co()).panela({ tipo: k }) };
   }
   for (const k in PR) {
     const [n, t, d, kg] = PR[k];
-    CAT6["com_" + k] = { nome: n, cat: "comida", classe: "comida", dim: d, kg, apoio: "mesa", frente: 0, estilos: [], amb, txt: t, livre: true, som: "louca", faz: async () => (await Co()).pratoSo({ qual: k }) };
+    CAT7["com_" + k] = { nome: n, cat: "comida", classe: "comida", dim: d, kg, apoio: "mesa", frente: 0, estilos: [], amb, txt: t, livre: true, som: "louca", faz: async () => (await Co()).pratoSo({ qual: k }) };
   }
-  CAT6.ceia = { nome: "Ceia de Natal completa", cat: "comida", classe: "comida", dim: [1.56, 0.32, 0.88], kg: 18, apoio: "mesa", frente: 0, estilos: [], amb, txt: "Peru, tender, arroz com passas, farofa, salpicão, rabanada, panetone, frutas, velas e quatro lugares postos. Pede uma mesa de 1,60 m × 90 cm ou maior.", livre: true, som: "louca", faz: async () => (await Co()).ceia({}) };
-  CAT6.almoco = { nome: "Almoço servido para quatro", cat: "comida", classe: "comida", dim: [1.3, 0.21, 0.78], kg: 9, apoio: "mesa", frente: 0, estilos: [], amb, txt: "Arroz, feijão, frango assado, salada e farofa, com quatro lugares postos.", livre: true, som: "louca", faz: async () => (await Co()).ceia({ tipo: "almoco" }) };
-  return CAT6;
+  CAT7.ceia = { nome: "Ceia de Natal completa", cat: "comida", classe: "comida", dim: [1.56, 0.32, 0.88], kg: 18, apoio: "mesa", frente: 0, estilos: [], amb, txt: "Peru, tender, arroz com passas, farofa, salpicão, rabanada, panetone, frutas, velas e quatro lugares postos. Pede uma mesa de 1,60 m × 90 cm ou maior.", livre: true, som: "louca", faz: async () => (await Co()).ceia({}) };
+  CAT7.almoco = { nome: "Almoço servido para quatro", cat: "comida", classe: "comida", dim: [1.3, 0.21, 0.78], kg: 9, apoio: "mesa", frente: 0, estilos: [], amb, txt: "Arroz, feijão, frango assado, salada e farofa, com quatro lugares postos.", livre: true, som: "louca", faz: async () => (await Co()).ceia({ tipo: "almoco" }) };
+  return CAT7;
 }
 
 // v2/js/catalogo.js
@@ -309,9 +309,9 @@ var AberturasLivre = class {
     for (const d of this.defs) {
       const M2 = e5.modelos?.[d.modelo || d.k] || { o: "atual", c: null };
       for (const k in d.pecas) {
-        const p6 = d.pecas[k];
-        if (p6.tem && !p6.tem(M2)) continue;
-        L3.push({ k, s: JSON.stringify(M2), modo: 2, pos: p6.pos, rot: p6.rot, porta: true, faz: async () => p6.faz(M2) });
+        const p7 = d.pecas[k];
+        if (p7.tem && !p7.tem(M2)) continue;
+        L3.push({ k, s: JSON.stringify(M2), modo: 2, pos: p7.pos, rot: p7.rot, porta: true, faz: async () => p7.faz(M2) });
       }
     }
     return L3;
@@ -424,10 +424,10 @@ function folhaNova(w, { h = S.P1.h - 0.03, tipo = "lisa", mats = {} } = {}) {
     }
     if (tipo === "ripada") {
       m.caixa("sulco", [W9, h, T2 - 0.018], [cx2, cy, -T2 / 2], { r: 1e-3, veio: "y", L: 0.24 });
-      const n = Math.round(W9 / 0.034), p6 = W9 / n;
+      const n = Math.round(W9 / 0.034), p7 = W9 / n;
       for (const s of [1, -1]) {
         m.frente = [0, 0, s];
-        for (let i = 0; i < n; i++) m.caixa("f", [p6 * 0.66, h, 95e-4], [p6 * (i + 0.5), cy, s > 0 ? -47e-4 : -T2 + 47e-4], { r: 22e-4, s: 3, veio: "y", L: 0.6, gi: false });
+        for (let i = 0; i < n; i++) m.caixa("f", [p7 * 0.66, h, 95e-4], [p7 * (i + 0.5), cy, s > 0 ? -47e-4 : -T2 + 47e-4], { r: 22e-4, s: 3, veio: "y", L: 0.6, gi: false });
       }
       m.frente = null;
     }
@@ -570,12 +570,12 @@ function criaTetos(S6) {
   };
   const mt2 = (c, cl = null) => ({ gesso: { ...MAT.gesso, ...c ? { cor: c } : {} }, ...cl ? { claro: { ...MAT.gesso, cor: cl } } : {} });
   const fim = (m, mats, luzes) => {
-    const p6 = fechaCom2(m, mats || {});
-    p6.lamps = luzes;
-    return p6;
+    const p7 = fechaCom2(m, mats || {});
+    p7.lamps = luzes;
+    return p7;
   };
-  const grade = (p6 = 1.7) => {
-    const nx = Math.max(2, Math.round((W9 - 0.4) / p6)), nz = Math.max(2, Math.round((C - 0.4) / p6)), q = [];
+  const grade = (p7 = 1.7) => {
+    const nx = Math.max(2, Math.round((W9 - 0.4) / p7)), nz = Math.max(2, Math.round((C - 0.4) / p7)), q = [];
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) q.push([0.55 + (W9 - 1.1) * i / (nx - 1), 0.55 + (C - 1.1) * j / (nz - 1)]);
     return q;
   }, grande = W9 > 3.9 || C > 4.3;
@@ -585,14 +585,14 @@ function criaTetos(S6) {
   const rasgo = (m, a, b, { lm = 900, g = 0, larg = 0.03, y = H6 } = {}) => {
     const u = [b[0] - a[0], 0, b[1] - a[1]], L3 = Math.hypot(u[0], u[2]);
     const t = [u[0] / L3, 0, u[2] / L3], n = [t[2], 0, -t[0]];
-    const p6 = [a[0], y - 6e-4, a[1]];
+    const p7 = [a[0], y - 6e-4, a[1]];
     const w = n.map((q) => q * larg);
     const v = u[2] * w[0] - u[0] * w[2] < 0 ? w : w.map((q) => -q);
-    const o = p6.map((q, i) => q - v[i] / 2);
+    const o = p7.map((q, i) => q - v[i] / 2);
     m.face(g === 2 ? "led_sanca" : "led_risco", o, u, v, { gi: false, nu: 1, nv: 1 });
     const I = lm / PI10 / 100;
     m.luz({ tipo: 3, g, p: [a[0], y - 6e-3, a[1]], u, n: [0, -1, 0], a: 1, c: [I, I, I], area: L3, r: 8e-3, b: 0.022 });
-    for (const s of [-1, 1]) m.caixa("branco_fosco", [Math.abs(u[0]) + Math.abs(t[2]) * 3e-3 + 1e-3, 3e-3, Math.abs(u[2]) + Math.abs(t[0]) * 3e-3 + 1e-3], [p6[0] + u[0] / 2 + n[0] * s * (larg / 2 + 15e-4), y - 8e-4, p6[2] + u[2] / 2 + n[2] * s * (larg / 2 + 15e-4)], { r: 5e-4, gi: false });
+    for (const s of [-1, 1]) m.caixa("branco_fosco", [Math.abs(u[0]) + Math.abs(t[2]) * 3e-3 + 1e-3, 3e-3, Math.abs(u[2]) + Math.abs(t[0]) * 3e-3 + 1e-3], [p7[0] + u[0] / 2 + n[0] * s * (larg / 2 + 15e-4), y - 8e-4, p7[2] + u[2] / 2 + n[2] * s * (larg / 2 + 15e-4)], { r: 5e-4, gi: false });
   };
   const RISCO = { led_risco: { cor: "#fff", rug: 0.6, emi: "#ffffff", emiI: 9, grupo: 0 } };
   const centro = (m, l = 0.3, lm = 2e3, o = {}) => T5.luzQuadrada(m, S6.luz.x, S6.luz.z, l, lm, o);
@@ -649,10 +649,10 @@ function criaTetos(S6) {
     madeira_ilha: { nome: "Ilha de madeira ripada", txt: "Um tapete de ripas no teto, com luz em volta, marca o lugar de estar e absorve o eco.", rebaixo: HL - H6 + 0.02, luzes: [{ x: W9 / 2, z: C / 2, lm: 2600, K: 2900, g: 2 }, ...LZ([[W9 / 2 - 0.55, 0.42], [W9 / 2 + 0.55, 0.42]], 480, 3e3, 1)], f({ c, mad: mad3 = "nogueira" } = {}) {
       const m = new Molde("teto"), x0 = 0.55, x1 = W9 - 0.4, z0 = 0.72, z1 = C - 0.42;
       pl(m, "gesso", 0, 0, W9, C, H6);
-      const y = H6 - 0.012, p6 = 0.075;
+      const y = H6 - 0.012, p7 = 0.075;
       m.caixa("fundo_r", [x1 - x0, 0.012, z1 - z0], [(x0 + x1) / 2, H6 - 0.034, (z0 + z1) / 2], { r: 5e-4, L: 0.16 });
-      const n = Math.floor((x1 - x0) / p6);
-      for (let i = 0; i < n; i++) m.caixa("mad", [p6 * 0.62, 0.034, z1 - z0], [x0 + p6 * (i + 0.5), H6 - 0.055, (z0 + z1) / 2], { r: 2e-3, s: 1, veio: "z", L: 0.3 });
+      const n = Math.floor((x1 - x0) / p7);
+      for (let i = 0; i < n; i++) m.caixa("mad", [p7 * 0.62, 0.034, z1 - z0], [x0 + p7 * (i + 0.5), H6 - 0.055, (z0 + z1) / 2], { r: 2e-3, s: 1, veio: "z", L: 0.3 });
       const q = H6 - 0.02;
       for (const [a, b, k] of [[[x0, q, z0 + 0.02], [x1, q, z0 + 0.02], [0, 0.35, -0.93]], [[x0, q, z1 - 0.02], [x1, q, z1 - 0.02], [0, 0.35, 0.93]], [[x0 + 0.02, q, z0], [x0 + 0.02, q, z1], [-0.93, 0.35, 0]], [[x1 - 0.02, q, z0], [x1 - 0.02, q, z1], [0.93, 0.35, 0]]]) T5.fita(m, a, b, k, 2, 430, { visivel: false });
       spots(m, [[W9 / 2 - 0.55, 0.36], [W9 / 2 + 0.55, 0.36]]);
@@ -660,9 +660,9 @@ function criaTetos(S6) {
       return fim(m, { ...mt2(c), mad: MAD2[mad3](), fundo_r: { cor: "#111112", rug: 0.95, det: "linho" } });
     } },
     ripado: { nome: "Ripado de ponta a ponta", txt: "Ripas correndo até a janela alongam a sala; o teto vira a peça principal.", rebaixo: 0.05, luzes: LZ(G6(), 480, 3e3, 1), f({ c, mad: mad3 = "carvalho" } = {}) {
-      const m = new Molde("teto"), y = H6 - 0.012, p6 = 0.1;
+      const m = new Molde("teto"), y = H6 - 0.012, p7 = 0.1;
       pl(m, "fundo_r", 0, 0, W9, C, H6);
-      const n = Math.round(W9 / p6), q = W9 / n;
+      const n = Math.round(W9 / p7), q = W9 / n;
       const J = [W9 * 0.25, W9 * 0.75];
       for (let i = 0; i < n; i++) m.caixa("mad", [q * 0.6, 0.034, C], [q * (i + 0.5), H6 - 0.017, C / 2], { r: 2e-3, s: 1, veio: "z", L: 0.3 });
       for (const x of J) {
@@ -789,12 +789,12 @@ function vaos() {
   const m = new Molde("vaos");
   m.L = 0.15;
   C0.noVao(m, S2.furos[0], (w, h) => {
-    const b = 0.03, p6 = e + 0.012;
+    const b = 0.03, p7 = e + 0.012;
     for (const s of [-1, 1]) {
-      m.caixa("batente_in", [b, h - 2e-3, p6], [s * (w / 2 - b / 2 + 1e-3), h / 2, -p6 / 2 + 6e-3], { r: 3e-3, s: 3, L: 0.2 });
+      m.caixa("batente_in", [b, h - 2e-3, p7], [s * (w / 2 - b / 2 + 1e-3), h / 2, -p7 / 2 + 6e-3], { r: 3e-3, s: 3, L: 0.2 });
       m.caixa("batente", [0.05, h + 0.05, 0.014], [s * (w / 2 + 0.022), (h + 0.05) / 2, 7e-3], { r: 4e-3, s: 3, L: 0.2 });
     }
-    m.caixa("batente_in", [w - 2 * b + 2e-3, b, p6], [0, h - b / 2, -p6 / 2 + 6e-3], { r: 3e-3, s: 3 });
+    m.caixa("batente_in", [w - 2 * b + 2e-3, b, p7], [0, h - b / 2, -p7 / 2 + 6e-3], { r: 3e-3, s: 3 });
     m.caixa("batente", [w - 4e-3, 0.05, 0.014], [0, h + 0.025, 7e-3], { r: 4e-3, s: 3 });
     for (const s of [-1, 1]) m.caixa("batente", [0.012, h - 0.03, 0.02], [s * (w / 2 - b - 4e-3), (h - 0.03) / 2, -0.062], { r: 2e-3, gi: false });
     m.caixa("granito_s", [w, 0.014, e + 0.03], [0, 4e-3, -e / 2], { r: 2e-3 });
@@ -815,8 +815,8 @@ function veneziana({ w = 0.7, h = 2.07, c = null } = {}) {
     for (const x of [b / 2, W0 - b / 2]) m.caixa(A4, [b, h, t], [x, h / 2, -t / 2], { r: 3e-3, s: 3, L: 0.2 });
     for (const [y, q] of [[0.075, 0.15], [h - 0.04, 0.08], [h * 0.47, 0.09]]) m.caixa(A4, [W0 - 2 * b + 4e-3, q, t - 4e-3], [W0 / 2, y, -t / 2], { r: 2e-3, s: 3 });
     const pl = (y0, y1) => {
-      const n = Math.round((y1 - y0) / 0.046), p6 = (y1 - y0) / n;
-      for (let i = 0; i < n; i++) m.em(W0 / 2, y0 + p6 * (i + 0.5), -t / 2, () => {
+      const n = Math.round((y1 - y0) / 0.046), p7 = (y1 - y0) / n;
+      for (let i = 0; i < n; i++) m.em(W0 / 2, y0 + p7 * (i + 0.5), -t / 2, () => {
         m.caixa(A4, [W0 - 2 * b + 2e-3, 0.052, 3e-3], [0, 0, 0], { r: 12e-4, s: 2, gi: i % 4 === 0 });
         for (const s of [-1, 1]) m.caixa(A4, [W0 - 2 * b + 2e-3, 45e-4, 5e-3], [0, s * 0.025, s * 14e-4], { r: 1e-3, s: 2, gi: false });
       }, [-0.52, 0, 0]);
@@ -904,10 +904,10 @@ var hoje = () => {
   T3.plano(m, "gesso", 0, 0, W, D2, H);
   T3.luzQuadrada(m, S2.luz.x, S2.luz.z, S2.luz.l, 2100, { emb: false });
   for (const [a, b, r, l] of [[W / 2, 0, 0, W], [W, D2 / 2, -E, D2], [W / 2, D2, PI2, W], [0, D2 / 2, E, D2]]) m.em(a, H, b, () => {
-    const p6 = [[0, -S2.mold[0]], [0.01, -S2.mold[0]], [0.012, -0.044], [0.022, -0.04], [0.03, -0.026], [0.04, -0.018], [0.05, -0.014], [S2.mold[1], -8e-3], [S2.mold[1], 0]];
+    const p7 = [[0, -S2.mold[0]], [0.01, -S2.mold[0]], [0.012, -0.044], [0.022, -0.04], [0.03, -0.026], [0.04, -0.018], [0.05, -0.014], [S2.mold[1], -8e-3], [S2.mold[1], 0]];
     let c = 0;
-    for (let i = 0; i < p6.length - 1; i++) {
-      const [z0, y0] = p6[i], [z1, y1] = p6[i + 1];
+    for (let i = 0; i < p7.length - 1; i++) {
+      const [z0, y0] = p7[i], [z1, y1] = p7[i + 1];
       m.face("gesso", [-l / 2, y0, z0], [l, 0, 0], [0, y1 - y0, z1 - z0], { L: 0.3, gi: i % 3 === 1, nu: 2, nv: 1 });
       c += 1;
     }
@@ -1046,7 +1046,7 @@ function vaos2() {
   return fechaCom(m, { ch: CHAPISCO, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca2 = { ...C02, vaos: vaos2 };
-function basculante(cor2, J = S3.J) {
+function basculante(cor3, J = S3.J) {
   const m = new Molde("bas"), w = J.b - J.a - 6e-3, h = J.y1 - J.y0 - 0.028, A4 = "alu", n = 4, b = 0.022, y0 = 0.022, ph = (h - 0.012) / n;
   for (const s of [-1, 1]) m.caixa(A4, [b, h, 0.042], [s * (w / 2 - b / 2), y0 + h / 2, 0], { r: 25e-4, s: 3, L: 0.12 });
   for (const y of [y0 + b / 2, y0 + h - b / 2]) m.caixa(A4, [w - 2 * b + 2e-3, b, 0.042], [0, y, 0], { r: 25e-4, s: 3, L: 0.12 });
@@ -1067,7 +1067,7 @@ function basculante(cor2, J = S3.J) {
     m.caixa(A4, [0.014, 0.105, 5e-3], [0, -0.045, 6e-3], { r: 2e-3, s: 3, gi: false });
     m.em(0, -0.095, 0.01, () => m.esfera("pre", 85e-4, { seg: 20, gi: false }));
   });
-  return feito(m, { alu: cor2 ? { cor: cor2, rug: 0.5, det: "plastico", detE: 0.012, f0: 0.05 } : { cor: "#9c9d9d", rug: 0.5, met: 1, det: "escovado", detA: 0.6 }, can: { cor: "#c9d3d0", rug: 0.1, vidro: 1, op: 0.34, dupla: 1 }, pre: MAT.preto_fosco });
+  return feito(m, { alu: cor3 ? { cor: cor3, rug: 0.5, det: "plastico", detE: 0.012, f0: 0.05 } : { cor: "#9c9d9d", rug: 0.5, met: 1, det: "escovado", detA: 0.6 }, can: { cor: "#c9d3d0", rug: 0.1, vidro: 1, op: 0.34, dupla: 1 }, pre: MAT.preto_fosco });
 }
 var wP2 = S3.C.b - S3.C.a;
 var hP = S3.C.h;
@@ -1247,11 +1247,11 @@ var MADC = CF2.filter((q) => /Nogueira|Carvalho|Preto|Off/.test(q.n)).reverse();
 var pm = (q) => q.pose && q.pose !== "madeira" ? q.pose : null;
 {
   const dim = [1.6, 0.75, 0.9];
-  p3("mesa_jantar", "Mesa de jantar para seis", "jantar", "mesa", dim, 38, "chao", "Conte 60 cm por pessoa e 90 cm de passagem atrás das cadeiras.", async (q = {}) => (await Ja()).mesaJantar({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 1.52, d: 0.82 }], caixas: [{ c: [0, 0.73, 0], d: [1.6, 0.05, 0.9] }, { c: [-0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }, { c: [0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }] });
+  p3("mesa_jantar", "Mesa de jantar para seis", "jantar", "mesa", dim, 38, "chao", "Conte 60 cm por pessoa e 90 cm de passagem atrás das cadeiras.", async (q = {}) => (await Ja()).mesaJantar({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 1.52, d: 0.82 }], caixas: [{ c: [0, 0.725, 0], d: [1.6, 0.05, 0.9] }, { c: [-0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }, { c: [0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }] });
 }
 {
   const dim = [1.2, 0.75, 1.2];
-  p3("mesa_redonda", "Mesa redonda para quatro", "jantar", "mesa", dim, 34, "chao", "Sem quina, passa mais gente em volta e todo mundo se vê.", async (q = {}) => (await Ja()).mesaRedonda({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 0.84, d: 0.84 }], caixas: [{ c: [0, 0.73, 0], d: [1.02, 0.05, 1.02] }, { c: [0, 0.35, 0], d: [0.4, 0.7, 0.4] }] });
+  p3("mesa_redonda", "Mesa redonda para quatro", "jantar", "mesa", dim, 34, "chao", "Sem quina, passa mais gente em volta e todo mundo se vê.", async (q = {}) => (await Ja()).mesaRedonda({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 0.84, d: 0.84 }], caixas: [{ c: [0, 0.725, 0], d: [1.02, 0.05, 1.02] }, { c: [0, 0.35, 0], d: [0.4, 0.7, 0.4] }] });
 }
 p3("cad_jantar", "Cadeira estofada de jantar", "jantar", "cadeira", [0.5, 0.86, 0.54], 5.5, "chao", "Encosto que abraça e tecido que limpa com pano úmido.", async (q = {}) => (await Ja()).cadeiraJantar({ cor: q.c || "#cfc3ad" }), { cores: TEC2, assento: 0.46 });
 p3("banco_jantar", "Banco de madeira para a mesa", "jantar", "banqueta", [1.4, 0.45, 0.36], 14, "chao", "Some embaixo da mesa quando ninguém está usando.", async (q = {}) => (await Ja()).bancoJantar({ cor: q.c || "#70503a" }), { cores: MADC, assento: 0.45 });
@@ -1292,12 +1292,12 @@ function vaos3() {
   const m = new Molde("vaos");
   m.L = 0.15;
   C03.noVao(m, S4.furos[0], (w, h) => {
-    const b = 0.03, p6 = e3 + 0.012;
+    const b = 0.03, p7 = e3 + 0.012;
     for (const s of [-1, 1]) {
-      m.caixa("batente_in", [b, h - 2e-3, p6], [s * (w / 2 - b / 2 + 1e-3), h / 2, -p6 / 2 + 6e-3], { r: 3e-3, s: 3, L: 0.2 });
+      m.caixa("batente_in", [b, h - 2e-3, p7], [s * (w / 2 - b / 2 + 1e-3), h / 2, -p7 / 2 + 6e-3], { r: 3e-3, s: 3, L: 0.2 });
       m.caixa("batente", [0.05, h + 0.05, 0.014], [s * (w / 2 + 0.022), (h + 0.05) / 2, 7e-3], { r: 4e-3, s: 3, L: 0.2 });
     }
-    m.caixa("batente_in", [w - 2 * b + 2e-3, b, p6], [0, h - b / 2, -p6 / 2 + 6e-3], { r: 3e-3, s: 3 });
+    m.caixa("batente_in", [w - 2 * b + 2e-3, b, p7], [0, h - b / 2, -p7 / 2 + 6e-3], { r: 3e-3, s: 3 });
     m.caixa("batente", [w - 4e-3, 0.05, 0.014], [0, h + 0.025, 7e-3], { r: 4e-3, s: 3 });
     for (const s of [-1, 1]) m.caixa("batente", [0.012, h - 0.03, 0.02], [s * (w / 2 - b - 4e-3), (h - 0.03) / 2, -0.06], { r: 2e-3, gi: false });
     m.caixa("granito_s", [w, 0.014, e3 + 0.03], [0, 4e-3, -e3 / 2], { r: 2e-3 });
@@ -1309,7 +1309,7 @@ function vaos3() {
   return fechaCom(m, { cal: { cor: "#dcdad6", rug: 0.9, det: "pintura", detA: 0.6 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca3 = { ...C03, vaos: vaos3, piso: (mat) => C03.piso(mat || PISO) };
-function basculante2(cor2) {
+function basculante2(cor3) {
   const m = new Molde("bas"), w = S4.J.b - S4.J.a - 6e-3, h = S4.J.y1 - S4.J.y0 - 0.028, A4 = "alu", n = 2, b = 0.02, y0 = 0.022, ph = (h - 0.012) / n;
   for (const s of [-1, 1]) m.caixa(A4, [b, h, 0.042], [s * (w / 2 - b / 2), y0 + h / 2, 0], { r: 25e-4, s: 3, L: 0.12 });
   for (const y of [y0 + b / 2, y0 + h - b / 2]) m.caixa(A4, [w - 2 * b + 2e-3, b, 0.042], [0, y, 0], { r: 25e-4, s: 3, L: 0.12 });
@@ -1330,7 +1330,7 @@ function basculante2(cor2) {
     m.caixa(A4, [0.015, 0.12, 6e-3], [0, -0.05, 6e-3], { r: 2e-3, s: 3, gi: false });
     m.em(0, -0.108, 0.01, () => m.esfera(A4, 9e-3, { seg: 20, gi: false }));
   });
-  return feito(m, { alu: cor2 ? { cor: cor2, rug: 0.5, det: "plastico", detE: 0.012, f0: 0.05 } : { cor: "#b4b5b6", rug: 0.46, met: 1, det: "escovado", detA: 0.6 }, can: { cor: "#b9c4c8", rug: 0.1, vidro: 1, op: 0.38, dupla: 1 } });
+  return feito(m, { alu: cor3 ? { cor: cor3, rug: 0.5, det: "plastico", detE: 0.012, f0: 0.05 } : { cor: "#b4b5b6", rug: 0.46, met: 1, det: "escovado", detA: 0.6 }, can: { cor: "#b9c4c8", rug: 0.1, vidro: 1, op: 0.38, dupla: 1 } });
 }
 var wP3 = S4.C.b - S4.C.a;
 var hP2 = S4.C.h;
@@ -1572,7 +1572,7 @@ var VC = { cor: "#dfe9ec", rug: 0.12, vidro: 1, op: 0.18, dupla: 1 };
 var hoje3 = () => {
   const m = new Molde("teto");
   const C = S5.CL;
-  m.plano("esc", [0, H4, 0], [W7, 0, 0], [0, 0, D8], { res: 0.04, furos: [[C.x0, C.z0, C.x1, C.z1]], uvm: (p6) => [p6[0], p6[2]] });
+  m.plano("esc", [0, H4, 0], [W7, 0, 0], [0, 0, D8], { res: 0.04, furos: [[C.x0, C.z0, C.x1, C.z1]], uvm: (p7) => [p7[0], p7[2]] });
   claraboia(m, H4);
   m.em(S5.luz.x + 0.38, H4 - 8e-4, S5.luz.z - 0.3, () => {
     m.superficie("reb", (u, v) => {
@@ -1589,7 +1589,7 @@ var hoje3 = () => {
 var TETOS5 = { atual: { nome: "Como está hoje", txt: "Laje escura com um rasgo de claraboia: telha translúcida e um pedaço aberto para o céu. O ponto de luz está sem lâmpada.", rebaixo: 0, luzes: [], f: hoje3 } };
 var claro = (nome, txt, lm, L3, o = {}) => ({ nome, txt, rebaixo: 0, luzes: L3.map(([x, z]) => ({ x, z, lm, K: 4e3, g: o.g ?? 0 })), f: ({ c } = {}) => {
   const m = new Molde("teto"), C = S5.CL;
-  m.plano("gesso", [0, H4, 0], [W7, 0, 0], [0, 0, D8], { res: 0.04, furos: [[C.x0, C.z0, C.x1, C.z1]], uvm: (p6) => [p6[0], p6[2]] });
+  m.plano("gesso", [0, H4, 0], [W7, 0, 0], [0, 0, D8], { res: 0.04, furos: [[C.x0, C.z0, C.x1, C.z1]], uvm: (p7) => [p7[0], p7[2]] });
   claraboia(m, H4, true);
   const I = lm / PI8;
   for (const [x, z, l = 0.28, w = l] of L3) {
@@ -1646,6 +1646,43 @@ ar("ar_60", "Armário de cima 60 cm", 0.6, 0.6, false, "Para a parede ao lado da
 p5("ct_vime", "Cesto de roupa", "movel", "cesto", [0.4, 0.6, 0.4], 4, "chao", "Trançado com forro de algodão que sai para lavar.", async (q = {}) => (await L2()).cesto({ cor: q.c || "#c9b28c" }), { cores: [{ n: "Natural", c: "#c9b28c" }, { n: "Café", c: "#7a5a3e" }, { n: "Branco", c: "#e3ddd0" }] });
 for (const k of ["aran_disco", "aran_barra", "plafon_redondo", "plafon_quadrado", "spot_sobrepor", "planta_jiboia", "planta_mesa", "planta_espada", "musgo", "relogio"]) if (CAT[k]) CAT5[k] = { ...CAT[k], lugares: void 0, cat: /^(aran|plaf|spot)/.test(k) ? "luz" : "decor", amb: ["lavanderia"], troca: /^(aran|plaf|spot)/.test(k) ? "luz" : "decor" };
 
+// v2/js/banco/vivos.js
+var Na = () => import("./natureza.js");
+var Aq = () => import("./aquario.js");
+var Co2 = () => import("./coifa_ilha.js");
+var CAT6 = {};
+var CATS6 = [{ id: "vivos", nome: "Aquários e plantas", icone: "planta" }];
+var cor2 = (...L3) => L3.map((s) => {
+  const i = s.lastIndexOf(" ");
+  return { n: s.slice(0, i), c: s.slice(i + 1) };
+});
+var MOV = cor2("Azul-petróleo #2f4a57", "Grafite #46494d", "Preto #1c1d1f", "Branco #eceae5", "Nogueira #70503a", "Carvalho #c8a77c", "Verde floresta #35483d", "Off-white #ddd6c8");
+var p6 = (k, nome, classe, dim, kg, apoio, txt, faz, o = {}) => {
+  CAT6[k] = { nome, cat: "vivos", classe, dim, kg, apoio, frente: 0, estilos: [], amb: ["sala", "cozinha", "quarto"], txt, faz, ...o };
+};
+var aq = (k, nome, a, txt, x = {}) => {
+  const mv = a.movel ?? 0.78, dim = [a.w + 0.02, +(mv + a.h).toFixed(3), a.d + 0.02];
+  p6(k, nome, mv < 0.01 ? "decor" : "aquario", dim, Math.round(a.w * a.h * a.d * 1e3 + mv * 60), mv < 0.01 ? "mesa" : "chao", txt, async (q = {}) => (await Aq()).aquario({ ...a, ...q.c ? { cor: q.c } : {} }), { cores: mv < 0.01 ? void 0 : MOV, liga: ["Ligar a bomba e a luz", "Desligar a bomba e a luz"], lm: 900, W: 60, plug: 10, bocas: 1, cabo: 1.5, ...x });
+};
+aq("aqua_mar", "Aquário de recife, 1,50 m", { w: 1.5, h: 0.62, d: 0.45, tema: "mar" }, "Corais escaneados de verdade e peixes de água salgada: tang, palhaço, anthias e donzela. São 418 litros: o piso precisa aguentar cerca de 500 kg.");
+aq("aqua_rio", "Aquário plantado, 1,20 m", { w: 1.2, h: 0.55, d: 0.42, tema: "doce" }, "Tronco, pedra e folhagem escaneados, com discos, neons e guppies.");
+aq("aqua_ilha", "Aquário de recife que divide o ambiente", { w: 1.6, h: 0.7, d: 0.46, tema: "mar", dois: true }, "Vidro dos dois lados: quem cozinha e quem está no sofá veem os mesmos peixes. São 515 litros.");
+aq("aqua_ilha_rio", "Aquário plantado que divide o ambiente", { w: 1.6, h: 0.7, d: 0.46, tema: "doce", dois: true }, "Uma floresta dentro da água, vista dos dois lados.");
+aq("aqua_nicho", "Aquário de parede a parede, 1,28 m", { w: 1.28, h: 0.95, d: 0.55, movel: 0.7, tema: "mar" }, "Alto e fundo, para encher um nicho inteiro de recife.");
+aq("aqua_nicho_rio", "Aquário plantado de parede a parede, 1,28 m", { w: 1.28, h: 0.95, d: 0.55, movel: 0.7, tema: "doce" }, "Alto e fundo, para encher um nicho inteiro de verde.");
+aq("aqua_mesa", "Aquário pequeno para bancada", { w: 0.6, h: 0.36, d: 0.32, movel: 1e-4, tema: "doce", dois: true }, "Sessenta litros, com neons e plantas.");
+for (const [k, w] of [["agua_100", 1], ["agua_130", 1.3]]) p6(k, `Cascata de pedra, ${String(w.toFixed(2)).replace(".", ",")} m`, "fonte", [w, 2.2, 0.32], Math.round(w * 110), "chao", "A água escorre pela pedra lascada até um leito de seixos com luz. A bomba fica no pé.", async (q = {}) => (await Na()).paredeAgua({ w, ...q.c ? { pedra: q.c } : {} }), { cores: cor2("Grafite #3a3d40", "Areia #b5a68c", "Preta #1d1f21"), liga: ["Abrir a cascata", "Fechar a cascata"], lm: 500, W: 45, plug: 10, bocas: 1, cabo: 1.5 });
+for (const [k, w, h] of [["verde_160", 1.6, 2.2], ["verde_240", 2.4, 2.2]]) p6(k, `Parede verde, ${String(w.toFixed(2)).replace(".", ",")} m`, "jardim", [w, h, 0.24], Math.round(w * h * 32), "parede", "Samambaia, antúrio e folhagem em faixas, com luz de cima e irrigação por gotejo.", async (q = {}) => (await Na()).paredeVerde({ w, h, ...q.c ? { mold: q.c } : {} }), { y0: 1.22, cores: cor2("Preta #17181a", "Nogueira #5b4230", "Branca #e6e3dc"), lm: 600, W: 24, plug: 10, bocas: 1, cabo: 1.5 });
+for (const [k, w] of [["canteiro_120", 1.2], ["canteiro_180", 1.8]]) p6(k, `Canteiro de plantas, ${String(w.toFixed(2)).replace(".", ",")} m`, "planta", [w, 0.8, 0.4], Math.round(w * 55), "chao", "Folhagens misturadas, seixos e luz rasante no pé. Divide sem fechar.", async (q = {}) => (await Na()).canteiro({ w, ...q.c ? { cor: q.c } : {} }), { cores: cor2("Grafite #46494d", "Concreto #9a978f", "Branco #e6e3dc", "Terracota #a9694b"), lm: 200, W: 8, plug: 10, bocas: 1, cabo: 1.5, caixas: [{ c: [0, 0.17, 0], d: [w, 0.34, 0.34] }] });
+p6("oliveira", "Oliveira de vaso", "planta", [0.95, 1.95, 0.95], 38, "chao", "Tronco torcido e copa de folha prateada. Precisa de muita claridade.", async (q = {}) => (await Na()).oliveira(q.c ? { vaso: q.c } : {}), { cores: cor2("Areia #d8ccb4", "Terracota #a9694b", "Grafite #46494d"), caixas: [{ c: [0, 0.19, 0], d: [0.45, 0.38, 0.45] }, { c: [0, 1.5, 0], d: [0.7, 0.8, 0.7] }] });
+p6("pachira", "Pachira, a árvore do dinheiro", "planta", [0.86, 1.9, 0.82], 34, "chao", "Escaneada de uma planta de verdade.", async (q = {}) => (await Na()).pachira(q.c ? { vaso: q.c } : {}), { cores: cor2("Concreto #8d8a84", "Branco #e6e3dc", "Grafite #46494d"), caixas: [{ c: [0, 0.18, 0], d: [0.42, 0.36, 0.42] }, { c: [0, 1.35, 0], d: [0.66, 1, 0.66] }] });
+p6("jardim_susp", "Jardim suspenso com luz", "jardim", [1.4, 1, 0.42], 14, "teto", "Quadro de metal preso no teto, com folhagem caindo e luz em cima da bancada.", async (q = {}) => (await Na()).jardimSuspenso(q.c ? { cor: q.c } : {}), { cores: cor2("Preto #1b1c1e", "Branco #e6e3dc", "Dourado #b8935a"), lm: 1200, W: 18, K: 3e3, caixas: [{ c: [0, -0.62, 0], d: [1.4, 0.45, 0.36] }] });
+p6("horta", "Horta de dentro de casa", "horta", [0.6, 1.8, 0.4], 58, "chao", "Quatro andares de verdura e tempero com luz própria e água que circula sozinha.", async (q = {}) => (await Na()).horta(q.c ? { cor: q.c } : {}), { cores: MOV, abrivel: "porta", lm: 900, W: 70, plug: 10, bocas: 1, cabo: 1.5, frente: 0.5 });
+p6("adega", "Adega climatizada", "adega", [0.6, 1.8, 0.56], 82, "chao", "Quarenta e tantas garrafas deitadas em ripas de nogueira, com luz âmbar e porta de vidro.", async (q = {}) => (await Na()).adega(q.c ? { cor: q.c } : {}), { cores: MOV, abrivel: "porta", lm: 200, W: 130, plug: 10, bocas: 1, cabo: 1.5, frente: 0.5 });
+p6("coifa_ilha", "Coifa de ilha", "coifa", [0.9, 0.8, 0.55], 19, "teto", "Desce do teto em cima do cooktop da ilha, com duas luzes.", async (q = {}) => (await Co2()).coifaIlha(q.c ? { cor: q.c } : {}), { cores: cor2("Preto #1b1c1e", "Branco #eceae5", "Cobre #a9694b"), lm: 500, W: 200, plug: 10, bocas: 1, cabo: 1 });
+for (const [k, w] of [["painel_tv24", 2.4], ["painel_tv30", 3]]) p6(k, `Painel de TV planejado, ${String(w.toFixed(2)).replace(".", ",")} m`, "rack", [w, 2.35, 0.4], Math.round(w * 32), "chao", "Ripado com luz nas bordas e gaveteiro suspenso. A TV vai no vão liso do meio.", async (q = {}) => (await Na()).painelTV({ w, ...q.c ? { cor: q.c } : {} }), { cores: cor2("Carvalho #c8a77c", "Nogueira #70503a", "Preto #1c1d1f", "Greige #b9ae9f"), abrivel: "gavetas", centro: [0, 0, 0.2], lm: 400, W: 30, plug: 10, bocas: 1, cabo: 1.5, caixas: [{ c: [0, 0.39, 0.02], d: [w, 0.3, 0.36] }], tampos: [{ y: 0.54, z: 0.02, w: w - 0.04, d: 0.34 }] });
+p6("sob_escada", "Armário planejado embaixo da escada", "armario", [3.06, 2.56, 0.04], 140, "chao", "Aproveita o vão inteiro: portas cortadas na inclinação, prateleiras por dentro e um nicho aceso para livros e vasos.", async (q = {}) => (await import("./sob_escada.js")).sobEscada(q.c ? { cor: q.c } : {}), { cat: "rack", cores: MOV, abrivel: "portas", lm: 200, W: 8, frente: 0.5, fixaGiro: 1, oculto: 1, caixas: [{ c: [0, 0.55, 0.012], d: [3, 1, 0.024] }] });
+
 // v2/js/banco/sobmedida.js
 var Ma2 = () => import("./marcenaria.js");
 var Mq = () => import("./moveis.js");
@@ -1654,10 +1691,10 @@ var lim = (v, a, b) => Math.max(a, Math.min(b, v));
 var cm = (x) => Math.round(x * 100);
 var mt = (x) => x.toFixed(2).replace(".", ",") + " m";
 var nomeSem = (n) => n.replace(/(,| de)? ?\d+(,\d+)? ?(m|cm)\b/g, "").replace(/ de ponta a ponta|, parede inteira| de canto a canto/g, "").replace(/ no lugar da pia de hoje/, " da pia").replace(/\s+,/g, ",").trim();
-function modulos(w, { fogo, gas, forno, lixo, aberto }) {
+function modulos(w, { fogo, gas, forno, lixo, aberto, seco, meio }) {
   const M2 = [], F2 = fogo === "cook" ? 0.6 : 0;
   let r = w - F2;
-  const cuba = lim(r > 0.85 ? 0.72 : r, 0.45, 0.8);
+  const cuba = seco ? 0 : lim(r > 0.85 ? 0.72 : r, 0.45, 0.8);
   r -= cuba;
   const antes = [], dep = [];
   if (gas && r >= 0.4) {
@@ -1684,8 +1721,8 @@ function modulos(w, { fogo, gas, forno, lixo, aberto }) {
     dep.push({ t: r > 0.6 ? "p2" : "p1", w: r });
     r = 0;
   }
-  const L3 = [...antes, { t: "p2", w: cuba, cuba: 1 }, ...dep.filter((_, i) => i % 2 === 0), ...F2 ? [{ t: forno ? "forno" : "g2p", w: F2, fogo: 1 }] : [], ...dep.filter((_, i) => i % 2 === 1)];
-  if (r > 0.02) L3.find((q) => q.cuba).w += r;
+  const pia = cuba ? [{ t: "p2", w: cuba, cuba: 1 }] : [], L3 = [...antes, ...meio ? [] : pia, ...meio ? [] : dep.filter((_, i) => i % 2 === 0), ...F2 ? [{ t: forno ? "forno" : "g2p", w: F2, fogo: 1 }] : [], ...meio ? dep.filter((_, i) => i % 2 === 0) : [], ...meio ? pia : [], ...dep.filter((_, i) => i % 2 === 1)];
+  if (r > 0.02) (L3.find((q) => q.cuba) || L3.at(-1)).w += r;
   let x = -w / 2;
   for (const m of L3) {
     m.x = x + m.w / 2;
@@ -1695,14 +1732,15 @@ function modulos(w, { fogo, gas, forno, lixo, aberto }) {
   return M2;
 }
 function bancada(base, w, op = {}) {
-  const l = +w.toFixed(3), d = base.dim[2], mods = modulos(l, op), c = mods.find((m) => m.cuba), f = mods.find((m) => m.fogo), cx2 = c.x, cw = 0.45, y = 0.9002, a = -l / 2, b = cx2 - cw / 2, e5 = cx2 + cw / 2, z = l / 2, dim = [l, 0.9, d];
+  const l = +w.toFixed(3), d = base.dim[2], mods = modulos(l, op), c = mods.find((m) => m.cuba), f = mods.find((m) => m.fogo), cx2 = c ? c.x : null, cw = 0.45, y = 0.9002, a = -l / 2, b = cx2 - cw / 2, e5 = cx2 + cw / 2, z = l / 2, dim = [l, 0.9, d];
   return {
     ...base,
     nome: `${nomeSem(base.nome)}, ${mt(l)}`,
     dim,
     kg: 60 + l * 45,
     poses: base.poses && Object.fromEntries(Object.entries(base.poses).map(([k, v]) => [k, { ...v, dim }])),
-    tampos: [{ y, x: (a + b) / 2, w: b - a, d: d - 0.02 }, { y, x: (e5 + z) / 2, w: z - e5, d: d - 0.02 }].filter((t) => t.w > 0.08),
+    tampos: (c ? [{ y, x: (a + b) / 2, w: b - a, d: d - 0.02 }, { y, x: (e5 + z) / 2, w: z - e5, d: d - 0.02 }] : [{ y, w: l, d: d - 0.02 }]).filter((t) => t.w > 0.08),
+    agua: !!c,
     cook: f ? [f.x, 0.012] : void 0,
     cubaX: cx2,
     medida: 1,
@@ -1755,7 +1793,7 @@ function escrivaninha(base, k, w) {
 }
 function box(base, k, X, Z) {
   const tipo = { box_canto: "canto", box_curvo: "curvo", box_pivo: "pivo", box_walkin: "walkin" }[k], x = +X.toFixed(3), z = +Z.toFixed(3), dim = [x + 0.06, 1.99, z + 0.06], cx2 = tipo === "walkin" ? [{ c: [0, 0.98, z / 2], d: [x, 1.95, 0.04] }] : tipo === "curvo" ? [{ c: [-x * 0.3, 0.98, z / 2], d: [x * 0.4, 1.95, 0.05] }, { c: [x / 2, 0.98, -z * 0.295], d: [0.05, 1.95, z * 0.41] }, { c: [x * 0.21, 0.98, z * 0.22], d: [x * 0.375, 1.95, 0.05] }] : [{ c: [0, 0.98, z / 2], d: [x, 1.95, 0.05] }, { c: [x / 2, 0.98, 0], d: [0.05, 1.95, z] }];
-  return { ...base, nome: `${base.nome}, ${cm(x)} × ${cm(z)}`, dim, medida: 1, caixas: cx2, poses: Object.fromEntries(Object.entries(base.poses).map(([a, p6]) => [a, { ...p6, dim, caixas: cx2 }])), faz: async (q = {}) => (await Lo()).boxNovo({ tipo, X: x, Z: z, mtl: q.c || "#1a1b1c", vidro: q.pose || "claro" }), lugares: void 0 };
+  return { ...base, nome: `${base.nome}, ${cm(x)} × ${cm(z)}`, dim, medida: 1, caixas: cx2, poses: Object.fromEntries(Object.entries(base.poses).map(([a, p7]) => [a, { ...p7, dim, caixas: cx2 }])), faz: async (q = {}) => (await Lo()).boxNovo({ tipo, X: x, Z: z, mtl: q.c || "#1a1b1c", vidro: q.pose || "claro" }), lugares: void 0 };
 }
 function gabinete(base, k, w) {
   const l = +w.toFixed(3), d = base.dim[2], o = { gab_68: {}, gab_68nicho: { nicho: 0.2 * l / 0.68 }, gab_60: {}, gab_60apoio: { cuba: "apoio", h: 0.36, y0: 0.4 }, gab_50: { d: 0.38 }, gab_metal: { h: 0.2, y0: 0.62, gav: 1, pes: true, mtl: "#1a1b1c" } }[k], h = o.h || 0.46, y0 = o.y0 ?? 0.4, y = y0 + h + 0.03, cw = Math.min(0.4, l - 0.2), q = (l - cw) / 2, dim = [l, y + 0.1, d];
@@ -1765,16 +1803,16 @@ function gabinete(base, k, w) {
     dim,
     kg: 18 + l * 40,
     medida: 1,
-    poses: Object.fromEntries(Object.entries(base.poses).map(([a, p6]) => [a, { ...p6, dim }])),
+    poses: Object.fromEntries(Object.entries(base.poses).map(([a, p7]) => [a, { ...p7, dim }])),
     caixas: [{ c: [0, y0 + h / 2 + 0.015, 0], d: [l, h + 0.03, d] }, { c: [0, y + 0.05, -d / 2 + 0.06], d: [0.08, 0.1, 0.12] }],
     tampos: [-1, 1].map((s) => ({ y: y + 2e-4, x: s * (l / 2 - q / 2), w: q, d: d - 0.03, z: 8e-3 })),
     lugares: [],
     faz: async (z = {}) => (await Lo()).gabinete({ l, ...o, cor: z.c || "#eceae5", pedra: (z.pose || "quartzo").split("_")[0], mtl: { preto: "#1a1b1c", ouro: "#b8935a", cobre: "#b87a5c" }[(z.pose || "").split("_")[1]] || o.mtl || "#d2d4d6" })
   };
 }
-function peninsula(base, k, w) {
+function peninsula(base, k, w, op = {}) {
   const l = +w.toFixed(3), [, h, d] = base.dim, dim = [l, h, d], f = { pen_meia: "meiaParede", pen_ilha: "ilha", pen_bar: "bar" }[k];
-  return { ...base, nome: `${nomeSem(base.nome)}, ${mt(l)}`, dim, kg: 40 + l * 42, medida: 1, poses: Object.fromEntries(Object.entries(base.poses).map(([a, p6]) => [a, { ...p6, dim }])), tampos: base.tampos.map((t) => ({ ...t, w: l - 0.04 })), caixas: k === "pen_bar" ? [{ c: [0, h - 0.02, 0], d: [l, 0.04, d] }, { c: [-l / 2 + 0.02, h / 2, 0], d: [0.04, h, d] }, { c: [l / 2 - 0.02, h / 2, 0], d: [0.04, h, d] }] : void 0, faz: async (q = {}) => (await import("./ilha.js"))[f]({ w: l, cor: q.c || "#eceae5", pedra: q.pose || "quartzo" }) };
+  return { ...base, nome: `${nomeSem(base.nome)}, ${mt(l)}`, dim, kg: 40 + l * 42, medida: 1, poses: Object.fromEntries(Object.entries(base.poses).map(([a, p7]) => [a, { ...p7, dim }])), tampos: base.tampos.map((t) => ({ ...t, w: l - 0.04 })), cook: op.cook ? [0, -0.15, Math.PI] : void 0, caixas: k === "pen_bar" ? [{ c: [0, h - 0.02, 0], d: [l, 0.04, d] }, { c: [-l / 2 + 0.02, h / 2, 0], d: [0.04, h, d] }, { c: [l / 2 - 0.02, h / 2, 0], d: [0.04, h, d] }] : void 0, faz: async (q = {}) => (await import("./ilha.js"))[f]({ w: l, cor: q.c || "#eceae5", pedra: q.pose || "quartzo" }) };
 }
 
 // v2/js/banco/medida.js
@@ -1793,7 +1831,7 @@ function sobMedida(C, k) {
   if (/^pc_/.test(b)) return cabeceira(base, b, w);
   if (/^banc_/.test(b)) return escrivaninha(base, b, w);
   if (/^gab_/.test(b)) return gabinete(base, b, w);
-  if (/^pen_/.test(b)) return peninsula(base, b, w);
+  if (/^pen_/.test(b)) return peninsula(base, b, w, op);
   if (/^box_/.test(b)) return box(base, b, w, h || w);
 }
 var comMedida = (C) => new Proxy(C, { get(t, k) {
@@ -1805,7 +1843,7 @@ var comMedida = (C) => new Proxy(C, { get(t, k) {
 
 // v2/js/banco/acervo.js
 var solta = (C) => Object.fromEntries(Object.entries(C).map(([k, c]) => [k, c.lugares ? { ...c, lugares: c.apoio === "parede" ? void 0 : [], y0: c.y0 ?? c.lugares[0]?.y, toma: c.toma } : c]));
-var TODAS = { ...solta(CAT5), ...solta(CAT), ...solta(CAT4), ...solta(CAT3), ...solta(CAT2) };
+var TODAS = { ...solta(CAT6), ...solta(CAT5), ...solta(CAT), ...solta(CAT4), ...solta(CAT3), ...solta(CAT2) };
 var junta = (...L3) => {
   const R2 = [], ja = /* @__PURE__ */ new Set();
   for (const l of L3) for (const c of l) if (!ja.has(c.id)) {
@@ -1815,7 +1853,7 @@ var junta = (...L3) => {
   return R2;
 };
 var so = (...L3) => Object.assign({}, ...L3.map(solta));
-var TIPOS = { sala: [() => so(CAT), CATS], quarto: [() => so(CAT2), CATS2], cozinha: [() => so(CAT3), CATS3], banheiro: [() => so(CAT4), CATS4], lavanderia: [() => Object.fromEntries(Object.entries(so(CAT5)).filter(([k]) => !/^mu_/.test(k))), CATS5] };
+var TIPOS = { sala: [() => so(CAT, CAT6), junta(CATS, CATS6)], quarto: [() => so(CAT2, CAT6), junta(CATS2, CATS6)], cozinha: [() => so(CAT3, CAT6), junta(CATS3, CATS6)], banheiro: [() => so(CAT4), CATS4], lavanderia: [() => Object.fromEntries(Object.entries(so(CAT5)).filter(([k]) => !/^mu_/.test(k))), CATS5] };
 var nomes = { sala: "Sala", quarto: "Quarto", cozinha: "Cozinha", banheiro: "Banheiro", lavanderia: "Lavanderia" };
 var emprestadas = (base, C) => {
   const R2 = {};
@@ -1828,7 +1866,7 @@ function catalogo(base) {
     const C = T5[0]();
     return { CAT: comMedida({ ...emprestadas(base, C), ...C }), CATS: T5[1] };
   }
-  return { CAT: comMedida({ ...TODAS }), CATS: junta(CATS, CATS2.filter((c) => ["cama", "guarda", "mesa"].includes(c.id)), CATS3.filter((c) => ["bancada", "aereo", "fogao", "geladeira", "preparo", "organiza"].includes(c.id)), CATS4.filter((c) => ["gabinete", "bacia"].includes(c.id))) };
+  return { CAT: comMedida({ ...TODAS }), CATS: junta(CATS, CATS6, CATS2.filter((c) => ["cama", "guarda", "mesa"].includes(c.id)), CATS3.filter((c) => ["bancada", "aereo", "fogao", "geladeira", "preparo", "organiza"].includes(c.id)), CATS4.filter((c) => ["gabinete", "bacia"].includes(c.id))) };
 }
 
 export {

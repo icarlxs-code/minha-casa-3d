@@ -2,10 +2,6 @@ import {
   quadroVivo
 } from "./c_pecas_quadro.js";
 import {
-  analisa,
-  arruma
-} from "./c_regras_arquiteto.js";
-import {
   ALUMINIOS,
   CAT,
   CATS,
@@ -28,6 +24,10 @@ import {
   varao
 } from "./c_js_superficies.js";
 import {
+  analisa,
+  arruma
+} from "./c_regras_arquiteto.js";
+import {
   P3M,
   S,
   TOMADAS,
@@ -39,8 +39,8 @@ import {
   vazio
 } from "./c_app_estado.js";
 import "./c_regras_encaixe.js";
+import "./c_luz_motor.js";
 import "./c_pecas_moderno.js";
-import "./c_pecas_fotos.js";
 import {
   amontoado,
   bone,
@@ -68,6 +68,7 @@ import {
   ventilador
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
+import "./c_pecas_fotos.js";
 import {
   MAT
 } from "./c_pecas_vida.js";
@@ -78,7 +79,6 @@ import {
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
-import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
 import {
   CatmullRomCurve3,
