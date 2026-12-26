@@ -1350,6 +1350,8 @@ var fio = (id, mat, pts, r = 34e-4, n = 90) => {
 };
 
 export {
+  MPROD,
+  PROD,
   linha,
   hortifruti,
   GELADEIRA,

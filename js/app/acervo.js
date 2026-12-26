@@ -7,6 +7,7 @@ import {
   sobMedida
 } from "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import "./c_comodo_casca.js";
 import "./c_sala_casca.js";
 import "./c_pecas_fotos.js";
 import "./c_pecas_marcas.js";

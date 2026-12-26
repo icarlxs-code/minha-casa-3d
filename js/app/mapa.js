@@ -1,6 +1,7 @@
 import {
   el
 } from "./c_app_ui.js";
+import "./c_app_estado.js";
 import {
   CASA,
   CENTRO,
@@ -8,7 +9,6 @@ import {
   QUADRO,
   caminhos
 } from "./c_casa_planta.js";
-import "./c_app_estado.js";
 import {
   CIRC,
   PAPEL
@@ -18,7 +18,7 @@ import "./c_build_three.module.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/app/mapa.js
-function abreMapa({ tensao = 127, meu = true, disj, estado, cargas, aqui, vai, ouvem }) {
+function abreMapa({ tensao = 127, meu = true, disj, estado, cargas, aqui, vai, ouvem, agua }) {
   const velho = document.getElementById("mapa");
   velho?.remove();
   const cv = el("canvas", { "aria-label": "Mapa da energia da casa. Arraste para girar.", role: "img" }), lista = el("div", { class: "mapa-l" }), txt = el("p", { id: "mapa-t", "aria-live": "polite", textContent: "Toque em um disjuntor para desligar e veja o que apaga. Toque em um ponto para saber o que ele alimenta." });
@@ -27,7 +27,10 @@ function abreMapa({ tensao = 127, meu = true, disj, estado, cargas, aqui, vai, o
     ouvem?.delete(pinta);
     d.remove();
   };
-  const d = el("section", { id: "mapa", role: "dialog", "aria-label": "Energia da casa" }, el("div", { class: "mapa-c" }, el("b", { textContent: "Energia da casa" }), el("button", { class: "fecha", "aria-label": "Fechar", textContent: "✕", onclick: fora })), cv, el("div", { class: "mapa-b" }, txt, lista, el("p", { class: "mini", textContent: meu ? "Tudo em 127 V, direto do quadro. O caminho dentro da laje é o mais provável; só o que tem etiqueta no quadro é certo. Um eletricista confirma desligando um por um." : `Rede de ${tensao} V. Divisão proposta para este imóvel, com os fios pelo teto. O que já existe na parede só um eletricista confirma.` })));
+  const d = el("section", { id: "mapa", role: "dialog", "aria-label": "Energia da casa" }, el("div", { class: "mapa-c" }, el("div", { class: "mapa-x" }, el("button", { textContent: "Energia", "aria-current": "true" }), el("button", { textContent: "Água", onclick: () => {
+    fora();
+    agua();
+  } })), el("button", { class: "fecha", "aria-label": "Fechar", textContent: "✕", onclick: fora })), cv, el("div", { class: "mapa-b" }, txt, lista, el("p", { class: "mini", textContent: meu ? "Tudo em 127 V, direto do quadro. O caminho dentro da laje é o mais provável; só o que tem etiqueta no quadro é certo. Um eletricista confirma desligando um por um." : `Rede de ${tensao} V. Divisão proposta para este imóvel, com os fios pelo teto. O que já existe na parede só um eletricista confirma.` })));
   document.body.append(d);
   const F = caminhos().map((c) => {
     const L = [0];

@@ -4,7 +4,7 @@ self.document = { createElement: (t) => {
   if (t !== "canvas") throw new Error("oficina: " + t);
   return new OffscreenCanvas(1, 1);
 } };
-var pedido = 0;
+var pedido = /* @__PURE__ */ new Map();
 var M = null;
 var C = new MessageChannel();
 var fila = [];
@@ -46,7 +46,7 @@ function embala(r, m, tr) {
 var vez = Promise.resolve();
 self.onmessage = ({ data: q }) => {
   if (q.t === "luz") return luz(q);
-  if (q.larga) pedido = q.n;
+  if (q.larga) pedido.set(q.amb, q.n);
   vez = vez.then(() => faz(q)).catch((e) => self.postMessage({ n: q.n, erro: String(e?.stack || e) }));
 };
 async function luz(q) {
@@ -81,7 +81,7 @@ async function faz(q) {
     return;
   }
   const n = q.n;
-  if (q.larga && pedido !== n) return;
+  if (q.larga && pedido.get(q.amb) !== n) return;
   let m, L;
   try {
     m = await base();
@@ -96,7 +96,7 @@ async function faz(q) {
   }
   for (const k of q.ks) {
     await respira();
-    if (pedido !== n && q.larga) return;
+    if (q.larga && pedido.get(q.amb) !== n) return;
     const d = L.find((x) => x.k === k);
     const tr = /* @__PURE__ */ new Set();
     let R = null, erro = null;

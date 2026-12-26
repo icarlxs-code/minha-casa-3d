@@ -22,7 +22,7 @@ import {
 } from "./c_build_three.module.js";
 
 // v2/js/nucleo/acervo_mapa.js
-var PACOTE = { "puff_cubo": 0, "polt_lounge": 1, "almo_zig": 2, "esc_cinza": 2, "polt_giro_creme": 3, "q_floresta": 3, "sofa_chaise": 4, "cama_cinza": 4, "ph_planta_mesa": 5, "ph_polt_0": 5, "ph_planta_alta_1": 6, "gamer_cinza": 6, "ph_armario": 7, "sofa_nuvem": 7, "polt_aberta": 8, "ph_planta_alta_0": 8, "almo_marinho": 9, "cama_revolve": 9, "polt_giro_cinza": 10, "puff_bege": 10, "almo_mosaico": 11, "sofa_apex": 11, "tap_creme": 12, "sofa_cyprus": 12, "tap_ondas": 13, "bean_cinza": 13, "almo_geo": 14, "ph_planta_folha_0": 14, "ph_polt_lounge": 15, "sofa_couro": 15, "piso_curva": 15, "gamer_branca": 16, "gamer_alta": 16, "piso_globo": 16, "vent_madeira": 17, "estante_metal": 17, "ph_planta_folha_1": 17, "sofa_encosto_couro": 18, "sofa_bloco": 18, "rack_oak": 18, "esp_organico": 18, "cama_compacta": 19, "q_ondas": 19, "mesa_gamer": 19, "piso_led": 19, "mesa_nogueira": 20, "vent_reto": 20, "ph_exib": 20, "aran_concreto": 20, "ph_pend_0": 21, "pend_domo": 21, "rack_nog": 21, "ph_vaso_latao": 21, "centro_oval": 22, "centro_retang": 22, "ph_centro_ret": 22, "q_agata": 22, "vaso_trio": 22, "ar_portatil": 23, "estante_fina": 23, "pend_concreto": 23, "vent_preto": 23, "esp_corpo": 23, "rack_preto": 24, "q_monstera": 24, "centro_marm": 24, "mesa_oak": 24, "piso_arco": 24, "vaso_alto": 25, "q_azul_ouro": 25, "ph_pend_1": 25, "q_abs_preto": 25, "mesa_branca": 25, "lat_gaveta": 25, "ph_polt_1": 26, "rack_branco_pe": 26, "relogio": 26, "rack_susp": 26, "rack_branco": 26, "vaso_branco": 26, "vaso_par": 26, "centro_preta": 27, "esp_pilula": 27, "q_montanha": 27, "ph_vaso_cer": 27, "lat_preta": 27, "vaso_preto": 27 };
+var PACOTE = { "puff_cubo": 0, "polt_lounge": 1, "almo_zig": 2, "esc_cinza": 2, "polt_giro_creme": 3, "q_floresta": 3, "sofa_chaise": 4, "cama_cinza": 4, "ph_planta_mesa": 5, "ph_polt_0": 5, "ph_planta_alta_1": 6, "gamer_cinza": 6, "ph_armario": 7, "sofa_nuvem": 7, "polt_aberta": 8, "ph_planta_alta_0": 8, "almo_marinho": 9, "cama_revolve": 9, "polt_giro_cinza": 10, "puff_bege": 10, "almo_mosaico": 11, "sofa_apex": 11, "tap_creme": 12, "sofa_cyprus": 12, "tap_ondas": 13, "bean_cinza": 13, "almo_geo": 14, "ph_planta_folha_0": 14, "ph_polt_lounge": 15, "sofa_couro": 15, "piso_curva": 15, "gamer_branca": 16, "gamer_alta": 16, "piso_globo": 16, "vent_madeira": 17, "estante_metal": 17, "ph_planta_folha_1": 17, "sofa_encosto_couro": 18, "sofa_bloco": 18, "rack_oak": 18, "esp_organico": 18, "cama_compacta": 19, "q_ondas": 19, "mesa_gamer": 19, "piso_led": 19, "mesa_nogueira": 20, "vent_reto": 20, "ph_exib": 20, "aran_concreto": 20, "ph_pend_0": 21, "pend_domo": 21, "rack_nog": 21, "ph_vaso_latao": 21, "centro_oval": 22, "centro_retang": 22, "ph_centro_ret": 22, "q_agata": 22, "vaso_trio": 22, "ar_portatil": 23, "estante_fina": 23, "pend_concreto": 23, "vent_preto": 23, "esp_corpo": 23, "rack_preto": 24, "q_monstera": 24, "centro_marm": 24, "mesa_oak": 24, "piso_arco": 24, "vaso_alto": 25, "q_azul_ouro": 25, "ph_pend_1": 25, "q_abs_preto": 25, "mesa_branca": 25, "lat_gaveta": 25, "ph_polt_1": 26, "rack_branco_pe": 26, "relogio": 26, "rack_susp": 26, "rack_branco": 26, "vaso_branco": 26, "vaso_par": 26, "centro_preta": 27, "esp_pilula": 27, "q_montanha": 27, "ph_vaso_cer": 27, "lat_preta": 27, "vaso_preto": 27, "c_cerebro": 28, "c_couve": 28, "c_chifre": 28, "c_leque": 29, "c_ramos": 29, "c_dedo": 29, "c_alface": 30, "c_estrela": 30, "c_meandro": 30, "c_rocha": 30, "r_pedra_a": 31, "r_pedra_b": 31, "r_pedra_c": 31, "r_concha": 31, "r_raiz": 32, "r_galho": 32, "r_samamb_a": 33, "r_samamb_b": 33, "r_cala_a": 33, "r_cala_c": 33, "r_antur_c": 34, "r_antur_e": 34, "r_arbu_a": 34, "r_arbu_c": 34, "r_rosca_a": 35, "r_rosca_d": 35, "r_pachira_t": 36, "r_pachira_f": 36, "r_vaso_1": 37, "r_vaso_3": 37, "r_tigela": 37 };
 
 // v2/js/nucleo/acervo.js
 var b64 = (s) => {
@@ -327,6 +327,24 @@ function emBlocos(me) {
     return q;
   });
 }
+var folhaLm = (m, u, g) => {
+  const a = m.geometry.attributes.lm.array;
+  let x = 0, y = 0;
+  for (let i = 0; i < a.length; i += 2) {
+    if (a[i] > x) x = a[i];
+    if (a[i + 1] > y) y = a[i + 1];
+  }
+  u.uLs.value.set(g.x, g.y, g.x + x, g.y + y);
+};
+function solta() {
+  this.array = new this.array.constructor(0);
+}
+function enxuga(me) {
+  const g = me.geometry;
+  if (!g.propria || g.enxuta) return;
+  g.enxuta = true;
+  for (const n of ["normal", "uv", "gi", "gw", "ng"]) g.attributes[n]?.onUpload(solta);
+}
 var Cena = class {
   constructor(rd) {
     this.rd = rd;
@@ -369,7 +387,7 @@ var Cena = class {
     if (quat) gr.quaternion.copy(quat);
     else gr.rotation.y = rot;
     gr.chave = chave;
-    const it = { chave, id: chave + "#" + ++cont, peca, g: gr, malhas: [], mats, mundo: new Matrix4(), exato: false };
+    const it = { chave, id: chave + "#" + ++cont, peca, sala: this.rd.sala_, g: gr, malhas: [], mats, mundo: new Matrix4(), exato: false };
     const pc = peca.pc ? { ...peca.pc, id: it.id } : null;
     it.pc = pc;
     it.nos = {};
@@ -395,6 +413,7 @@ var Cena = class {
       if (op.vidro) me.renderOrder = op.ordem ?? 10;
       it.malhas.push(me);
       if (!op.vidro && !op.espelho && !op.vento && !/^cort/.test(chave)) emBlocos(me);
+      if (!/^cort/.test(chave) && !peca.aoVivo) enxuga(me);
       (p.no ? it.nos[p.no] : gr).add(me);
       if (op.espelho) {
         me.layers.set(CAM.ESPELHO);
@@ -422,6 +441,7 @@ var Cena = class {
       if (m.parte.lm != null) {
         const g = a.g[m.parte.lm];
         u.uLm.value.set(g.x, g.y);
+        folhaLm(m, u, g);
       } else u.uR0.value = a.r0;
     }
   }
@@ -479,6 +499,7 @@ var Cena = class {
         if (m.parte.lm != null) {
           const g = a.g[m.parte.lm];
           u.uLm.value.set(g.x, g.y);
+          folhaLm(m, u, g);
         } else u.uR0.value = a.r0;
         u.uMov.value = 0;
       }
@@ -683,7 +704,11 @@ var Cena = class {
       }
     }
     if (L.length || this.luz.din.length) this.luz.movendo(L);
-    let vivo = this.anims.size > 0 || this.mov.size > 0;
+    let vivo = this.mov.size > 0;
+    for (const a of this.anims) if (!a.quieto) {
+      vivo = true;
+      break;
+    }
     for (const a of [...this.anims]) {
       if (a(dt) === false) this.anims.delete(a);
     }

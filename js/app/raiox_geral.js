@@ -4,13 +4,13 @@ import {
 } from "./c_regras_eletrica.js";
 import "./c_sala_casca.js";
 import {
-  QUADRO
-} from "./c_casa_planta.js";
-import {
   feito
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
 import "./c_pecas_vida.js";
+import {
+  QUADRO
+} from "./c_casa_planta.js";
 import {
   CIRC,
   PAPEL
@@ -61,12 +61,14 @@ var raioxDe = (proj, desl, extra = {}) => () => {
       m.caixa("rx_cx", /dir|esq/.test(it.parede) ? [0.045, 0.1, 0.055] : [0.055, 0.1, 0.045], P, { gi: false, r: 4e-3 });
     }
   }
+  const canos = [];
   for (const a of extra.agua || []) {
+    canos.push({ tipo: a.tipo, de: a.de || [], pts: dobra(a.pts, 0.05) });
     m.tubo(a.tipo === "esgoto" ? "rx_esgoto" : a.tipo === "gas" ? "rx_amarela" : "rx_agua", dobra(a.pts, 0.05), a.d / 2, { ...G, lados: 14 });
     info.push({ id: a.id, p: a.pts[0], certeza: a.certeza || "DEDUZIDO", txt: a.txt });
   }
   const disj = Object.fromEntries([...usa].sort((a, b) => a - b).map((i) => ["D" + i, { In: CIRC[i].In, i, nome: i === PAPEL.luz ? "Luz" : CIRC[i].o[0].toUpperCase() + CIRC[i].o.slice(1) }]));
-  return feito(m, MATS, { info, trajetos, caixas, disj, aviso: "Caminho mais provável dos fios. Toque em um fio, caixa ou cano." });
+  return feito(m, MATS, { info, trajetos, caixas, canos, disj, aviso: "Caminho mais provável dos fios. Toque em um fio, caixa ou cano." });
 };
 export {
   raioxDe

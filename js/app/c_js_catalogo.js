@@ -2,9 +2,13 @@ import {
   todas
 } from "./c_banco_receitas.js";
 import {
+  criaCasca,
+  fechaCom
+} from "./c_comodo_casca.js";
+import {
   MOLD,
   S,
-  fechaCom,
+  fechaCom as fechaCom2,
   folhaMadeira,
   janelaFolha,
   janelaQuadro,
@@ -19,12 +23,8 @@ import {
   feito
 } from "./c_pecas_marcas.js";
 import {
-  MAT,
-  comMats
+  MAT
 } from "./c_pecas_vida.js";
-import {
-  CAM
-} from "./c_luz_motor.js";
 import {
   Molde,
   furo,
@@ -287,118 +287,6 @@ p("ripado_solto", "Ripado de madeira na parede", "objeto", "quadro", [0.9, 2.1, 
 var CHAVES = Object.keys(CAT);
 serve(CAT);
 
-// v2/js/comodo/casca.js
-var fechaCom2 = (m, mats = {}) => {
-  const c = comMats(mats);
-  const p6 = m.fecha(c.cores);
-  p6.mats = c.mats;
-  return p6;
-};
-function criaCasca(S6) {
-  const { W: W9, D: D10, H: H6, HL = H6 + 0.05, e: e5 = 0.132, desl: desl2 = [0, 0] } = S6;
-  const PAREDES = { fun: { o: [0, 0, 0], u: [W9, 0, 0], n: [0, 0, 1], l: W9 }, dir: { o: [W9, 0, 0], u: [0, 0, D10], n: [-1, 0, 0], l: D10 }, tras: { o: [W9, 0, D10], u: [-W9, 0, 0], n: [0, 0, -1], l: W9 }, esq: { o: [0, 0, D10], u: [0, 0, -D10], n: [1, 0, 0], l: D10 } };
-  const vira = (q) => q === "tras" || q === "esq";
-  const furosDe = (q) => S6.furos.filter((f) => f.parede === q && !f.rec).map((f) => {
-    const L3 = PAREDES[q].l, [a, b] = vira(q) ? [L3 - f.b, L3 - f.a] : [f.a, f.b];
-    return [a, f.y0 || 0, b, f.y1];
-  });
-  const uvDe = (q) => q === "fun" || q === "tras" ? (p6) => [p6[0], H6 - p6[1]] : (p6) => [p6[2], H6 - p6[1]];
-  function parede(q, mat, op = {}) {
-    const P = PAREDES[q], m = new Molde("par_" + q), uvm = uvDe(q);
-    const T5 = (q2) => (S6.blocos || []).filter((b) => !b.canto && encosta(b, q2)).map((b) => {
-      const l = PAREDES[q2].l, [a, c] = q2 === "fun" || q2 === "tras" ? [b.x0, b.x1] : [b.z0, b.z1], [i, j] = vira(q2) ? [l - c, l - a] : [a, c];
-      return [i, 0, j, b.h || HL];
-    }), X = T5(q);
-    m.plano("t", P.o, P.u, [0, H6, 0], { res: 0.034, furos: [...furosDe(q), ...X.map((f) => [f[0], 0, f[2], Math.min(H6, f[3])])], uvm });
-    if (HL > H6 + 0.012) m.plano("t", [P.o[0], H6, P.o[2]], P.u, [0, HL - H6, 0], { res: 0.05, uvm, furos: X.filter((f) => f[3] > H6).map((f) => [f[0], 0, f[2], HL - H6]) });
-    return fechaCom2(m, { t: mat || MAT.branco, ...op });
-  }
-  function piso(mat) {
-    const m = new Molde("piso");
-    m.plano("t", [0, 0, D10], [W9, 0, 0], [0, 0, -D10], { res: 0.026, furos: (S6.blocos || []).filter((b) => !b.canto && !b.h).map((b) => [b.x0, D10 - b.z1, b.x1, D10 - b.z0]), camada: CAM.PISO, uvm: (p6) => [p6[0] + desl2[0], p6[2] + desl2[1]] });
-    return fechaCom2(m, { t: mat || MAT.piso });
-  }
-  function rodape(o = {}) {
-    const { h = 0.09, e: es = 0.01, mat = "rodape", tipo = "reto" } = o;
-    const m = new Molde("rodape");
-    if (tipo === "sem" || h <= 0) {
-      m.face(mat, [0, -0.02, 0], [0.01, 0, 0], [0, 5e-3, 0], { nu: 1, nv: 1 });
-      return fechaCom2(m, o.mats || {});
-    }
-    const pf = tipo === "reto" ? [[es, 0], [es, h - 2e-3], [es - 2e-3, h], [0, h]] : tipo === "frisado" ? [[es, 0], [es, h * 0.62], [es - 3e-3, h * 0.64], [es - 3e-3, h * 0.7], [es, h * 0.72], [es, h * 0.88], [es - 4e-3, h * 0.95], [es - 8e-3, h], [0, h]] : [[es, 0], [es, h * 0.8], [es - 2e-3, h * 0.88], [es - 6e-3, h * 0.95], [es - 0.01, h], [0, h]], g = [[es, 0], [es, h], [0, h]];
-    const sem = S6.semRodape || [], V = { fun: (u) => [u, 0], dir: (u) => [W9, u], tras: (u) => [W9 - u, D10], esq: (u) => [0, D10 - u] };
-    for (const q of ["fun", "dir", "tras", "esq"]) {
-      if (sem.includes(q)) continue;
-      const L3 = PAREDES[q].l, F2 = [...furosDe(q).filter((f) => f[1] < 0.05).map((f) => [f[0] - (S6.guarn || 0), f[2] + (S6.guarn || 0)]), ...tapa(q).map((f) => [f[0], f[2]])].sort((a, b) => a[0] - b[0]);
-      let u = 0;
-      for (const f of [...F2, [L3, L3]]) {
-        if (f[0] - u > 0.012) m.perfil(mat, pf, [V[q](u), V[q](f[0])], 0, { pg: g, L: 0.2 });
-        u = Math.max(u, f[1]);
-      }
-    }
-    if (sem.length < 4) for (const b of S6.blocos || []) for (const [p6, d, q] of faces(b)) {
-      const L3 = Math.hypot(...d), F2 = furosNa(b, p6, d, q).filter((f) => f[1] < 0.05).sort((a, b2) => a[0] - b2[0]);
-      let u = 0;
-      for (const f of [...F2, [L3 + (S6.guarn || 0), 0, 0]]) {
-        const f0 = f[0] - (S6.guarn || 0);
-        if (f0 - u > 0.012) m.perfil(mat, pf, [[p6[0] + d[0] * u / L3, p6[1] + d[1] * u / L3], [p6[0] + d[0] * f0 / L3, p6[1] + d[1] * f0 / L3]], 0, { pg: g, L: 0.2 });
-        u = Math.max(u, f[2] + (S6.guarn || 0));
-      }
-    }
-    return fechaCom2(m, o.mats || {});
-  }
-  const encosta = (b, q) => q === "fun" ? b.z0 < 0.01 : q === "tras" ? b.z1 > D10 - 0.01 : q === "esq" ? b.x0 < 0.01 : b.x1 > W9 - 0.01;
-  const faces = (b) => {
-    if (b.canto) {
-      const { a, b: c } = b, P = { fe: [[a, 0], [0, c]], fd: [[W9, c], [W9 - a, 0]], td: [[W9 - a, D10], [W9, D10 - c]], te: [[0, D10 - c], [a, D10]] }[b.canto];
-      return [[P[1], [P[0][0] - P[1][0], P[0][1] - P[1][1]], b.canto[0] === "f" ? "fun" : "tras"]];
-    }
-    const L3 = [];
-    if (!encosta(b, "fun")) L3.push([[b.x1, b.z0], [b.x0 - b.x1, 0], "tras"]);
-    if (!encosta(b, "tras")) L3.push([[b.x0, b.z1], [b.x1 - b.x0, 0], "fun"]);
-    if (!encosta(b, "esq")) L3.push([[b.x0, b.z0], [0, b.z1 - b.z0], "dir"]);
-    if (!encosta(b, "dir")) L3.push([[b.x1, b.z1], [0, b.z0 - b.z1], "esq"]);
-    return L3;
-  };
-  const furosNa = (b, p6, d, q) => b.canto ? [] : S6.furos.filter((f) => f.rec && f.parede === q && Math.abs({ fun: b.z1, tras: D10 - b.z0, esq: b.x1, dir: W9 - b.x0 }[q] - f.rec) < 0.03).map((f) => {
-    const s = Math.abs(d[0]) > Math.abs(d[1]), i = s ? 0 : 1, sg = Math.sign(d[i]), A4 = (f.a - p6[i]) * sg, B = (f.b - p6[i]) * sg;
-    return [Math.min(A4, B), f.y0 || 0, Math.max(A4, B), f.y1];
-  }).filter((f) => f[0] > -0.03 && f[2] < Math.hypot(...d) + 0.03);
-  function bloco(mat) {
-    const m = new Molde("bloco");
-    for (const b of S6.blocos || []) {
-      const h = b.h || HL;
-      for (const [p6, u, q] of faces(b)) {
-        const s = Math.abs(u[0]) > Math.abs(u[1]);
-        m.plano(q, [p6[0], 0, p6[1]], [u[0], 0, u[1]], [0, h, 0], { res: 0.04, furos: furosNa(b, p6, u, q), uvm: s ? (k) => [k[0], H6 - k[1]] : (k) => [k[2], H6 - k[1]] });
-      }
-      if (b.h && !b.canto) m.plano("fun", [b.x0, h, b.z1], [b.x1 - b.x0, 0, 0], [0, 0, b.z0 - b.z1], { res: 0.05 });
-    }
-    return fechaCom2(m, mat);
-  }
-  const tapa = (q) => (S6.blocos || []).filter((b) => !b.canto ? encosta(b, q) : { fun: /^f/, tras: /^t/, esq: /e$/, dir: /d$/ }[q].test(b.canto)).map((b) => {
-    const L3 = PAREDES[q].l, lat = q === "fun" || q === "tras";
-    let a, c;
-    if (b.canto) {
-      const m = lat ? b.a : b.b, ini = lat ? /e$/.test(b.canto) : /^f/.test(b.canto);
-      [a, c] = ini ? [0, m] : [L3 - m, L3];
-    } else [a, c] = lat ? [b.x0, b.x1] : [b.z0, b.z1];
-    return vira(q) ? [L3 - c, 0, L3 - a, 1] : [a, 0, c, 1];
-  });
-  const GIRO = { fun: 0, dir: -Math.PI / 2, tras: Math.PI, esq: Math.PI / 2 };
-  const noVao = (m, f, fn) => {
-    const u = (f.a + f.b) / 2, y = f.y0 || 0, c = f.rec || 0, p6 = f.parede === "fun" ? [u, y, c] : f.parede === "tras" ? [u, y, D10 - c] : f.parede === "esq" ? [c, y, u] : [W9 - c, y, u];
-    m.em(...p6, () => fn(f.b - f.a, f.y1 - (f.y0 || 0)), [0, GIRO[f.parede], 0]);
-  };
-  const requadro = (m, w, h, { par = "branco", baixo = null, es = e5, sobra = 4e-3 } = {}) => {
-    m.face(par, [-w / 2, 0, 0], [0, 0, -es], [0, h, 0], { L: 0.2 });
-    m.face(par, [w / 2, 0, -es], [0, 0, es], [0, h, 0], { L: 0.2 });
-    m.face(par, [-w / 2, h, 0], [0, 0, -es], [w, 0, 0], { L: 0.2 });
-    if (baixo) m.caixa(baixo, [w, 0.012, es + 0.02], [0, 4e-3, -es / 2 + sobra], { r: 2e-3 });
-  };
-  return { S: S6, PAREDES, bloco, parede, piso, rodape, noVao, requadro, furosDe, GIRO, fechaCom: fechaCom2 };
-}
-
 // v2/js/comodo/aberturas.js
 var AberturasLivre = class {
   constructor(cena, defs) {
@@ -568,7 +456,7 @@ function folhaNova(w, { h = S.P1.h - 0.03, tipo = "lisa", mats = {} } = {}) {
     }
     else macaneta(m, W9);
   });
-  return fechaCom(m, { met: { cor: "#1a1b1c", rug: 0.42, det: "plastico", detE: 0.01, f0: 0.05 }, furo: { cor: "#070707", rug: 0.9 }, sulco: { cor: "#1c1512", rug: 0.8 }, perfil: { cor: "#18191a", rug: 0.46, det: "plastico", detE: 0.012, f0: 0.05 }, vid: { cor: "#e6efec", rug: 0.06, vidro: 1, op: 0.2, dupla: 1 }, ...mats });
+  return fechaCom2(m, { met: { cor: "#1a1b1c", rug: 0.42, det: "plastico", detE: 0.01, f0: 0.05 }, furo: { cor: "#070707", rug: 0.9 }, sulco: { cor: "#1c1512", rug: 0.8 }, perfil: { cor: "#18191a", rug: 0.46, det: "plastico", detE: 0.012, f0: 0.05 }, vid: { cor: "#e6efec", rug: 0.06, vidro: 1, op: 0.2, dupla: 1 }, ...mats });
 }
 var c4 = (...a) => a.map(([n, c]) => ({ n, c }));
 var PRE = c4(["Preto", "#1c1d1f"], ["Grafite", "#4a4d51"], ["Branco", "#eceae5"], ["Cinza", "#a7a9ab"], ["Azul-petróleo", "#2f4a57"], ["Verde sálvia", "#8f9c86"]);
@@ -652,7 +540,7 @@ function criaTeto(S6) {
       luzQuadrada2(m, S6.luz.x, S6.luz.z, S6.luz.l, 1e3, { moldura: "branco_fosco", giro: -S6.luz.giro });
       if (S6.sancaAm) fita2(m, [0.3, H6 - S6.mold[0] - 4e-3, S6.mold[1] + 4e-3], [W9 - 0.3, H6 - S6.mold[0] - 4e-3, S6.mold[1] + 4e-3], [0, -0.94, 0.34], 2, 300, { larg: 6e-3 });
       m.perfil("gesso", MOLD, [[0, corte], [0, 0], [W9, 0], [W9, corte]], H6, { fechado: true, pg: [[0, -S6.mold[0]], [S6.mold[1], 0]], L: 0.16, suave: 20 });
-      return fechaCom(m, {});
+      return fechaCom2(m, {});
     } }
   };
   return { radPainel: radPainel2, luzQuadrada: luzQuadrada2, spot: spot2, fita: fita2, TETOS: TETOS6, MOLD, cortineiro: cortineiro2, plano: plano2 };
@@ -682,7 +570,7 @@ function criaTetos(S6) {
   };
   const mt2 = (c, cl = null) => ({ gesso: { ...MAT.gesso, ...c ? { cor: c } : {} }, ...cl ? { claro: { ...MAT.gesso, cor: cl } } : {} });
   const fim = (m, mats, luzes) => {
-    const p6 = fechaCom(m, mats || {});
+    const p6 = fechaCom2(m, mats || {});
     p6.lamps = luzes;
     return p6;
   };
@@ -917,7 +805,7 @@ function vaos() {
     for (const s of [-1, 1]) m.caixa("alu", [0.024, h - 0.012, 0.052], [s * (w / 2 - 0.013), h / 2 + 4e-3, -0.034], { r: 2e-3, s: 3, L: 0.2 });
     m.caixa("alu", [w - 0.05, 0.024, 0.052], [0, h - 0.014, -0.034], { r: 2e-3, s: 3 });
   });
-  return fechaCom2(m, { cal: { ...BRANCA }, alu: { cor: "#b6b8b9", rug: 0.44, met: 1, det: "escovado", detA: 0.5 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
+  return fechaCom(m, { cal: { ...BRANCA }, alu: { cor: "#b6b8b9", rug: 0.44, met: 1, det: "escovado", detA: 0.5 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca = { ...C0, vaos };
 function veneziana({ w = 0.7, h = 2.07, c = null } = {}) {
@@ -984,7 +872,7 @@ function sala() {
   m.face("esc2", [x0 + 2e-3, 0, z0 + 1.84], [0, 0, -0.81], [0, 2.05, 0], { L: 0.4 });
   m.caixa("gel", [0.06, 1.7, 0.6], [x0 + 0.03, 0.85, z0 + 1.45], { r: 0.01, L: 0.3 });
   m.luz({ tipo: 0, g: 7, p: [x0 + 1.32, h - 0.02, z0 + 1.55], u: [0.091, 0, 0], v: [0, 0, 0.091], n: [0, -1, 0], c: [62, 64, 66], area: 0.0331, r: 0.01 });
-  return fechaCom2(m, { piso: { ...MAT.piso, planar: 0 }, par: { ...BRANCA }, queim: { ...MAT.queimado }, tap: { cor: "#17181a", rug: 0.97, det: "veludo", pelo: 0.5 }, sofa: { cor: "#55575b", rug: 0.94, det: "linho", pelo: 0.3 }, esc2: { cor: "#8d8a85", rug: 0.9 }, gel: { cor: "#e2e2df", rug: 0.35, det: "plastico" } });
+  return fechaCom(m, { piso: { ...MAT.piso, planar: 0 }, par: { ...BRANCA }, queim: { ...MAT.queimado }, tap: { cor: "#17181a", rug: 0.97, det: "veludo", pelo: 0.5 }, sofa: { cor: "#55575b", rug: 0.94, det: "linho", pelo: 0.3 }, esc2: { cor: "#8d8a85", rug: 0.9 }, gel: { cor: "#e2e2df", rug: 0.35, det: "plastico" } });
 }
 function lavanderia() {
   const m = new Molde("lav");
@@ -1006,7 +894,7 @@ function lavanderia() {
   m.caixa("tan", [0.18, 0.58, 0.2], [x0 + 0.16, 0.29, 0.62], { r: 0.02, s: 3 });
   m.caixa("maq", [0.6, 0.95, 0.6], [x0 + 0.34, 0.475, 1.34], { r: 0.03, s: 4 });
   m.luz({ tipo: 0, g: 7, p: [x0 + 0.8, h - 0.03, z0 + 0.78], u: [0.45, 0, 0], v: [0, 0, 0.35], n: [0, -1, 0], c: [0.16, 0.18, 0.23], area: 0.63, r: 0.01 });
-  return fechaCom2(m, { piso: { ...MAT.piso, planar: 0 }, esc: { cor: "#42454b", rug: 0.9, det: "pintura" }, tan: { cor: "#e6e4de", rug: 0.25, det: "polido" }, maq: { cor: "#e4e4e2", rug: 0.35, det: "plastico" } });
+  return fechaCom(m, { piso: { ...MAT.piso, planar: 0 }, esc: { cor: "#42454b", rug: 0.9, det: "pintura" }, tan: { cor: "#e6e4de", rug: 0.25, det: "polido" }, maq: { cor: "#e4e4e2", rug: 0.35, det: "plastico" } });
 }
 var T3 = criaTeto(S2);
 var A2 = criaTetos(S2);
@@ -1025,7 +913,7 @@ var hoje = () => {
     }
     void c;
   }, [0, r, 0]);
-  return fechaCom2(m, { gesso: { ...MAT.gesso, cor: "#dedcd7" } });
+  return fechaCom(m, { gesso: { ...MAT.gesso, cor: "#dedcd7" } });
 };
 var TETOS3 = { atual: { nome: "Como está hoje", txt: "Teto liso com moldura branca e um painel de LED quadrado, luz fria.", rebaixo: 0, luzes: [{ x: S2.luz.x, z: S2.luz.z, lm: 2100, K: 6e3, g: 0 }], f: hoje } };
 for (const k in A2) if (k !== "atual" && k !== "moldura_spots" && k !== "som_projetor") TETOS3[k] = A2[k];
@@ -1155,7 +1043,7 @@ function vaos2() {
     C02.requadro(m, w, h, { par: "ch" });
     m.caixa("granito_s", [w + 6e-3, 0.02, e2 + 0.03], [0, 0, -e2 / 2 + 0.012], { r: 3e-3 });
   });
-  return fechaCom2(m, { ch: CHAPISCO, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
+  return fechaCom(m, { ch: CHAPISCO, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca2 = { ...C02, vaos: vaos2 };
 function basculante(cor2, J = S3.J) {
@@ -1261,7 +1149,7 @@ function salaDe(S6) {
   m.em(x1 - 0.03, 0.52, z0 + 1.17, () => m.caixa("esp", [0.03, 1, 2.1], [0, 0, 0], { r: 6e-3, L: 0.3 }));
   m.caixa("rodape", [3, 0.09, 0.01], [x0 + 1.52, 0.045, z0 + 6e-3], { r: 1e-3, L: 0.5 });
   m.luz({ tipo: 0, g: 7, p: [x0 + 1.32, h - 0.02, z0 + 1.55], u: [0.091, 0, 0], v: [0, 0, 0.091], n: [0, -1, 0], c: [62, 64, 66], area: 0.0331, r: 0.01 });
-  return fechaCom2(m, MV);
+  return fechaCom(m, MV);
 }
 function fora() {
   const m = new Molde("fora");
@@ -1270,7 +1158,7 @@ function fora() {
   cx(m, [-0.6, 0.9, z0], [2.4, 2.9, z1], { piso: null, teto: "esc", xa: "ext", xb: "ext", zb: "ext", L: 0.4 });
   m.face("ext", [2.4, 0.9, z1], [-3, 0, 0], [0, 0, -1.35], { L: 0.5 });
   m.luz({ tipo: 0, g: 7, p: [0.72, 2.84, z0 + 0.75], u: [0.45, 0, 0], v: [0, 0, 0.28], n: [0, -1, 0], c: [0.22, 0.24, 0.28], area: 0.5, r: 0.01 });
-  return fechaCom2(m, MV);
+  return fechaCom(m, MV);
 }
 var MV = { piso: { ...MAT.piso, planar: 0 }, par: { cor: "#d9d6d0", rug: 0.9, det: "pintura" }, queim: { ...MAT.queimado }, rodape: MAT.rodape, tap: { cor: "#17181a", rug: 0.97, det: "veludo", pelo: 0.5 }, sofa: { cor: "#55575b", rug: 0.94, det: "linho", pelo: 0.3 }, plb: { cor: "#dedbd2", rug: 0.45, det: "plastico" }, esp: { cor: "#a9b0b3", rug: 0.14, met: 1 }, ext: { cor: "#a9a49a", rug: 0.92, det: "cimento" }, esc: { cor: "#6b6862", rug: 0.9 } };
 
@@ -1282,7 +1170,7 @@ var E3 = PI5 / 2;
 var W4 = S3.W;
 var D5 = S3.D;
 var CAT3 = {};
-var CATS3 = [{ id: "bancada", nome: "Bancadas planejadas" }, { id: "aereo", nome: "Armários de cima" }, { id: "fogao", nome: "Fogões e cooktops" }, { id: "geladeira", nome: "Geladeiras" }, { id: "preparo", nome: "Aparelhos" }, { id: "lixo", nome: "Lixeiras" }, { id: "luz", nome: "Luz" }, { id: "organiza", nome: "Organização" }, { id: "tapete", nome: "Tapetes" }, ...CATS_COMIDA];
+var CATS3 = [{ id: "bancada", nome: "Bancadas planejadas" }, { id: "aereo", nome: "Armários de cima" }, { id: "fogao", nome: "Fogões e cooktops" }, { id: "geladeira", nome: "Geladeiras" }, { id: "jantar", nome: "Mesa e cadeiras" }, { id: "preparo", nome: "Aparelhos" }, { id: "lixo", nome: "Lixeiras" }, { id: "luz", nome: "Luz" }, { id: "organiza", nome: "Organização" }, { id: "tapete", nome: "Tapetes" }, ...CATS_COMIDA];
 var p3 = (k, nome, cat, classe, dim, kg, apoio, txt, faz, o = {}) => {
   CAT3[k] = { nome, cat, classe, dim, kg, apoio, frente: 0, estilos: [], amb: ["cozinha"], txt, faz, circ: o.W || o.lm ? 5 : void 0, ...o };
 };
@@ -1353,6 +1241,20 @@ for (const [k, n, f, d, h, t, z] of [["pen_meia", "Meia-parede com tampo de pedr
   const dim = [1.5, h, d];
   p3(k, n, "bancada", "peninsula", dim, 95, "chao", t, async (q = {}) => (await Il())[f]({ w: 1.5, cor: q.c || "#eceae5", pedra: q.pose || "quartzo" }), { poses: pedras(dim), pose0: "quartzo", cores: CF2, tampos: [{ y: h + 2e-4, w: 1.46, d: d - 0.04, z: 0 }], lm: 300, K: 3e3, W: 8, frente: 0.5, ...k === "pen_bar" ? { caixas: [{ c: [0, h - 0.02, 0], d: [1.5, 0.04, d] }, { c: [-0.73, h / 2, 0], d: [0.04, h, d] }, { c: [0.73, h / 2, 0], d: [0.04, h, d] }] } : {} });
 }
+var Ja = () => import("./jantar.js");
+var pedraMesa = (dim) => ({ madeira: { nome: "Madeira", dim }, calacatta: { nome: "Tampo calacatta", dim }, travertino: { nome: "Tampo travertino", dim }, nero: { nome: "Tampo preto", dim } });
+var MADC = CF2.filter((q) => /Nogueira|Carvalho|Preto|Off/.test(q.n)).reverse();
+var pm = (q) => q.pose && q.pose !== "madeira" ? q.pose : null;
+{
+  const dim = [1.6, 0.75, 0.9];
+  p3("mesa_jantar", "Mesa de jantar para seis", "jantar", "mesa", dim, 38, "chao", "Conte 60 cm por pessoa e 90 cm de passagem atrás das cadeiras.", async (q = {}) => (await Ja()).mesaJantar({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 1.52, d: 0.82 }], caixas: [{ c: [0, 0.73, 0], d: [1.6, 0.05, 0.9] }, { c: [-0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }, { c: [0.56, 0.35, 0], d: [0.08, 0.7, 0.7] }] });
+}
+{
+  const dim = [1.2, 0.75, 1.2];
+  p3("mesa_redonda", "Mesa redonda para quatro", "jantar", "mesa", dim, 34, "chao", "Sem quina, passa mais gente em volta e todo mundo se vê.", async (q = {}) => (await Ja()).mesaRedonda({ cor: q.c || "#70503a", pedra: pm(q) }), { poses: pedraMesa(dim), pose0: "madeira", cores: MADC, tampos: [{ y: 0.7502, w: 0.84, d: 0.84 }], caixas: [{ c: [0, 0.73, 0], d: [1.02, 0.05, 1.02] }, { c: [0, 0.35, 0], d: [0.4, 0.7, 0.4] }] });
+}
+p3("cad_jantar", "Cadeira estofada de jantar", "jantar", "cadeira", [0.5, 0.86, 0.54], 5.5, "chao", "Encosto que abraça e tecido que limpa com pano úmido.", async (q = {}) => (await Ja()).cadeiraJantar({ cor: q.c || "#cfc3ad" }), { cores: TEC2, assento: 0.46 });
+p3("banco_jantar", "Banco de madeira para a mesa", "jantar", "banqueta", [1.4, 0.45, 0.36], 14, "chao", "Some embaixo da mesa quando ninguém está usando.", async (q = {}) => (await Ja()).bancoJantar({ cor: q.c || "#70503a" }), { cores: MADC, assento: 0.45 });
 p3("banq_alta", "Banqueta para o balcão", "bancada", "banqueta", [0.44, 0.86, 0.44], 6, "chao", "Assento a 66 cm: serve para tampo de 90 a 95 cm.", async (q = {}) => (await Il()).banqueta({ cor: q.c || "#8d8c89" }), { cores: TEC2, assento: 0.66 });
 p3("banq_bar", "Banqueta de bar", "bancada", "banqueta", [0.44, 0.98, 0.44], 6.5, "chao", "Assento a 78 cm: serve para balcão de 1,05 m.", async (q = {}) => (await Il()).banqueta({ h: 0.78, cor: q.c || "#8d8c89" }), { cores: TEC2, assento: 0.78 });
 for (const k of ["pend_globo", "pend_cilindro", "pend_tecido", "plafon_redondo", "plafon_quadrado", "spot_sobrepor", "trilho4", "aran_disco", "aran_barra", "relogio", "assistente", "planta_jiboia", "planta_mesa", "vela"]) if (CAT[k]) {
@@ -1404,7 +1306,7 @@ function vaos3() {
     C03.requadro(m, w, h, { par: "cal" });
     m.caixa("granito_s", [w + 0.03, 0.022, e3 + 0.03], [0, 0, -e3 / 2 + 0.013], { r: 4e-3, s: 3 });
   });
-  return fechaCom2(m, { cal: { cor: "#dcdad6", rug: 0.9, det: "pintura", detA: 0.6 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
+  return fechaCom(m, { cal: { cor: "#dcdad6", rug: 0.9, det: "pintura", detA: 0.6 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca3 = { ...C03, vaos: vaos3, piso: (mat) => C03.piso(mat || PISO) };
 function basculante2(cor2) {
@@ -1460,7 +1362,7 @@ function lavanderia2() {
   }
   m.caixa("tan", [0.55, 0.3, 0.5], [1.1, 0.75, z0 + 0.27], { r: 0.03, s: 4 });
   m.luz({ tipo: 0, g: 7, p: [1, h - 0.03, -0.95], u: [0.45, 0, 0], v: [0, 0, 0.35], n: [0, -1, 0], c: [0.9, 0.95, 1.05], area: 0.63, r: 0.01 });
-  return fechaCom2(m, A4);
+  return fechaCom(m, A4);
 }
 var T4 = criaTeto(S4);
 var R = 0.12;
@@ -1469,7 +1371,7 @@ var hoje2 = (l, lm) => ({ c } = {}) => {
   const m = new Molde("teto");
   T4.plano(m, "gesso", 0, 0, W5, D6, H3);
   T4.luzQuadrada(m, S4.luz.x, S4.luz.z, l, lm, { emb: false });
-  return fechaCom2(m, c ? { gesso: { ...MAT.gesso, cor: c } } : { gesso: { ...MAT.gesso, cor: "#dcdbd7" } });
+  return fechaCom(m, c ? { gesso: { ...MAT.gesso, cor: c } } : { gesso: { ...MAT.gesso, cor: "#dcdbd7" } });
 };
 var TETOS4 = { atual: { nome: "Como está hoje", txt: "Laje lisa com um painel de LED quadrado, luz fria.", rebaixo: 0, luzes: [{ x: S4.luz.x, z: S4.luz.z, lm: 1800, K: 6e3, g: 0 }], f: hoje2(0.28, 1800) } };
 for (const k of ["liso", "sanca_aberta", "tabica", "linhas", "quadro_luz", "ripado"]) if (A3[k]) TETOS4[k] = { ...A3[k], rebaixo: (A3[k].rebaixo || 0) + R - (k === "sanca_aberta" ? R : 0) };
@@ -1594,7 +1496,7 @@ function vaos4() {
     C04.requadro(m, w, h, { par: "cal" });
     m.caixa("granito_s", [w + 0.05, 0.022, e4 + 0.034], [0, 0, -e4 / 2 + 0.017], { r: 4e-3, s: 3 });
   });
-  return fechaCom2(m, { cal: { cor: "#8f8c86", rug: 0.93, det: "cimento", detA: 0.7 }, alu: { cor: "#b6b8b9", rug: 0.44, met: 1, det: "escovado", detA: 0.5 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
+  return fechaCom(m, { cal: { cor: "#8f8c86", rug: 0.93, det: "cimento", detA: 0.7 }, alu: { cor: "#b6b8b9", rug: 0.44, met: 1, det: "escovado", detA: 0.5 }, granito_s: { tex: "dono_granito", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
 }
 var casca4 = { ...C04, vaos: vaos4, piso: (mat) => C04.piso(mat || PISO2) };
 var wA2 = S5.A.b - S5.A.a;
@@ -1626,7 +1528,7 @@ function quarto() {
   m.caixa("mad", [2.2, 0.34, 1.4], [x0 + 1.845, 0.2, z0 + 0.785], { r: 0.01, L: 0.3 });
   m.caixa("col", [2.1, 0.2, 1.34], [x0 + 1.845, 0.44, z0 + 0.785], { r: 0.05, s: 4, L: 0.25 });
   m.luz({ tipo: 0, g: 7, p: [x0 + 1.48, h - 0.02, z0 + 1.45], u: [0.3, 0, 0], v: [0, 0, 0.3], n: [0, -1, 0], c: [3.4, 3.5, 3.7], area: 0.36, r: 0.01 });
-  return fechaCom2(m, { piso: { ...MAT.piso, planar: 0 }, par: { cor: "#d8d6d0", rug: 0.9 }, azf: { tex: "azul_fun", esc: [2.87, 2.5], cor: "#d3d4d8", rug: 1 }, azd: { tex: "azul_dir", esc: [2.9, 2.55], cor: "#d3d4d8", rug: 1 }, mad: { cor: "#4a2c20", rug: 0.6 }, col: { tex: "cama_dono", esc: [2, 1.36], cor: "#ece6da", rug: 0.95 } });
+  return fechaCom(m, { piso: { ...MAT.piso, planar: 0 }, par: { cor: "#d8d6d0", rug: 0.9 }, azf: { tex: "azul_fun", esc: [2.87, 2.5], cor: "#d3d4d8", rug: 1 }, azd: { tex: "azul_dir", esc: [2.9, 2.55], cor: "#d3d4d8", rug: 1 }, mad: { cor: "#4a2c20", rug: 0.6 }, col: { tex: "cama_dono", esc: [2, 1.36], cor: "#ece6da", rug: 0.95 } });
 }
 function banheiro() {
   const m = new Molde("vib");
@@ -1637,7 +1539,7 @@ function banheiro() {
   m.face("azl", [1.91, 0.8, z], [0, 0, 1.52], [0, 1.7, 0], {});
   m.face("gs", [0.24, 2.5, z], [1.67, 0, 0], [0, 0, 1.52], {});
   m.luz({ tipo: 0, g: 7, p: [1.1, 2.48, z + 0.8], u: [0.12, 0, 0], v: [0, 0, 0.12], n: [0, -1, 0], c: [0.5, 0.52, 0.56], area: 0.06, r: 0.01 });
-  return fechaCom2(m, { azl: { ...AZL }, gs: { cor: "#d6d5d1", rug: 0.9 } });
+  return fechaCom(m, { azl: { ...AZL }, gs: { cor: "#d6d5d1", rug: 0.9 } });
 }
 function claraboia(m, y, novo = false) {
   const { x0, x1, z0, z1 } = S5.CL, t = 0.14, Y = H4 + t, b = novo ? "gesso" : "borda";
@@ -1682,7 +1584,7 @@ var hoje3 = () => {
       return [Math.cos(a) * r, -4e-4, Math.sin(a) * r];
     }, { nu: 40, nv: 2, gu: 3, gv: 1, ciclo: true, dupla: true, gi: false });
   });
-  return fechaCom2(m, { esc: { ...ESCURA, cor: "#f0ece6" }, borda: ALVO, telha: { tex: "lav_telha", esc: [1, 0.8], cor: "#ffffff", rug: 0.6, nor: 0.8, emi: "#d9cba8", emiI: 2.6, grupo: 7, dupla: 1 }, fibro: { cor: "#4a4742", rug: 0.95, det: "cimento", dupla: 1 }, mad: { cor: "#3c2c20", rug: 0.85, det: "madeira" }, ceu: CEU, reb: { cor: "#cbbfa8", rug: 0.95 }, furo: { cor: "#1d1612", rug: 1 } });
+  return fechaCom(m, { esc: { ...ESCURA, cor: "#f0ece6" }, borda: ALVO, telha: { tex: "lav_telha", esc: [1, 0.8], cor: "#ffffff", rug: 0.6, nor: 0.8, emi: "#d9cba8", emiI: 2.6, grupo: 7, dupla: 1 }, fibro: { cor: "#4a4742", rug: 0.95, det: "cimento", dupla: 1 }, mad: { cor: "#3c2c20", rug: 0.85, det: "madeira" }, ceu: CEU, reb: { cor: "#cbbfa8", rug: 0.95 }, furo: { cor: "#1d1612", rug: 1 } });
 };
 var TETOS5 = { atual: { nome: "Como está hoje", txt: "Laje escura com um rasgo de claraboia: telha translúcida e um pedaço aberto para o céu. O ponto de luz está sem lâmpada.", rebaixo: 0, luzes: [], f: hoje3 } };
 var claro = (nome, txt, lm, L3, o = {}) => ({ nome, txt, rebaixo: 0, luzes: L3.map(([x, z]) => ({ x, z, lm, K: 4e3, g: o.g ?? 0 })), f: ({ c } = {}) => {
@@ -1695,7 +1597,7 @@ var claro = (nome, txt, lm, L3, o = {}) => ({ nome, txt, rebaixo: 0, luzes: L3.m
     m.face("led", [x - l / 2, H4 - 0.0125, z - w / 2], [l, 0, 0], [0, 0, w], { gi: false });
     m.luz({ tipo: 0, g: 0, p: [x, H4 - 0.014, z], u: [l / 2, 0, 0], v: [0, 0, w / 2], n: [0, -1, 0], c: [I / (l * w), I / (l * w), I / (l * w)], area: l * w, r: 0.01 });
   }
-  return fechaCom2(m, { gesso: { ...MAT.gesso, cor: c || "#e4e2dd" }, perf: { cor: o.p || "#e8e8e6", rug: 0.45, det: "plastico" }, led: { cor: "#ffffff", rug: 0.6, emi: "#ffffff", emiI: 9, grupo: 0 }, ceu: CEU, vidroc: VC });
+  return fechaCom(m, { gesso: { ...MAT.gesso, cor: c || "#e4e2dd" }, perf: { cor: o.p || "#e8e8e6", rug: 0.45, det: "plastico" }, led: { cor: "#ffffff", rug: 0.6, emi: "#ffffff", emiI: 9, grupo: 0 }, ceu: CEU, vidroc: VC });
 } });
 TETOS5.painel = claro("Teto claro com painel de LED", "Laje lixada e pintada de branco, claraboia fechada com vidro e um painel de 28 cm.", 1800, [[1.05, 1.02]]);
 TETOS5.dois = claro("Teto claro com dois painéis", "Um painel em cima do tanque e outro na bancada: não faz sombra na roupa.", 1e3, [[0.38, 1.08, 0.22], [1.18, 1.08, 0.22]]);
@@ -1932,8 +1834,6 @@ function catalogo(base) {
 export {
   CATS,
   CAT,
-  fechaCom2 as fechaCom,
-  criaCasca,
   AberturasLivre,
   PORTAS,
   ALUMINIOS,

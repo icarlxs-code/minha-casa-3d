@@ -396,11 +396,11 @@ var PI = Math.PI;
 var H2 = PI / 2;
 var LACA = (c) => ({ cor: c || "#131314", rug: 0.4, det: "plastico", detE: 0.01, detA: 0.25, f0: 0.045 });
 var COR = { nogueira: (c) => F.nogueira(c), carvalho: (c) => F.carvalho(c), laminado: (c) => F.laminado(c), laca: LACA };
-var led = (m, a, b, n, I = 1.5, cor = null) => {
+var led = (m, a, b, n, I = 1.5, cor = null, some = false) => {
   const u = b.map((x, i) => x - a[i]), L = Math.hypot(...u);
   const c = cor ? corLed(cor, I) : [I, I, I];
   m.luz({ tipo: 3, g: 4, p: a, u, n, a: 1, c, area: L, r: 5e-3, b: 0.014 });
-  m.caixa(cor ? "fita_c" : "led_painel", u.map((x) => Math.max(5e-3, Math.abs(x))), a.map((x, i) => x + u[i] / 2), { r: 8e-4, gi: false });
+  if (!some) m.caixa(cor ? "fita_c" : "led_painel", u.map((x) => Math.max(5e-3, Math.abs(x))), a.map((x, i) => x + u[i] / 2), { r: 8e-4, gi: false });
 };
 var passaFio = (m, x, y, z) => m.em(x, y, z, () => {
   const f = retangulo(0.064, 0.064, 0.032);
@@ -452,8 +452,8 @@ var PAINEIS = {
     corpo(m, "mat", w, 0.62, 2.02, 0.022, 0);
     m.em(0, 0, 0.022, () => {
     });
-    for (const s of [-1, 1]) led(m, [s * (w / 2 - 0.03), 0.7, 6e-3], [s * (w / 2 - 0.03), 1.98, 6e-3], [s * 0.94, 0, -0.34], 1.7, lc);
-    led(m, [-w / 2 + 0.05, 2, 6e-3], [w / 2 - 0.05, 2, 6e-3], [0, 0.94, -0.34], 1.7, lc);
+    for (const s of [-1, 1]) led(m, [s * (w / 2 - 0.03), 0.7, 6e-3], [s * (w / 2 - 0.03), 1.98, 6e-3], [s * 0.94, 0, -0.34], 1.7, lc, true);
+    led(m, [-w / 2 + 0.05, 2, 6e-3], [w / 2 - 0.05, 2, 6e-3], [0, 0.94, -0.34], 1.7, lc, true);
     const a = bancada(m, "mat", w, { y: 0.62, h: 0.18, z: 0 });
     passaFio(m, 0, 0.86, 0.022);
     passaFio(m, 0, 1.36, 0.022);
@@ -542,7 +542,7 @@ var PAINEIS = {
     const n = 3, g = w / n;
     for (let i = 0; i < n; i++) m.caixa("mat", [g - 2e-3, y1 - 0.4, 0.036], [-w / 2 + g * (i + 0.5), (y1 + 0.4) / 2, 0.018], { r: 15e-4, veio: "y", L: 0.1 });
     for (const y of [1.18, 1.54]) m.caixa("inox", [w - 0.3, 0.05, 4e-3], [0, y, 0.0382], { r: 8e-4, gi: false });
-    for (const s of [-1, 1]) led(m, [s * (w / 2 - 0.02), 0.44, 8e-3], [s * (w / 2 - 0.02), y1 - 0.04, 8e-3], [s * 0.94, 0, -0.34], 1.4);
+    for (const s of [-1, 1]) led(m, [s * (w / 2 - 0.02), 0.44, 8e-3], [s * (w / 2 - 0.02), y1 - 0.04, 8e-3], [s * 0.94, 0, -0.34], 1.4, null, true);
     const a = bancada(m, "mat", w, { y: 0.48, h: 0.16, z: 0, d: 0.34 });
     passaFio(m, 0, 0.66, 0.036);
     return fim(m, { mat: LACA(c || "#1a1b1d") }, { w, y1, prof: 0.34, tvZ: 0.04, tvY: 1.3, apoios: [a] });

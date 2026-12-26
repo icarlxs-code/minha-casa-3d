@@ -303,7 +303,7 @@ var Painel = class {
   }
   v_energia() {
     const e = this.mem.e;
-    return [el("p", { textContent: "Cada chave é um disjuntor do seu quadro. Desligou, apaga de verdade." }), el("div", { class: "disj" }, CIRC.map((c, i) => el("button", { role: "switch", "aria-checked": String(e.disj[i] !== 0), onclick: () => this.api.disj(i) }, el("i"), el("span", {}, el("b", { textContent: c.nome + " · " + c.In + " A" }), el("small", { textContent: c.o[0].toUpperCase() + c.o.slice(1) + (c.certo ? "" : " (provável)") }))))), ...this._aparelhos(e), el("div", { class: "fila" }, el("button", { class: "bt", textContent: "Ver a casa toda", onclick: () => this.api.mapa() }), el("button", { class: "bt", textContent: "Ver por dentro da parede", onclick: () => this.api.raioX() }), e.disj.includes(0) ? el("button", { class: "bt s", textContent: "Ligar tudo", onclick: () => this.api.muda((n) => {
+    return [el("p", { textContent: "Cada chave é um disjuntor do seu quadro. Desligou, apaga de verdade." }), el("div", { class: "disj" }, CIRC.map((c, i) => el("button", { role: "switch", "aria-checked": String(e.disj[i] !== 0), onclick: () => this.api.disj(i) }, el("i"), el("span", {}, el("b", { textContent: c.nome + " · " + c.In + " A" }), el("small", { textContent: c.o[0].toUpperCase() + c.o.slice(1) + (c.certo ? "" : " (provável)") }))))), ...this._aparelhos(e), el("div", { class: "fila" }, el("button", { class: "bt", textContent: "Ver a casa toda", onclick: () => this.api.mapa() }), el("button", { class: "bt", textContent: "Ver a água e os canos", onclick: () => this.api.agua() }), el("button", { class: "bt", textContent: "Ver por dentro da parede", onclick: () => this.api.raioX() }), e.disj.includes(0) ? el("button", { class: "bt s", textContent: "Ligar tudo", onclick: () => this.api.muda((n) => {
       n.disj = n.disj.map(() => 1);
     }) }) : null), el("p", { textContent: "“Provável”: a etiqueta não diz o que alimenta. Para confirmar, desligue um por um em casa e veja o que apaga." })];
   }
@@ -407,7 +407,13 @@ var Painel = class {
           q.on = true;
         }, "cor" + i);
         this.quieto = false;
-      } }))));
+      } }))), i < 1 || i > 5 ? null : el("div", { class: "ct fila", role: "group", "aria-label": "Efeito: " + G.nome }, [[null, "Fixa"], ["respira", "Respirar"], ["pulsa", "Pulsar"], ["cores", "Trocar de cor"], ["musica", "No ritmo da música"]].map(([f, n]) => el("button", { class: "chip", "aria-pressed": String((g.fx || null) === f), textContent: n, onclick: () => this.api.muda((z) => {
+        for (const q of z.luz.g) delete q.fx;
+        if (f) {
+          z.luz.g[i].fx = f;
+          z.luz.g[i].on = true;
+        }
+      }) }))));
     })];
   }
   v_pecas() {

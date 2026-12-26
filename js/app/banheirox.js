@@ -1,11 +1,11 @@
 import {
-  analisa,
-  arruma
-} from "./c_regras_banheiro.js";
-import {
   frios,
   montaHoje
 } from "./c_comodo_hoje.js";
+import {
+  analisa,
+  arruma
+} from "./c_regras_banheiro.js";
 import "./c_regras_cozinha.js";
 import {
   boxCanto,
@@ -52,6 +52,7 @@ import {
   sala3 as sala
 } from "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import "./c_comodo_casca.js";
 import {
   PAREDES,
   PISOS,
@@ -60,10 +61,10 @@ import {
 } from "./c_js_superficies.js";
 import "./c_sala_casca.js";
 import "./c_cozinha_movel.js";
-import "./c_regras_colocar.js";
 import {
   vazio
 } from "./c_app_estado.js";
+import "./c_regras_colocar.js";
 import "./c_regras_encaixe.js";
 import "./c_pecas_moderno.js";
 import "./c_pecas_fotos.js";
@@ -273,12 +274,12 @@ var banheiro_default2 = {
   analisa,
   arruma,
   raiox: () => import("./raiox_geral.js").then((m) => m.raioxDe(banheiro_default, S2.desl, { interruptor: { parede: "dir", y: 1.24, z: 0.665 }, agua: [
-    { id: "a1", tipo: "agua", d: 0.025, pts: [[-0.06, 2.6, 0.185], [-0.06, 1.8, 0.185], [-0.06, 1.8, 0.42], [-0.06, 1.18, 0.42], [-0.06, 1.18, 0.27], [-0.06, 2.05, 0.27]], txt: "Água do chuveiro: registro geral em cima, registro de abrir embaixo e subida até a ducha" },
-    { id: "a2", tipo: "agua", d: 0.025, pts: [[-0.06, 0.6, 0.42], [-0.06, 0.6, 1.04], [0, 0.6, 1.04]], txt: "Água da pia, derivada da mesma coluna" },
-    { id: "a3", tipo: "agua", d: 0.025, pts: [[-0.06, 0.6, 0.42], [-0.06, 0.6, -0.06], [0.885, 0.6, -0.06], [1.42, 0.6, -0.06], [1.42, 0.215, -0.06]], txt: "Água da ducha higiênica e da caixa do vaso" },
-    { id: "e1", tipo: "esgoto", d: 0.1, pts: [[1.215, -0.02, 0.25], [1.215, -0.14, 0.25], [1.215, -0.14, -0.4]], txt: "Esgoto do vaso, tubo de 100 mm. É o ponto mais caro de mudar de lugar" },
-    { id: "e2", tipo: "esgoto", d: 0.05, pts: [[0.17, -0.02, 0.45], [0.17, -0.12, 0.45], [1.1, -0.12, 0.45], [1.2, -0.14, 0.1]], txt: "Ralo do box" },
-    { id: "e3", tipo: "esgoto", d: 0.04, pts: [[0.12, 0.5, 1.04], [-0.05, 0.46, 1.04], [-0.05, -0.08, 1.04], [0.1, -0.1, 1.43], [0.3, -0.11, 0.6]], txt: "Esgoto da pia até o ralo sifonado" }
+    { id: "a1", de: ["chuveiro"], tipo: "agua", d: 0.025, pts: [[-0.06, 2.6, 0.185], [-0.06, 1.8, 0.185], [-0.06, 1.8, 0.42], [-0.06, 1.18, 0.42], [-0.06, 1.18, 0.27], [-0.06, 2.05, 0.27]], txt: "Água do chuveiro: registro geral em cima, registro de abrir embaixo e subida até a ducha" },
+    { id: "a2", de: ["lavatorio"], tipo: "agua", d: 0.025, pts: [[-0.06, 0.6, 0.42], [-0.06, 0.6, 1.04], [0, 0.6, 1.04]], txt: "Água da pia, derivada da mesma coluna" },
+    { id: "a3", de: ["bacia", "duchinha"], tipo: "agua", d: 0.025, pts: [[-0.06, 0.6, 0.42], [-0.06, 0.6, -0.06], [0.885, 0.6, -0.06], [1.42, 0.6, -0.06], [1.42, 0.215, -0.06]], txt: "Água da ducha higiênica e da caixa do vaso" },
+    { id: "e1", de: ["bacia"], tipo: "esgoto", d: 0.1, pts: [[1.215, -0.02, 0.25], [1.215, -0.14, 0.25], [1.215, -0.14, -0.4]], txt: "Esgoto do vaso, tubo de 100 mm. É o ponto mais caro de mudar de lugar" },
+    { id: "e2", de: ["chuveiro"], tipo: "esgoto", d: 0.05, pts: [[0.17, -0.02, 0.45], [0.17, -0.12, 0.45], [1.1, -0.12, 0.45], [1.2, -0.14, 0.1]], txt: "Ralo do box" },
+    { id: "e3", de: ["lavatorio"], tipo: "esgoto", d: 0.04, pts: [[0.12, 0.5, 1.04], [-0.05, 0.46, 1.04], [-0.05, -0.08, 1.04], [0.1, -0.1, 1.43], [0.3, -0.11, 0.6]], txt: "Esgoto da pia até o ralo sifonado" }
   ] })),
   mini: { parede: A },
   gruposFixos: [0, 7],

@@ -21,11 +21,13 @@ import {
   criaTeto,
   criaTetos,
   emprestadas,
-  fechaCom,
   fora,
   sala2 as sala
 } from "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import {
+  fechaCom
+} from "./c_comodo_casca.js";
 import {
   PAREDES,
   PISOS,
@@ -72,10 +74,10 @@ import {
 } from "./c_cozinha_hoje.js";
 import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
-import "./c_regras_colocar.js";
 import {
   vazio
 } from "./c_app_estado.js";
+import "./c_regras_colocar.js";
 import "./c_regras_encaixe.js";
 import "./c_pecas_moderno.js";
 import "./c_pecas_fotos.js";
@@ -340,7 +342,7 @@ var cozinha_default2 = {
   entradas: { sala: { p: [1.42, 1.62, 0.5], a: [0.35, 0.95, 1.55] } },
   analisa,
   arruma,
-  raiox: () => import("./raiox_geral.js").then((m) => m.raioxDe(cozinha_default, S2.desl, { interruptor: { parede: "dir", y: 1.45, z: 1.1 }, agua: [{ id: "a1", tipo: "agua", d: 0.025, pts: [[-0.06, 2.6, 1.62], [-0.06, 0.93, 1.62], [-0.06, 0.93, 1.515]], txt: "Água da pia: desce da caixa até a torneira" }, { id: "a2", tipo: "esgoto", d: 0.05, pts: [[0.25, 0.42, 1.5], [-0.06, 0.36, 1.5], [-0.06, -0.1, 1.5], [-0.06, -0.14, -0.3]], txt: "Esgoto da pia, por baixo do piso" }] })),
+  raiox: () => import("./raiox_geral.js").then((m) => m.raioxDe(cozinha_default, S2.desl, { interruptor: { parede: "dir", y: 1.45, z: 1.1 }, agua: [{ id: "a1", de: ["torneira", "purificador"], tipo: "agua", d: 0.025, pts: [[-0.06, 2.6, 1.62], [-0.06, 0.93, 1.62], [-0.06, 0.93, 1.515]], txt: "Água da pia: desce da caixa até a torneira" }, { id: "a2", de: ["torneira", "purificador"], tipo: "esgoto", d: 0.05, pts: [[0.25, 0.42, 1.5], [-0.06, 0.36, 1.5], [-0.06, -0.1, 1.5], [-0.06, -0.14, -0.3]], txt: "Esgoto da pia, por baixo do piso" }] })),
   mini: { parede: AZULEJO },
   miniCor: (k, c) => /^(bal_|aer_|torre)/.test(k) && c.cores?.length ? { c: c.cores[[...k].reduce((a, x) => a + x.charCodeAt(0), 0) % c.cores.length].c } : null,
   gruposFixos: [0, 7],

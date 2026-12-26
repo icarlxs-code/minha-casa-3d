@@ -1,23 +1,25 @@
 import {
-  frios
-} from "./c_comodo_hoje.js";
-import {
   quadroVivo
 } from "./c_pecas_quadro.js";
+import {
+  frios
+} from "./c_comodo_hoje.js";
 import {
   ALUMINIOS,
   AberturasLivre,
   PORTAS,
   basculante,
   catalogo,
-  criaCasca,
   criaTeto,
-  criaTetos,
-  fechaCom
+  criaTetos
 } from "./c_js_catalogo.js";
 import {
   receitas
 } from "./c_banco_receitas.js";
+import {
+  criaCasca,
+  fechaCom
+} from "./c_comodo_casca.js";
 import {
   PAREDES,
   PISOS,
@@ -693,6 +695,95 @@ function cozinha(O, pecas) {
     } else m = O.perto(p, cb.x, cb.z, { passo: 0.12 });
     if (m) O.poe(m);
     else O.solto(p);
+  }
+  return O.dica.ampla ? copa(O, cb) : O;
+}
+function copa(O, cb) {
+  const { proj, CAT } = O, { W, D } = proj, A0 = W * D, cor = cb.c || "#eceae5", claro = (c) => {
+    const n = parseInt(c.slice(1), 16);
+    return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 150;
+  }, mad = claro(cor) && cor !== "#c8a77c" ? "#c8a77c" : "#70503a", tec = { "#8b9883": "#cfc3ad", "#35483d": "#a3694c", "#2f4a57": "#cfc3ad", "#46494d": "#cfc3ad", "#1c1d1f": "#8d8c89", "#a9694b": "#cfc3ad", "#c8a77c": "#5c6b58", "#70503a": "#cfc3ad" }[cor] || "#8d8c89";
+  const [bw, , bd] = dims(CAT[cb.o], cb.pose), loc = (a, x, z) => {
+    const s = Math.sin(a.r || 0), k = Math.cos(a.r || 0);
+    return [a.x + x * k + z * s, a.z - x * s + z * k];
+  }, assenta = (n, ex = []) => {
+    if (!O.ok(n)) return null;
+    const A = O.copia();
+    A.poe(n);
+    for (const q of ex) if (O.ok(q)) A.poe(q);
+    return { A, pa: A.passa() };
+  };
+  let ilha = null;
+  if (CAT.pen_ilha && A0 >= 15) {
+    let b2 = null;
+    for (const w of [2.4, 2.1, 1.8, 1.5]) for (const g of [1.05, 0.98, 1.15, 1.25]) for (let u = -bw / 2 + w / 2; u <= bw / 2 - w / 2 + 0.01; u += 0.15) {
+      const [x, z] = loc(cb, u, bd / 2 + g + 0.44), n = { ...O.base([`pen_ilha@${f2(w)}`, cor, cb.pose]), x, z, y: 0, r: cb.r };
+      if (n.pose && !CAT.pen_ilha.poses[n.pose]) delete n.pose;
+      const t = assenta(n);
+      if (!t || t.pa < 0.99) continue;
+      const v = w * 1.2 - Math.abs(u) * 0.35 - Math.abs(g - 1.05);
+      if (!b2 || v > b2.v) b2 = { v, n, w };
+    }
+    if (b2) {
+      O.poe(b2.n);
+      ilha = O.e.itens.at(-1);
+      const nb = Math.floor((b2.w - 0.1) / 0.56), co = O.copia();
+      for (let i = 0; i < nb; i++) {
+        const [x, z] = loc(ilha, (i - (nb - 1) / 2) * (b2.w / nb), 0.44 + 0.225), q = { ...O.base(["banq_alta", tec]), x, z, y: 0, r: ilha.r + PI2 };
+        if (!O.ok(q)) continue;
+        const A = O.copia();
+        A.poe(q);
+        if (A.passa() > 0.9) O = A;
+      }
+      void co;
+      for (let i = 0; i < (b2.w > 2 ? 3 : 2); i++) {
+        const nP = b2.w > 2 ? 3 : 2, [x, z] = loc(ilha, (i - (nP - 1) / 2) * (b2.w / nP) * 0.8, 0), q = { ...O.base(["pend_globo"]), x, z, y: O.P.tetoEm(z) };
+        if (CAT.pend_globo && O.ok(q)) O.poe(q);
+      }
+      const f = O.sobre(["com_frutas"], ilha.id) || O.sobre(["fruteira"], ilha.id);
+      if (f && !O.e.itens.some((i) => /^fruteira|^com_frutas/.test(i.o))) O.poe(f);
+    }
+  }
+  let b = null;
+  const cads = (o, x, z, r) => {
+    const L = o === "mesa_redonda" ? [0, 1, 2, 3].map((i) => [Math.sin(i * E + E / 2) * 0.7, Math.cos(i * E + E / 2) * 0.7, i * E + E / 2 + PI2]) : [[-0.4, 0.6, PI2], [0.4, 0.6, PI2], [-0.4, -0.6, 0], [0.4, -0.6, 0], ...A0 > 21 ? [[-0.92, 0, E], [0.92, 0, -E]] : []];
+    return L.map(([a, c, g]) => {
+      const [X, Z] = loc({ x, z, r }, a, c);
+      return { ...O.base(["cad_jantar", tec]), x: X, z: Z, y: 0, r: r + g };
+    });
+  };
+  if (CAT.mesa_jantar) for (const o of ["mesa_jantar", "mesa_redonda"]) for (const r of o === "mesa_redonda" ? [0] : [0, E]) for (let x = 0.9; x <= W - 0.9; x += 0.2) for (let z = 0.9; z <= D - 0.9; z += 0.2) {
+    const n = { ...O.base([o, mad]), x, z, y: 0, r };
+    if (!O.ok(n)) continue;
+    const C = O.copia();
+    C.poe(n);
+    let k = 0;
+    const T = cads(o, x, z, r);
+    for (const q of T) {
+      q.id = C.id("cad_jantar");
+      if (C.ok(q)) {
+        C.poe(q);
+        k++;
+      }
+    }
+    if (k < 4) continue;
+    const jan = proj.furos.find((f) => f.tipo === "janela"), px = jan ? { fun: [(jan.a + jan.b) / 2, 0], tras: [(jan.a + jan.b) / 2, D], esq: [0, (jan.a + jan.b) / 2], dir: [W, (jan.a + jan.b) / 2] }[jan.parede] : [W / 2, D / 2], [dx, dz] = [x - cb.x, z - cb.z], v = k * 0.5 + Math.min(Math.hypot(dx, dz), 3) * 0.35 - Math.hypot(x - px[0], z - px[1]) * 0.12 + (o === "mesa_jantar" ? 0.3 : 0);
+    if (b && v <= b.v) continue;
+    if (C.passa() < 0.95) continue;
+    b = { v, C, n };
+  }
+  if (b) {
+    O = b.C;
+    const ms = O.e.itens.find((i) => /^mesa_(jantar|redonda)/.test(i.o)), q = { ...O.base(["pend_tecido"]), x: ms.x, z: ms.z, y: O.P.tetoEm(ms.z) };
+    if (CAT.pend_tecido && O.ok(q)) O.poe(q);
+    for (const p of [["planta_mesa"], ["vela"]]) if (CAT[p[0]]) {
+      const m = O.sobre(p, ms.id);
+      if (m) O.poe(m);
+    }
+  }
+  if (CAT.planta_costela || CAT.planta_espada) {
+    const pl = CAT.planta_costela ? "planta_costela" : "planta_espada";
+    O.solto([pl]);
   }
   return O;
 }
@@ -1483,7 +1574,8 @@ var PI3 = Math.PI;
 var E2 = PI3 / 2;
 var GIRO2 = { fun: 0, dir: -E2, tras: PI3, esq: E2 };
 var ALFA = { tras: 0, dir: E2, fun: PI3, esq: -E2 };
-var REGRAS = { quarto: () => import("./quartox.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
+var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderiax.js"), sala: () => import("./arquiteto.js") };
+var FEITAS = { mae: () => import("./mae.js") };
 var at = { nome: "Como é hoje" };
 var sem = (o, L) => Object.fromEntries(Object.entries(o).filter(([k]) => !L.includes(k)));
 var JAN = /^(janela|basculante|fixa)$/;
@@ -1579,7 +1671,12 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     if (!algum) m.face("cal", [0, -0.02, 0], [0.01, 0, 0], [0, 5e-3, 0], { nu: 1, nv: 1 });
     return fechaCom(m, { cal: MAT.branco, bat: { cor: "#efede8", rug: 0.42, det: "plastico", detE: 0.01, detA: 0.25, f0: 0.045 }, soleira: { tex: "dono_granito", cor: "#e9e6e2", esc: [0.6, 0.6], rug: 1, f0: 0.05, det: "polido", detA: 0.15 } });
   }
-  const casca = { ...C0, vaos };
+  let FT = null;
+  if (FEITAS[c0.feito] && !g) {
+    const q = await FEITAS[c0.feito]();
+    if (q.serve(c0, furos)) FT = q.monta({ furos });
+  }
+  const casca = { ...C0, vaos: FT ? () => FT.vaos(C0) : vaos };
   const nomeV = /* @__PURE__ */ new Map(), conta = {};
   for (const f of furos) {
     const v = f.para && comodo(im, f.para), n = f.entrada ? "Entrada" : JAN.test(f.tipo) ? "Janela" : v ? v.nome : "Porta de fora";
@@ -1629,7 +1726,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
       } });
       portas[k] = { nome: n, curto: n, T: "ALUMINIOS", item: kk, toca: [kk] };
     } else {
-      const kk = "j_" + k, fixa = f.tipo === "fixa", porta = (f.y0 || 0) < 0.05, nf = w > 2.3 ? 4 : 2, anda = esqAnda(w, nf);
+      const kk = "j_" + k, fixa = f.tipo === "fixa", porta = (f.y0 || 0) < 0.05, nf = w > 2.3 || c0.feito && w > 1.6 ? 4 : 2, anda = esqAnda(w, nf);
       defs.push({ k, vento: fixa ? 0 : 0.4, w0: 3.4, pecas: { [kk]: { faz: (M) => esquadria({ w, h, cor: M.c || ALUMINIOS[M.o]?.c, folhas: nf, fixa, porta }).p, pos: cen, rot: GIRO2[f.parede] } }, itens: [kk], move: (v, G) => {
         const it2 = G(kk);
         if (!it2?.nos || fixa) return;
@@ -1659,6 +1756,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     const F = furos.filter((f) => f.parede === q && !f.para);
     if (F.length) viz.push(["fora_" + q, () => fora(S, q, F, { andar: im.andar || 0, seed: semente(im.id + c0.id + q), rua: F.some((f) => f.entrada || f.tipo === "fixa") })]);
   }
+  if (FT) viz.splice(0, viz.length, ...FT.viz);
   const pp = (q, u, y) => {
     const v = gVao(q, u, u, c0.W, c0.D, g);
     const p = v.parede === "fun" ? [v.a, y, 0] : v.parede === "tras" ? [v.a, y, D] : v.parede === "esq" ? [0, y, v.a] : [W, y, v.a];
@@ -1671,12 +1769,13 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   const FIXOS = TOM.map((t) => ({ k: "tom_" + t.id, f: () => tomada({ cols: t.bocas > 2 ? 2 : 1, mods: Array(Math.min(4, t.bocas)).fill("T") }), pos: [t.x, t.y, t.z], rot: GIRO2[t.parede], de: null }));
   const it = c0.interruptor && pp(c0.interruptor.parede, c0.interruptor.u, c0.interruptor.y);
   if (it) FIXOS.push({ k: "interruptor", f: () => tomada({ mods: ["I"] }), pos: it.pos, rot: it.rot, de: null });
-  const qd = im.quadro?.comodo === c0.id ? pp(im.quadro.parede, im.quadro.u, im.quadro.y) : null;
+  const qd = !FT && im.quadro?.comodo === c0.id ? pp(im.quadro.parede, im.quadro.u, im.quadro.y) : null;
   if (qd) {
     S.quadro = { parede: qd.parede, x: qd.pos[0], y: qd.pos[1], z: qd.pos[2], w: 0.42, h: 0.46 };
     FIXOS.push({ k: "quadro", f: () => quadroVivo(vivos(im)), pos: qd.pos, rot: qd.rot, de: null });
   }
-  const livres = retangulos(W, D, blocos), RP = blocos.length ? maiorLivre(W, D, blocos, temCort) : { x0: 0, x1: W, z0: 0, z1: D }, sobra = blocos.length ? retangulos(W, D, [...blocos, RP]) : [];
+  if (FT) FIXOS.push(...FT.FIXOS);
+  const bT = FT ? [...blocos, FT.poco] : blocos, desce = FT ? FT.desce : 0.1, fino_ = FT ? FT.desce : 0.045, livres = retangulos(W, D, bT), RP = bT.length ? maiorLivre(W, D, bT, temCort) : { x0: 0, x1: W, z0: 0, z1: D }, sobra = bT.length ? retangulos(W, D, [...bT, RP]) : [];
   const lp = lampada.find(([x, z]) => x > RP.x0 + 0.2 && x < RP.x1 - 0.2 && z > RP.z0 + 0.2 && z < RP.z1 - 0.2) || [(RP.x0 + RP.x1) / 2, (RP.z0 + RP.z1) / 2], St = { ...S, W: RP.x1 - RP.x0, D: RP.z1 - RP.z0, corte: temCort && RP.z1 > D - 0.02 ? corte - RP.z0 : RP.z1 - RP.z0, luz: { ...S.luz, x: lp[0] - RP.x0, z: lp[1] - RP.z0 } };
   const spS = sobra.flatMap((r) => {
     const w = r.x1 - r.x0, d = r.z1 - r.z0;
@@ -1687,6 +1786,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   const emL = (K, h) => !sobra.length ? K : { ...K, luzes: [...(K.luzes || []).map((l) => ({ ...l, x: l.x + RP.x0, z: l.z + RP.z0 })), ...spS.map(([x, z]) => ({ x, z, lm: 560, K: 3e3, g: 1 }))], f: (o) => {
     Molde.origem = [RP.x0, 0, RP.z0];
     Molde.antes = (m) => {
+      FT?.fecho(m, h);
       for (const r of sobra) TT.plano(m, "gesso", r.x0, r.z0, r.x1, r.z1, h);
       for (const [x, z] of spS) TT.spot(m, x, z, { y: h, lm: 560, ang: 58 });
     };
@@ -1696,7 +1796,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
       Molde.origem = Molde.antes = null;
     }
   } };
-  const Sb = { ...St, H: H - 0.1, HL: H }, Sl = { ...St, H: H - 0.045, HL: H }, TT = criaTeto(S), A = criaTetos(Sb), Al = criaTetos(Sl);
+  const Sb = { ...St, H: H - desce, HL: H }, Sl = { ...St, H: H - fino_, HL: H }, TT = criaTeto(S), A = criaTetos(Sb), Al = criaTetos(Sl);
   const TETOS = { atual: { nome: "Como é hoje", txt: "Teto liso na altura medida, com luz central.", rebaixo: 0, luzes: lampada.map(([x, z]) => ({ x, z, lm: 2100, K: 4e3, g: 0 })), f({ c } = {}) {
     const m = new Molde("teto");
     for (const r of livres) TT.plano(m, "gesso", r.x0, r.z0, r.x1, r.z1, H);
@@ -1704,12 +1804,13 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     for (const [x, z] of n) TT.luzQuadrada(m, x, z, 0.3, n.length > 3 ? 1700 : 2100, { emb: false });
     return fechaCom(m, c ? { gesso: { ...MAT.gesso, cor: c } } : {});
   } } };
+  if (FT) TETOS.atual = FT.teto;
   const baixo = H - 0.12 < 2.28;
   for (const k in A) {
     if (k === "atual" || k === "moldura_spots" || k === "som_projetor" && (!painel || W < 2.8 || D < 3) || k === "trilho" && W < 2.6 || k === "madeira_ilha" && (W < 2.2 || D < 2.4) || k === "sanca_aberta" && Math.min(W, D) < 1.6 || k === "ilha" && Math.min(W, D) < 1.5 || T.molhado && /cinema|som_|trilho/.test(k)) continue;
     const fino = !temCort && !A[k].rebaixo, K = fino ? Al[k] : A[k];
     if (baixo && !fino) continue;
-    TETOS[k] = { ...emL(K, fino ? H - 0.045 : H - 0.1), rebaixo: fino ? 0.045 : Math.max(0.1, A[k].rebaixo || 0) };
+    TETOS[k] = { ...emL(K, fino ? H - fino_ : H - desce), rebaixo: fino ? fino_ : Math.max(desce, A[k].rebaixo || 0) };
   }
   const CV = furos.filter((f) => f.parede === "tras" && !f.rec && !f.para && f.tipo !== "basculante" && (JAN.test(f.tipo) || f.tipo === "correr")).map((f) => ({ x: (f.a + f.b) / 2, w: Math.min(f.b - f.a + 0.14, 2 * Math.min((f.a + f.b) / 2, W - (f.a + f.b) / 2) - 0.02), y0: (f.y0 || 0) < 0.05 ? 0.03 : f.y0 - 0.1, y1: Math.min(H - 0.13, f.y1 + 0.14) }));
   const LV = (() => {
@@ -1736,6 +1837,12 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   const AL = { ...ALUMINIOS, atual: { ...ALUMINIOS.atual, nome: "Alumínio natural", txt: "O acabamento de fábrica." } };
   const cat = catalogo(base), PISOS2 = { atual: { ...at, mat: (c) => ({ ...PISOS.porc_claro.mat(c) }) }, ...seco && !c0.zonas?.length ? PISOS : sem(PISOS, ["carpete"]) }, branco = { ...MAT.branco };
   const PAREDES2 = { atual: { ...PAREDES.atual, nome: "Como é hoje", txt: "Pintura branca." }, ...T.molhado || c0.zonas?.length ? REVESTIMENTOS : {}, ...sem(PAREDES, ["atual"]) };
+  if (FT) {
+    Object.assign(cat.CAT, FT.CAT_ATUAL);
+    PISOS2.atual = FT.piso;
+    PAREDES2.atual = { ...PAREDES2.atual, txt: "Azulejo florido e reboco, como nas fotos." };
+    if (!cat.CATS.some((q) => q.id === "meus")) cat.CATS.push({ id: "meus", nome: "Os de hoje" });
+  }
   const gz = (z) => {
     const b = gBloco(z, c0.W, c0.D, g);
     if (z.pia) {
@@ -1755,7 +1862,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     corte,
     paredes: ["fun", "dir", "tras", "esq"],
     tensao: im.tensao || 127,
-    blocos,
+    blocos: FT ? [...blocos, FT.escada] : blocos,
     furos: furos.map((f) => ({ id: f.id, nome: (JAN.test(f.tipo) ? "janela" : f.tipo === "vao" ? "passagem: " : "porta: ") + (JAN.test(f.tipo) ? "" : nomeV.get(f.id).toLowerCase()), parede: f.parede, tipo: JAN.test(f.tipo) ? "janela" : f.tipo === "vao" ? "vao" : "porta", a: f.a, b: f.b, y0: f.y0 || 0, y1: f.y1, ...f.rec ? { rec: f.rec } : {}, ...f.para ? {} : { ext: true }, ...f.tipo === "porta" ? { passa: Math.min(0.6, f.b - f.a - 0.06), abre: { para: f.abre, lado: f.lado, raio: f.b - f.a > 1.12 ? (f.b - f.a) / 2 : f.b - f.a - 0.05 } } : {} })),
     ...zonas.length ? { zonas, juntas } : {},
     tomadas: TOM,
@@ -1769,7 +1876,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     const P = proj.furos.filter((f) => f.tipo !== "janela"), k = furos.findIndex((f) => f.entrada), e0 = k >= 0 ? proj.furos[k] : P.sort((a, b) => b.b - b.a - (a.b - a.a))[0];
     if (e0) e0.entrada = true;
   }
-  const dica = { agua: aguaDe(c0, base, g) }, EX = { PISOS: PISOS2, PAREDES: PAREDES2, TETOS, CORTINAS, PAINEIS: painel ? criaPaineis(H) : null, RODAPES };
+  const dica = { agua: aguaDe(c0, base, g), ampla: base === "cozinha" && !zonas.length && W * D >= 12.5 }, EX = { PISOS: PISOS2, PAREDES: PAREDES2, TETOS, CORTINAS, PAINEIS: painel ? criaPaineis(H) : null, RODAPES };
   if (!EX.PAINEIS) delete EX.PAINEIS;
   const vz = vazio(id);
   vz.portas = Object.fromEntries(defs.map((d) => [d.k, 0]));
@@ -1804,7 +1911,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     }
     const [x, z] = gPonto(m.x, m.z, c0.W, c0.D, g);
     return { ...m, x, z };
-  }) }, temHoje = !!hj && (hj.moveis.length > 0 || !!hj.piso);
+  }) }, temHoje = !!FT || !!hj && (hj.moveis.length > 0 || !!hj.piso);
   if (temHoje) ESTILOS.unshift({ id: "atual", nome: "Como está hoje", frase: "O cômodo como apareceu nas fotos.", get estado() {
     return copia(proj.inicial);
   } });
@@ -1812,7 +1919,12 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   Object.defineProperty(proj, "inicial", { enumerable: true, get: () => {
     if (ini) return ini;
     ini = copia(vz);
-    if (temHoje) try {
+    if (FT) {
+      ini.itens = copia(FT.ITENS);
+      ini.luz.g[0].k = FT.K;
+      ini.estilo = "atual";
+      for (const k in FT.modelos || {}) if (ini.modelos[k]) ini.modelos[k] = copia(FT.modelos[k]);
+    } else if (temHoje) try {
       const r = comoEstava({ proj, CAT: cat.CAT, EX, hoje: hj }, vz);
       ini = frios(cat.CAT, [{ estado: r.estado }])[0].estado;
       (geraAmb.fora ||= {})[id + "/atual"] = r.fora;
@@ -1824,7 +1936,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
   proj.temHoje = temHoje;
   const RC0 = RC.find((r) => r.id === c0.estilo) || RC[0];
   proj.primeiro = () => temHoje && !c0.estilo ? copia(proj.inicial) : RC0 ? faz(RC0) : copia(vz);
-  Object.defineProperty(proj, "vistas", { enumerable: true, get: () => vis ||= vistasDe(proj, furos, blocos, ver?.(id)?.itens || (RC0 ? faz(RC0).itens : []), cat.CAT) });
+  Object.defineProperty(proj, "vistas", { enumerable: true, get: () => vis ||= vistasDe(proj, furos, proj.blocos, ver?.(id)?.itens || (RC0 ? faz(RC0).itens : []), cat.CAT) });
   const nm = {};
   for (const q of ["fun", "dir", "tras", "esq"]) nm[q] = nomeP(volta(q));
   const NP = { fun: "De cima, na planta", dir: "Da direita", tras: "De baixo, na planta", esq: "Da esquerda" };
@@ -1847,7 +1959,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     vizinhos: viz,
     aberturas: (cena) => new AberturasLivre(cena, defs),
     atrasCortina: temCort ? furos.filter((f) => f.parede === "tras" && f.tipo === "porta" && f.abre === "dentro").map((f) => f.id) : [],
-    parAtual: { fun: branco, dir: branco, tras: branco, esq: branco },
+    parAtual: FT ? FT.parede : { fun: branco, dir: branco, tras: branco, esq: branco },
     cortina: () => [],
     abas: ["estilos", "pecas", ...painel ? ["painel"] : [], "teto", "paredes", "piso", ...temCort ? ["cortina"] : [], ...Object.keys(portas).length ? ["portas"] : [], "luz", "energia", "dicas"],
     nomesAbas: { estilos: "Projetos prontos" },
@@ -1870,7 +1982,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     mini: { parede: MAT.branco },
     gruposFixos: [0, 7],
     grupos: base === "cozinha" ? { 4: { nome: "Luz da bancada", txt: "LED embaixo dos armários" } } : base === "banheiro" ? { 4: { nome: "Luz do espelho", txt: "LED do espelho e do gabinete" } } : pr === "quarto" ? { 4: { nome: "Luz da cabeceira", txt: "LED da cabeceira e dos armários" } } : {},
-    lib: { CAT: cat.CAT, FIXOS, ITENS0: [], CATS: cat.CATS, PISOS: PISOS2, PAREDES: PAREDES2, RODAPES: { atual: at, ...RODAPES }, CORTINAS, PORTAS: PT, ALUMINIOS: AL, ...painel ? { PAINEIS: { ...sem(EX.PAINEIS, ["atual"]), atual: { ...EX.PAINEIS.sem, nome: "Sem painel" } } } : {}, TETOS, ESTILOS, PEDACOS }
+    lib: { CAT: cat.CAT, FIXOS, ITENS0: [], CATS: cat.CATS, PISOS: PISOS2, PAREDES: PAREDES2, RODAPES: { atual: FT ? FT.rodape : at, ...RODAPES }, CORTINAS, PORTAS: PT, ALUMINIOS: AL, ...painel ? { PAINEIS: { ...sem(EX.PAINEIS, ["atual"]), atual: { ...EX.PAINEIS.sem, nome: "Sem painel" } } } : {}, TETOS, ESTILOS, PEDACOS }
   };
 }
 function retangulos(W, D, B) {

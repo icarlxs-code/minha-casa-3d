@@ -13,6 +13,7 @@ import {
   pecaPorta
 } from "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import "./c_comodo_casca.js";
 import {
   CORTINAS,
   PAINEIS,
@@ -23,10 +24,6 @@ import {
   varao
 } from "./c_js_superficies.js";
 import {
-  analisa,
-  arruma
-} from "./c_regras_arquiteto.js";
-import {
   P3M,
   S,
   TOMADAS,
@@ -34,6 +31,10 @@ import {
   fechaCom,
   janelaM
 } from "./c_sala_casca.js";
+import {
+  analisa,
+  arruma
+} from "./c_regras_arquiteto.js";
 import {
   vazio
 } from "./c_app_estado.js";

@@ -4,10 +4,11 @@ import {
   marcaGeo,
   vivos
 } from "./c_banco_projetista.js";
-import "./c_comodo_hoje.js";
 import "./c_pecas_quadro.js";
+import "./c_comodo_hoje.js";
 import "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import "./c_comodo_casca.js";
 import "./c_js_superficies.js";
 import "./c_sala_casca.js";
 import "./c_regras_parede.js";

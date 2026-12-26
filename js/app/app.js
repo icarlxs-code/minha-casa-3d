@@ -1,8 +1,4 @@
 import {
-  Painel,
-  el
-} from "./c_app_ui.js";
-import {
   naParedeEscolhida,
   parecer,
   paredes
@@ -14,18 +10,14 @@ import {
   usaImovel
 } from "./c_ambientes_indice.js";
 import {
+  Painel,
+  el
+} from "./c_app_ui.js";
+import {
   gPonto,
   pega,
   vaosDe
 } from "./c_casa_imovel.js";
-import {
-  CASA,
-  usaPlanta
-} from "./c_casa_planta.js";
-import {
-  coloca,
-  mesmaVez
-} from "./c_regras_colocar.js";
 import {
   Memoria,
   casa,
@@ -36,6 +28,10 @@ import {
   trocaCasa,
   vazio
 } from "./c_app_estado.js";
+import {
+  coloca,
+  mesmaVez
+} from "./c_regras_colocar.js";
 import {
   NOMEP,
   Planta
@@ -49,6 +45,10 @@ import {
   lugar
 } from "./c_app_descreve.js";
 import {
+  cargas,
+  cargasDe
+} from "./c_app_corrente.js";
+import {
   corLed,
   tocador
 } from "./c_pecas_moderno.js";
@@ -59,9 +59,9 @@ import {
 } from "./c_nucleo_tecido.js";
 import "./c_pecas_vida.js";
 import {
-  cargas,
-  cargasDe
-} from "./c_app_corrente.js";
+  CASA,
+  usaPlanta
+} from "./c_casa_planta.js";
 import {
   CIRC,
   REGISTROS,
@@ -80,12 +80,14 @@ import {
 } from "./c_nucleo_cena.js";
 import {
   Passe,
-  Render
+  Render,
+  entre
 } from "./c_luz_motor.js";
 import {
   G,
   aviso,
   chegou,
+  limpaTexturas,
   linear,
   texturasProntas,
   translucida
@@ -131,6 +133,7 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLCubeRenderTarget,
   WebGLRenderTarget,
   ZeroFactor,
@@ -246,7 +249,7 @@ function telefone({ app, painel, cam, palco, vaiPara, comodos, amb, reforma, esc
   }).observe(pc, { childList: true, attributes: true, attributeFilter: ["hidden"] });
   let ro = null;
   const mede = () => {
-    const V = [$2("raiox"), pc, barra, $2("doca")], q = V.find((x) => x && !x.hidden && x.offsetHeight && getComputedStyle(x).visibility !== "hidden");
+    const V2 = [$2("raiox"), pc, barra, $2("doca")], q = V2.find((x) => x && !x.hidden && x.offsetHeight && getComputedStyle(x).visibility !== "hidden");
     const deitado = innerHeight < 520;
     app.style.setProperty("--baixo", (T2.on && q && !(deitado && q === $2("doca")) ? q.offsetHeight : 0) + "px");
   };
@@ -299,6 +302,65 @@ function telefone({ app, painel, cam, palco, vaiPara, comodos, amb, reforma, esc
   return T2;
 }
 
+// v2/js/nucleo/memoria.js
+var BY = { ng: 1 };
+function pesa(quartos) {
+  const por = /* @__PURE__ */ new Map(), T2 = /* @__PURE__ */ new Set(), A = /* @__PURE__ */ new Set();
+  let geo = 0;
+  for (const [id, R2] of quartos) {
+    let g = 0;
+    const t = /* @__PURE__ */ new Set();
+    R2.rd.cena.traverse((o) => {
+      const q = o.geometry;
+      if (q && o.material) {
+        for (const n in q.attributes) {
+          const a = q.attributes[n];
+          if (A.has(a)) continue;
+          A.add(a);
+          g += a.count * a.itemSize * (BY[n] || 4);
+        }
+        if (q.index && !A.has(q.index) && !o.pedacos) {
+          A.add(q.index);
+          g += q.index.count * 4;
+        }
+      }
+      const u = o.material?.uniforms;
+      if (u) for (const k in u) {
+        const v = u[k]?.value;
+        if (v?.isTexture && v.casa) t.add(v);
+      }
+    });
+    let x = 0;
+    for (const v of t) if (!T2.has(v)) {
+      T2.add(v);
+      x += (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
+    }
+    geo += g;
+    por.set(id, (g + x) / 1e6);
+  }
+  let tx = 0;
+  for (const v of T2) tx += (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
+  return { total: (geo + tx) / 1e6, por, usadas: T2 };
+}
+function limite(cel) {
+  const R2 = navigator.deviceMemory || (cel && !(devicePixelRatio >= 3 && Math.max(screen.width, screen.height) >= 840) ? 4 : 8);
+  let m = cel ? R2 <= 4 ? 600 : 950 : R2 <= 4 ? 900 : Infinity;
+  try {
+    const c = +localStorage.getItem("casa-mem") || 0;
+    if (sessionStorage.getItem("casa-viva") === "1" && (cel || m < Infinity)) {
+      const n = Math.max(260, (c || m) * 0.6);
+      localStorage.setItem("casa-mem", Math.round(n));
+      m = n;
+    } else if (c && m < Infinity) m = c;
+    sessionStorage.setItem("casa-viva", "1");
+    addEventListener("pagehide", () => sessionStorage.removeItem("casa-viva"));
+    addEventListener("pageshow", () => sessionStorage.setItem("casa-viva", "1"));
+  } catch {
+  }
+  return m;
+}
+var faxina = (quartos) => limpaTexturas(pesa(quartos).usadas, 45e3);
+
 // v2/js/app/anda.js
 function conv(id, g = 0) {
   const c = CASA.find((q) => q.id === id);
@@ -326,12 +388,6 @@ function passagens(amb) {
     R2.push({ parede: f.parede, a: f.a, b: f.b, rec: f.rec || 0, para: o?.id || null, porta, e: amb.S.e || 0.13 });
   }
   return R2;
-}
-function leva(de, para, p, d) {
-  const A = conv(de.id, de.giro), B = conv(para.id, para.giro);
-  if (!A || !B) return null;
-  const [x, z] = B.volta(A.ida([p[0], p[2]])), [dx, dz] = B.dirVolta(A.dirIda([d[0], d[2]])), { W, D: D2 } = para.proj, m = 0.16, lim4 = (v, a, b) => Math.max(a, Math.min(b, v)), q = [lim4(x, m, W - m), p[1], lim4(z, m, D2 - m)];
-  return { p: q, a: [q[0] + dx * 2, p[1] + d[1] * 2, q[2] + dz * 2] };
 }
 function direcional(cam, onde) {
   const k = el("i"), b = el("div", { id: "andar", role: "group", "aria-label": "Andar: segure e arraste", title: "Segure e arraste para andar" }, k);
@@ -361,6 +417,1978 @@ function direcional(cam, onde) {
   b.addEventListener("contextmenu", (e) => e.preventDefault());
   onde.append(b);
   return b;
+}
+
+// v2/js/app/umidade.js
+var vai = (a, b, dt, sobe, desce) => a + (b - a) * (1 - Math.exp(-dt / (b > a ? sobe : desce)));
+var Umidade = class {
+  constructor(palco) {
+    this.palco = palco;
+    this.zera();
+  }
+  zera() {
+    this.m = [0, 0, 0, 0];
+    this.t = 0;
+    this.q = "";
+    this.est = null;
+    this.palco.rd.U.uMo.value.set(0, 0, 0, 0);
+    this.palco.rd.U.uMoC.value.set(0, 0, 0, 0);
+    this.palco.rd.U.uRalo.value.set(0, 0, 0, 0);
+    this.es = 0;
+  }
+  passo(dt) {
+    const P = this.palco, I = P.cena.itens;
+    let d = null, box = null;
+    for (const it of I.values()) {
+      const c2 = P.lib.CAT[it.estado?.o]?.classe;
+      if (c2 === "chuveiro" && (!d || it.peca.on)) d = it;
+      if (c2 === "box") box = it;
+    }
+    if (!d) {
+      if (this.q) this.zera();
+      this.quente = 0;
+      return;
+    }
+    const on = !!d.peca.on, e = P.estado.itens.find((i) => i.id === d.chave) || d.estado || {}, gelada = e.tq === 2 || P.semForca?.(d), q = this.quente = on ? gelada ? 0 : e.tq === 1 ? 0.45 : 1 : 0, fria = on && gelada, m = this.m;
+    if ("alvoT" in d.peca) {
+      d.peca.alvoT = !on || gelada ? 23 : e.tq === 1 ? 33 : 39;
+      d.peca.tq = e.tq || 0;
+    }
+    const ab = box ? box.peca.aberta ? box.peca.aberta() : 0.55 : 1, ar = Math.max(0, ...Object.values(P.ab?.v || {}).map(Number).filter(Number.isFinite));
+    m[0] = vai(m[0], Math.max(0, q * (1 - 0.45 * ar) * (box ? 1 - 0.25 * ab : 0.8)), dt, 17 / (0.4 + 0.6 * q), fria ? 7 : ar > 0.2 ? 9 : 20);
+    m[1] = vai(m[1], on ? 1 : 0, dt, 7, 75);
+    m[2] = vai(m[2], on ? 1 : 0, dt, 2.2, 60);
+    m[3] = vai(m[3], on ? Math.min(1, ab * 1.05) : 0, dt, 9, 80);
+    for (let i = 0; i < 4; i++) if (m[i] < 3e-3) m[i] = 0;
+    this.t += dt * (on ? 1 : this.es > 0.02 ? 0.35 + 0.65 * this.es : m[1] > 0.35 ? 0.35 * (m[1] - 0.35) : 0);
+    const g = d.g, s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), x = g.position.x + s * 0.36, z = g.position.z + c * 0.36;
+    if (box) {
+      const b = box.cxU ??= P.centro(box.chave).b;
+      this.palco.rd.U.uMoB.value.set(b.min.x - 0.05, b.min.z - 0.05, b.max.x - 0.05, b.max.z - 0.05);
+    } else this.palco.rd.U.uMoB.value.set(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
+    {
+      let R2 = null, md = 1.1;
+      for (const it of I.values()) if (/^ralo/.test(it.chave)) {
+        const q2 = it.g.position, D2 = Math.hypot(q2.x - x, q2.z - z);
+        if (D2 < md) {
+          md = D2;
+          R2 = q2;
+        }
+      }
+      const B = this.palco.rd.U.uMoB.value;
+      this.es = vai(this.es || 0, on ? 1 : 0, dt, 2.6, 6);
+      if (this.es < 3e-3) this.es = 0;
+      this.palco.rd.U.uRalo.value.set(R2 ? R2.x : B.x + 0.12, R2 ? R2.z : B.y + 0.12, R2 ? 1 : 0, this.es);
+    }
+    this.palco.rd.U.uMo.value.set(...m);
+    this.palco.rd.U.uMoC.value.set(x, z, on ? 1 : 0, this.t);
+    const k = on || this.es > 0 || m.some((v) => v > 0) ? m.map((v) => Math.round(v * 24)).join() : "";
+    const mexe = on || this.es > 0 || this.q !== k;
+    this.q = k;
+    for (const it of I.values()) {
+      if (it.um0 === void 0) {
+        it.um0 = it.malhas.some((h) => h.material.defines?.MOLHA || h.material.defines?.ESPELHO || h.material.defines?.ESCOA || h.material.defines?.LM);
+        if (it.um0) {
+          const a = it.aoVivo || (() => false);
+          it.aoVivo = (dt2, q2) => {
+            const r = a(dt2, q2);
+            if (r !== false && r !== void 0) return r;
+            if (it.um) {
+              it.um = 0;
+              return "mini";
+            }
+            return r;
+          };
+        }
+      }
+      if (it.um0 && mexe) it.um = 1;
+    }
+  }
+};
+
+// v2/js/nucleo/leve.js
+var U = (v) => ({ value: v });
+var COR = `float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 cv(vec3 x){vec3 a=x*x,b=a*a;return 15.5*b*a-40.14*b*x+31.96*b-6.868*a*x+.4298*a+.1191*x-.00232;}
+vec3 agx(vec3 v){const mat3 M=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);const mat3 I=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);v=M*max(v,1e-8);v=(clamp(log2(v),-12.47393,4.026069)+12.47393)/16.5;v=cv(v);v=pow(max(v,0.),vec3(uLk.x));float l=lum(v);v=l+uLk.y*(v-l);return clamp(I*v,0.,1.);}
+float expoM(float m){return exp2(ev)*clamp(uMeio/max(m,1e-4),.12,34.)*pow(clamp(max(m,1e-4)/uRef,.004,5.),.42);}
+vec3 revelaE(vec3 c,float lb,float e){c*=e*uWB;c*=clamp(pow(.34/(lb*e+.012),uSom),1.,2.5);c=agx(c);float y=lum(c),t=y<.84?.84*pow(max(y,1e-4)/.84,uCtr):y;return clamp(c*t/max(y,1e-4),0.,1.);}
+float expo(){return expoM(exp2(texelFetch(tE,ivec2(0),0).r));}
+vec3 revela(vec3 c,float lb){return revelaE(c,lb,expo());}`;
+var UC = `uniform sampler2D tE;uniform float ev,uMeio,uRef,uSom,uCtr;uniform vec2 uLk;uniform vec3 uWB;`;
+var ACHA = `uniform highp samplerCube tP;uniform vec3 uO;uniform int uIt;
+vec3 acha(vec3 r){if(uIt==0)return r;float t=texture(tP,r).a;for(int i=0;i<uIt;i++){vec3 p=uO+r*t;float l=length(p),d=textureLod(tP,p,0.).a;t=clamp(t+(d-l)*clamp(dot(r,p/max(l,1e-4)),.35,1.),.03,14.);}return uO+r*t;}`;
+var VI = `vec3 vi(vec3 c,vec2 u){vec2 d=u-.5;return c*(1.-.09*smoothstep(.12,.72,dot(d,d)*1.25));}`;
+var M4 = () => new Matrix4();
+var V3 = () => new Vector3();
+var Leve = class {
+  constructor(rd, { max: max2 = 2048, eco: eco2 = false } = {}) {
+    this.rd = rd;
+    this.r = rd.r;
+    this.max = max2;
+    this.eco = eco2;
+    this.K = 4;
+    this.C = new Vector3(1e3, 0, 0);
+    this.tem = false;
+    const pf = rd.pos.pFim.u;
+    pf.uVi.value = 0;
+    pf.uGr.value = 0;
+    const g = { tE: pf.tE, ev: pf.ev, uMeio: pf.uMeio, uRef: pf.uRef, uSom: pf.uSom, uCtr: pf.uCtr, uLk: pf.uLk, uWB: pf.uWB };
+    const pn = this.pn = { tP: U(null), uO: U(V3()), uIt: U(0), uM: U(new Matrix3()), uT: U(new Vector2()), px: U(new Vector2()), uK: U(V3()), uNi: U(1) };
+    const px = U(new Vector2()), uM = U(new Matrix3());
+    this.fc = { px, uM };
+    const raio = `vec3 r=normalize(uM*vec3(gl_FragCoord.xy*px*2.-1.,-1.));`;
+    this.pVe = new Passe(`out vec4 o;${UC}${COR}${ACHA}${VI}uniform samplerCube tD,tX,tCubo;uniform vec3 uK;uniform mat3 uM;uniform vec2 uT,px;/* reler a imagem guardada amacia o detalhe: devolve a nitidez sem criar halo */uniform float uNi;vec3 nit(vec3 q){if(uNi<.5)return texture(tD,q).rgb;float l=length(q);vec3 a=(uM*vec3(px.x*2.*uT.x,0.,0.))*l*.8,b=(uM*vec3(0.,px.y*2.*uT.y,0.))*l*.8,c=texture(tD,q).rgb,e=texture(tD,q+a).rgb,f=texture(tD,q-a).rgb,g=texture(tD,q+b).rgb,h=texture(tD,q-b).rgb,mi=min(c,min(min(e,f),min(g,h))),ma=max(c,max(max(e,f),max(g,h)));return clamp(c+(c-(e+f+g+h)*.25)*.75,mi-(ma-mi)*.12,ma+(ma-mi)*.12);}void main(){vec2 u=gl_FragCoord.xy*px;vec3 r=normalize(uM*vec3((u*2.-1.)*uT,-1.)),q=acha(r);vec3 c=nit(q);if(uK.r+uK.g+uK.b>0.)c+=texture(tX,q).rgb*uK;/* lado que ainda não foi desenhado: usa a imagem dos reflexos, nunca preto */if(texture(tP,q).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));o=vec4(vi(c,u),1.);}`, { ...g, ...pn, tCubo: G.tCubo, tD: U(null), tX: U(null) });
+    this.pJun = new Passe(`out vec4 o;uniform sampler2D b;void main(){o=vec4(texelFetch(b,ivec2(gl_FragCoord.xy),0).rgb,1.);}`, { b: U(null) }, { blending: CustomBlending, blendSrc: ConstantAlphaFactor, blendDst: OneMinusConstantAlphaFactor, blendEquation: AddEquation, transparent: true });
+    this.pMix = new Passe(`out vec4 o;${VI}uniform sampler2D a,b,ax,bx;uniform vec3 uK;uniform float k;uniform vec2 px;void main(){vec2 u=gl_FragCoord.xy*px;ivec2 p=ivec2(gl_FragCoord.xy);bool tv=uK.r+uK.g+uK.b>0.;vec3 c=texelFetch(b,p,0).rgb;if(tv)c+=max(texelFetch(bx,p,0).rgb-c,0.)*uK;if(k<1.){vec3 d=texelFetch(a,p,0).rgb;if(tv)d+=max(texelFetch(ax,p,0).rgb-d,0.)*uK;c=mix(d,c,k);}o=vec4(vi(c,u),1.);}`, { a: U(null), b: U(null), ax: U(null), bx: U(null), k: U(1), px: pn.px, uK: pn.uK });
+    this.pTira = new Passe(`out vec4 o;${UC}${COR}${ACHA}uniform samplerCube tD,tX,tCubo;uniform float uX;uniform mat3 uM;uniform vec2 uT,px;/* reler a imagem guardada amacia o detalhe: devolve a nitidez sem criar halo */uniform float uNi;vec3 nit(vec3 q){if(uNi<.5)return texture(tD,q).rgb;float l=length(q);vec3 a=(uM*vec3(px.x*2.*uT.x,0.,0.))*l*.8,b=(uM*vec3(0.,px.y*2.*uT.y,0.))*l*.8,c=texture(tD,q).rgb,e=texture(tD,q+a).rgb,f=texture(tD,q-a).rgb,g=texture(tD,q+b).rgb,h=texture(tD,q-b).rgb,mi=min(c,min(min(e,f),min(g,h))),ma=max(c,max(max(e,f),max(g,h)));return clamp(c+(c-(e+f+g+h)*.25)*.75,mi-(ma-mi)*.12,ma+(ma-mi)*.12);}void main(){vec3 r=normalize(uM*vec3((gl_FragCoord.xy*px*2.-1.)*uT,-1.)),q=acha(r);vec3 c=nit(q);if(uX>0.)c+=texture(tX,q).rgb;if(texture(tP,q).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));o=vec4(c,1.);}`, { ...g, ...pn, tCubo: G.tCubo, tD: this.pVe.u.tD, tX: this.pVe.u.tX, uX: U(0) });
+    this.pFino = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tA;uniform highp samplerCube tL;uniform mat4 VP;uniform vec3 C;uniform mat3 uM;uniform vec2 px;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){${raio}vec4 q=VP*vec4(C+r*2.,1.);vec2 u=q.xy/q.w*.5+.5;vec4 a=textureLod(tH,u,0.);float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(a.a,0.,1.));o=vec4(revela(min(a.rgb*ao,vec3(500.)),lum(textureLod(tL,r,4.2).rgb))+(h(gl_FragCoord.xy)-.5)/255.,1.);}`, { ...g, tH: U(null), tA: U(null), tL: U(null), VP: U(M4()), C: U(V3()), uM, px });
+    this.pMuda = new Passe(`out vec4 o;${ACHA}uniform samplerCube tS;uniform float uQual;uniform mat3 uM;uniform vec2 px;void main(){${raio}vec3 q=acha(r);float a=textureLod(tP,q,0.).a,l=length(q);/* o que a imagem antiga não via fica vazio, nunca esticado */if(a<.02||abs(a-l)>.012+l*.008){o=vec4(0.);return;}o=uQual>.5?textureLod(tS,q,0.):vec4(textureLod(tP,q,0.).rgb,length(q-uO));}`, { tP: pn.tP, uO: pn.uO, uIt: pn.uIt, tS: U(null), uQual: U(0), uM, px });
+    this.pCola = new Passe(`out vec4 o;uniform sampler2D tH,tH1,tZ,tA;uniform mat4 VP,iVP;uniform vec3 C;uniform mat3 uM;uniform vec2 px;uniform float uAO,uQual;void main(){${raio}vec4 q=VP*vec4(C+r*2.,1.);vec2 u=q.xy/q.w*.5+.5;if(q.w<=0.||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))))discard;
+      if(uQual>1.5){vec2 b=min(u,1.-u);float f=smoothstep(0.,.05,min(b.x,b.y));vec3 c=textureLod(tH,u,0.).rgb;if(uQual>2.5)c=max(textureLod(tH1,u,0.).rgb-c,0.);o=vec4(c*f,f);return;}
+      vec4 h=uQual>.5?textureLod(tH1,u,0.):textureLod(tH,u,0.);float a=uAO>.5?mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(textureLod(tH,u,0.).a,0.,1.)):1.;float z=textureLod(tZ,u,0.).r;vec4 p=iVP*vec4(vec3(u,z)*2.-1.,1.);o=vec4(min(h.rgb*a,vec3(500.)),uQual>.5?1.:z>=1.?12.:min(distance(p.xyz/p.w,C),14.));}`, { tH: U(null), tH1: U(null), tZ: U(null), tA: U(null), VP: U(M4()), iVP: U(M4()), C: U(V3()), uM, px, uAO: U(0), uQual: U(0) });
+    this.pBanho = new Passe(`out vec4 o;${UC}${COR}uniform samplerCube tP,tT;uniform vec3 uRf;uniform float uX;uniform mat3 uM;uniform vec2 px;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){${raio}vec3 c=textureLod(tP,r,0.).rgb,g=textureLod(tP,r,5.).rgb;vec3 a=revela(c,lum(g));if(uX>.5){vec3 b=revela(c+textureLod(tT,r,0.).rgb*uRf,lum(g+textureLod(tT,r,4.).rgb*uRf));a=max(b-a,0.);}o=vec4(a+(h(gl_FragCoord.xy)-.5)/255.,1.);}`, { ...g, tP: U(null), tT: U(null), uRf: U(V3()), uX: U(0), uM, px });
+    this.pJa = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tH1,tA,tB,tL;uniform vec2 px;uniform float uTv;/* ponto solto de um pixel, muito mais claro que os oito vizinhos, vira a luz do vizinho */float solto(sampler2D t,vec2 u,vec2 px){float l=dot(textureLod(t,u,0.).rgb,vec3(.2126,.7152,.0722)),m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)if(x!=0||y!=0)m=max(m,dot(textureLod(t,u+vec2(x,y)*px,0.).rgb,vec3(.2126,.7152,.0722)));return l>m*2.2+.02?(m+.004)/l:1.;}vec3 q(vec2 u){vec4 h=textureLod(tH,u,0.);return(h.rgb+textureLod(tH1,u,0.).rgb*uTv)*mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(h.a,0.,1.));}void main(){vec2 u=gl_FragCoord.xy*px;vec3 c=q(u)*solto(tH,u,px),v=(q(u+vec2(px.x,0.))+q(u-vec2(px.x,0.))+q(u+vec2(0.,px.y))+q(u-vec2(0.,px.y)))*.25;c=clamp(c+(c-v)*.6,min(c,v)*.8,max(c,v)*1.2+.001);c=mix(c,textureLod(tB,u,0.).rgb,.032);o=vec4(revela(c,lum(textureLod(tL,u,0.).rgb)),1.);}`, { ...g, tH: U(null), tH1: U(null), tA: U(null), tB: U(null), tL: U(null), px: pn.px, uTv: U(0) });
+    this.pReal = new Passe(`out vec4 o;${UC}${COR}${ACHA}uniform sampler2D tH,tH1,tZ,tA,tRz;uniform samplerCube tD,tX,tCubo;uniform vec3 uK,C,uRf;uniform mat4 iVP;uniform vec2 pr;uniform int uSo;void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 u=gl_FragCoord.xy*pr;vec4 h=texelFetch(tH,p,0),w=iVP*vec4(vec3(u,texelFetch(tZ,p,0).r)*2.-1.,1.);vec3 q=w.xyz/w.w-C,c;bool tv=uK.r+uK.g+uK.b>0.;
+      if(h.a>6.5){c=texture(tD,q).rgb;if(tv)c+=texture(tX,q).rgb*uK;}
+      else if(uSo==1){vec3 r=normalize(q-uO);vec3 z=acha(r);c=texture(tD,z).rgb;if(tv)c+=texture(tX,z).rgb*uK;if(texture(tP,z).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));}
+      else{float l=lum(textureLod(tCubo,q-uO,4.).rgb);float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),h.a>4.5?1.:clamp(h.a,0.,1.));vec3 a=h.rgb*ao;c=revela(a,l);if(tv){vec3 b=revela(a+texelFetch(tH1,p,0).rgb*ao*uRf,l);c+=max(b-c,0.)*uK;}{/* iguala a claridade sem estourar o branco nem puxar a cor do vizinho */vec4 z=textureLod(tRz,u,0.);float gy=exp2(clamp(z.r/max(z.a,.02),-.8,.7)*smoothstep(0.,.03,z.a)),y=lum(c),y2=y*gy/(1.+y*(gy-1.));c=min(c*y2/max(y,1e-4),1.);}if(h.a>4.5){vec3 g=texture(tD,q).rgb;if(tv)g+=texture(tX,q).rgb*uK;c=mix(c,g,clamp(h.a-5.,0.,1.));}}
+      o=vec4(c,1.);}`, { ...g, tP: pn.tP, uO: U(V3()), uIt: U(4), tCubo: G.tCubo, tD: this.pVe.u.tD, tX: this.pVe.u.tX, uK: pn.uK, tH: U(null), tH1: U(null), tZ: U(null), tA: U(null), tRz: U(null), C: U(this.C), uRf: U(this.rf0 = V3()), iVP: U(M4()), pr: U(new Vector2()), uSo: U(0) });
+    this.pRg = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tZ,tA;uniform samplerCube tD,tCubo;uniform vec3 C,uO;uniform mat4 iVP;uniform vec2 pr;void main(){vec3 s=vec3(0.),k=vec3(0.);float n=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){ivec2 p=ivec2(gl_FragCoord.xy)*16+8+ivec2(i,j);vec2 u=(vec2(p)+.5)*pr;if(u.x>=1.||u.y>=1.)continue;vec4 h=texelFetch(tH,p,0);if(h.a<6.5||h.a>8.5)continue;vec4 w=iVP*vec4(vec3(u,texelFetch(tZ,p,0).r)*2.-1.,1.);vec3 q=w.xyz/w.w-C;float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(h.a-7.,0.,1.));k+=revela(h.rgb*ao,lum(textureLod(tCubo,q-uO,4.).rgb));s+=textureLod(tD,q,0.).rgb;n+=1.;}if(n<.5){o=vec4(0.);return;}float ls=clamp(lum(s/n),.0,.97)+.015,lk=clamp(lum(k/n),.0,.97)+.015;vec3 r=vec3(log2(ls/(1.-ls+.015)*(1.-lk+.015)/lk));/* ponto muito fora do normal (reflexo, borda) não serve de régua */float f=1./(1.+pow(abs(dot(r,vec3(1./3.)))*2.2,4.));o=vec4(clamp(r,-.9,.9)*f,f);}`, { ...g, tCubo: G.tCubo, tD: this.pVe.u.tD, tH: U(null), tZ: U(null), tA: U(null), C: U(this.C), uO: this.pReal.u.uO, iVP: this.pReal.u.iVP, pr: this.pReal.u.pr });
+    this.pRb = new Passe(`out vec4 o;uniform sampler2D t;void main(){ivec2 p=ivec2(gl_FragCoord.xy),S=textureSize(t,0);vec4 s=vec4(0.);float n=0.;for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++){ivec2 q=p+ivec2(x,y);if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,S)))continue;float g=exp(-float(x*x+y*y)*.14);s+=texelFetch(t,q,0)*g;n+=g;}o=s/n;}`, { t: U(null) });
+    this.pMostra = new Passe(`out vec4 o;${VI}uniform sampler2D tR,tZ,tR2;uniform mat4 VPr2;uniform float uR2;uniform highp samplerCube tP;uniform samplerCube tD;uniform mat4 VPr,iVPr;uniform vec3 E,Cr,C;uniform mat3 uM;uniform vec2 uT,px,pr;uniform int uDir;uniform float uV;
+      vec3 S(vec2 u){return textureLod(tR,u,0.).rgb;}float L(vec3 c){return dot(c,vec3(.3,.59,.11));}
+      vec3 lisa(vec2 u){vec3 m=S(u);float a=L(S(u+vec2(-.5,-.5)*pr)),b=L(S(u+vec2(.5,-.5)*pr)),c=L(S(u+vec2(-.5,.5)*pr)),d=L(S(u+vec2(.5,.5)*pr)),e=L(m),mi=min(e,min(min(a,b),min(c,d))),ma=max(e,max(max(a,b),max(c,d)));if(ma-mi<max(.035,ma*.10)){vec3 k=(S(u+vec2(pr.x,0.))+S(u-vec2(pr.x,0.))+S(u+vec2(0.,pr.y))+S(u-vec2(0.,pr.y)))*.25;return clamp(m+(m-k)*.9,0.,1.);}vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d));g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*pr;vec3 A=.5*(S(u+g*(1./3.-.5))+S(u+g*(2./3.-.5))),B=A*.5+.25*(S(u-g*.5)+S(u+g*.5));float l=L(B);return l<mi||l>ma?A:B;}
+      vec3 em(vec2 u){vec4 w=iVPr*vec4(vec3(u,textureLod(tZ,u,0.).r)*2.-1.,1.);return w.xyz/w.w;}
+      void main(){vec2 u=gl_FragCoord.xy*px;vec3 c;if(uDir==1)c=lisa(u);else{vec3 r=normalize(uM*vec3((u*2.-1.)*uT,-1.));vec4 q=VPr*vec4(E+r*4.,1.);vec2 s=clamp(q.xy/max(q.w,.01)*.5+.5,.002,.998);float t=distance(em(s),Cr);for(int i=0;i<5;i++){vec3 p=E+r*t;q=VPr*vec4(p,1.);s=clamp(q.xy/max(q.w,.01)*.5+.5,.002,.998);vec3 v=p-Cr;float l=max(length(v),1e-3);t=clamp(t+(distance(em(s),Cr)-l)*clamp(dot(r,v/l),.35,1.),.03,14.);}
+        vec3 p=E+r*t;q=VPr*vec4(p,1.);vec2 z=q.xy/max(q.w,.01)*.5+.5;if(q.w<=.01||any(lessThan(z,vec2(0.)))||any(greaterThan(z,vec2(1.)))){vec4 q2=VPr2*vec4(E+r*4.,1.);vec2 z2=q2.xy/max(q2.w,.01)*.5+.5;vec3 k=p-C;if(uR2>.5&&q2.w>.01&&all(greaterThan(z2,vec2(.001)))&&all(lessThan(z2,vec2(.999))))c=textureLod(tR2,z2,0.).rgb;else c=textureLod(tP,k,0.).a>.02?textureLod(tD,k,0.).rgb:lisa(clamp(z,.002,.998));}else c=lisa(z);}
+        o=vec4(uV>.5?vi(c,u):c,1.);}`, { tR: U(null), tZ: U(null), tR2: U(null), VPr2: U(M4()), uR2: U(0), tP: pn.tP, tD: this.pVe.u.tD, VPr: U(M4()), iVPr: U(M4()), E: U(V3()), Cr: U(V3()), C: U(this.C), uM: pn.uM, uT: pn.uT, px: pn.px, pr: U(new Vector2()), uDir: U(1), uV: U(1) });
+    this.Re = [0, 1].map(() => ({ cj: null, rt: null, VP: M4(), iVP: M4(), p: V3(), cam: new PerspectiveCamera() }));
+    for (const e of this.Re) {
+      e.cam.matrixWorldAutoUpdate = false;
+    }
+    this.iR = 0;
+    this.reOk = false;
+    this.fatR = 1;
+    this.msR = 20;
+    this.mTV = new RawShaderMaterial({
+      glslVersion: GLSL3,
+      depthTest: false,
+      depthWrite: false,
+      side: DoubleSide,
+      transparent: true,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      uniforms: { ...g, ...pn, tEmi: U(null), tF: U(null), tZ: U(null), iVP: U(M4()), olho: U(V3()), C: U(this.C), k: U(V3()), M: U(M4()), VP: U(M4()), VPr: U(M4()), uMo: U(0) },
+      vertexShader: `precision highp float;in vec3 position;in vec2 uv;uniform mat4 M,VP;out vec2 u;out vec3 P;void main(){vec4 w=M*vec4(position,1.);P=w.xyz;u=uv;gl_Position=VP*w;}`,
+      fragmentShader: `precision highp float;precision highp int;precision highp sampler2D;in vec2 u;in vec3 P;out vec4 o;${UC}${COR}uniform sampler2D tEmi,tF,tZ;uniform samplerCube tP;uniform vec3 k,olho,C;uniform mat4 iVP,VPr;uniform vec2 px;uniform int uMo;/* a tela tem brilho próprio: não estoura quando a sala é escura */vec3 tela(vec3 c){c=agx(c*uWB*exp2(ev)*.85);float y=lum(c),t=y<.84?.84*pow(max(y,1e-4)/.84,uCtr):y;return clamp(c*t/max(y,1e-4),0.,1.);}void main(){vec2 s=gl_FragCoord.xy*px,b=min(u,1.-u)/max(fwidth(u),vec2(1e-6));float v=clamp(min(b.x,b.y),0.,1.);
+        if(uMo==0){float d=distance(P,olho),t=.014+d*.006,a=0.;for(int i=0;i<4;i++){vec2 q=s+(vec2(float(i&1),float(i>>1))-.5)*px;vec4 w=iVP*vec4(vec3(q,textureLod(tZ,q,0.).r)*2.-1.,1.);a+=step(d-t,distance(w.xyz/w.w,olho))*.25;}o=vec4(0.,0.,0.,a*v);return;}
+        if(uMo==3){vec4 q=VPr*vec4(P,1.);vec2 z=q.xy/q.w*.5+.5;vec4 w=iVP*vec4(vec3(z,textureLod(tZ,z,0.).r)*2.-1.,1.);float d=distance(P,olho);v*=step(d-.02-d*.01,distance(w.xyz/w.w,olho));}else if(uMo==1)v*=1.-textureLod(tF,s,0.).a;else{vec3 q=P-C;v*=step(length(q)-.05-length(q)*.02,textureLod(tP,q,0.).a);}
+        o=vec4(tela(texture(tEmi,u,-.5).rgb*k)*v,v);}`
+    });
+    this.qTV = new Mesh(new BufferGeometry(), this.mTV);
+    this.qTV.frustumCulled = false;
+    this.cTV = new Scene();
+    this.cTV.add(this.qTV);
+    this.cTV.matrixWorldAutoUpdate = false;
+    this.kTV = new Camera();
+    this.F = [];
+    this.k = 1;
+    this.dur = 0.35;
+    this.modo = "nada";
+    this.pend = true;
+    this.ultMov = -1e9;
+    this.ver = 0;
+    this.tiles = [];
+    for (let f = 0; f < 6; f++) for (let y = 0; y < this.K; y++) for (let x = 0; x < this.K; x++) this.tiles.push({ f, x, y, ver: -1, n: 0 });
+    this.Q = 8;
+    this.custo = 20;
+    this.nf = 0;
+    this.camK = new PerspectiveCamera(90, 1, 0.02, 40);
+    [1, 2, 3].forEach((l) => this.camK.layers.enable(l));
+    this.camK.matrixWorldAutoUpdate = false;
+    this.kA = V3();
+    this.rf = V3();
+    this.N = 0;
+  }
+  _cubos(N) {
+    const cu = (n, tipo, mip) => {
+      const t = new WebGLCubeRenderTarget(n, { type: tipo, generateMipmaps: false, minFilter: mip ? LinearMipmapLinearFilter : LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+      t.texture.colorSpace = NoColorSpace;
+      return t;
+    };
+    for (const t of this.cubo || []) t.dispose();
+    const H = HalfFloatType, B = UnsignedByteType;
+    const nx = this.eco ? 512 : N / 2;
+    this.P = [cu(N, H, true), cu(N, H, true)];
+    this.T = [cu(N / 2, H, true), cu(N / 2, H, true)];
+    const Nd = this.Nd = Math.min(this.max, this.r.capabilities.maxCubemapSize || 2048, this.eco ? this.max : Math.max(N, 1792));
+    this.D = cu(Nd, B, false);
+    this.X = cu(nx, B, false);
+    this.D2 = cu(Nd, B, false);
+    this.X2 = cu(nx, B, false);
+    this.cubo = [...this.P, ...this.T, this.D, this.X, this.D2, this.X2];
+    this.N = N;
+    this.tem = false;
+    for (const t of this.tiles) {
+      t.ver = -1;
+      t.n = 0;
+      t.ok = false;
+    }
+  }
+  tamanho(w, h) {
+    const fov = this.rd.cam.projectionMatrix.elements[5];
+    const N = this.forca || this.eco && 640 || Math.min(this.max, Math.max(768, Math.ceil(h * fov * 1.12 / 128) * 128));
+    if (!this.N || N > this.N && this.N < this.max && N / this.N > 1.08 && this.w !== w) this._cubos(N);
+    if (this.w === w && this.h === h) return;
+    this.w = w;
+    this.h = h;
+    for (const f of this.F) f.dispose();
+    this.F = [0, 1, 2, 3, 4, 5].map(() => {
+      const t = new WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+      t.texture.colorSpace = NoColorSpace;
+      return t;
+    });
+    this.pn.px.value.set(1 / w, 1 / h);
+    this.de = 0;
+    this.para = 1;
+    this.k = 1;
+    this.pend = true;
+    this.passos = null;
+    this.modo = this.tem ? "pano" : "nada";
+    this.reOk = false;
+    this.itR = null;
+  }
+  _base(cam) {
+    const p = this.pn, t = cam.projectionMatrix.elements;
+    p.uM.value.setFromMatrix4(cam.matrixWorld);
+    p.uT.value.set(1 / t[0], 1 / t[5]);
+    p.tP.value = this.P[0].texture;
+    this.pVe.u.tD.value = this.D.texture;
+    this.pVe.u.tX.value = this.X.texture;
+    p.uO.value.setFromMatrixPosition(cam.matrixWorld).sub(this.C);
+    const d = p.uO.value.length();
+    p.uIt.value = d < 4e-3 ? 0 : d < 0.25 ? 2 : 4;
+  }
+  _passo(p, rt, face) {
+    const r = this.r;
+    r.setRenderTarget(rt, face);
+    r.render(p.c, p.cam);
+  }
+  _mistura(alvo) {
+    const u = this.pMix.u, F3 = this.F;
+    u.a.value = F3[this.de * 2].texture;
+    u.ax.value = F3[this.de * 2 + 1].texture;
+    u.b.value = F3[this.para * 2].texture;
+    u.bx.value = F3[this.para * 2 + 1].texture;
+    u.k.value = this.k * this.k * (3 - 2 * this.k);
+    this._passo(this.pMix, alvo);
+  }
+  _atual(alvo) {
+    if (this.modo === "real") this._mostra(alvo, 1);
+    else if (this.modo === "pano") {
+      this._base(this.rd.cam);
+      this._passo(this.pVe, alvo);
+    } else this._mistura(alvo);
+  }
+  // quanto a TV ilumina agora, comparado à luz de referência com que a imagem foi revelada
+  _luzTV() {
+    const D2 = this.rd.tvSala(), r6 = D2.U.uR6.value, g = D2.corViva || D2.grupos[6], m = (D2.picoViva || Math.max(...g)) * r6, q = D2.luz.mix.texture.id + "." + D2.viva;
+    if (this.viv0 !== q) {
+      this.viv0 = q;
+      this.rf.set(0, 0, 0);
+      this.tvNova = true;
+    }
+    if (!(m > 1e-4)) return this.kA.set(0, 0, 0);
+    const r = this.rf;
+    if (m > Math.max(r.x, 1e-4) * 1.6 || r.x === 0) {
+      r.setScalar(m * 1.15);
+      this.tvNova = true;
+    }
+    const f = (c) => Math.min(1.25, Math.pow(Math.max(c, 0) * r6 / r.x, 0.72));
+    return this.kA.set(f(g[0]), f(g[1]), f(g[2]));
+  }
+  _tvs(itens, modo, alvo) {
+    const r = this.r, cam = this.rd.cam, u = this.mTV.uniforms;
+    if (modo === 3) {
+      const e = this.Re[this.iR];
+      u.VPr.value.copy(e.VP);
+      u.iVP.value.copy(e.iVP);
+      u.olho.value.copy(e.p);
+      u.tZ.value = e.cj.cor.depthTexture;
+    }
+    u.VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    if (modo === 3) u.VP.value.copy(this.vpM);
+    else if (!alvo) {
+      if (this.vpF) u.VP.value.copy(this.vpF);
+      else this.vpU = (this.vpU || M4()).copy(u.VP.value);
+    }
+    u.uMo.value = modo;
+    {
+      const f = this.F[this.para * 2];
+      u.tF.value = f && f !== alvo ? f.texture : this.F[(1 - this.para) * 2]?.texture;
+    }
+    for (const it of itens) for (const m of it.malhas) {
+      const s = m.material.uniforms;
+      if (s?.uTex?.value !== 4 || !m.visible || !it.g.visible) continue;
+      u.tEmi.value = s.tEmi.value;
+      u.k.value.copy(s.uEmi.value).multiplyScalar(s.uLig.value);
+      this.rd.mundo(m, u.M.value);
+      this.qTV.geometry = m.geometry;
+      this.mTV.uniformsNeedUpdate = true;
+      const ac2 = r.autoClear;
+      r.autoClear = false;
+      r.setRenderTarget(alvo);
+      r.render(this.cTV, this.kTV);
+      r.autoClear = ac2;
+    }
+  }
+  // mede a claridade da sala em um desenho pequeno, de uma vez: sem isso o que a imagem guardada não viu sairia escuro no movimento
+  // a placa prepara cada tipo de material na primeira vez que o desenha: aqui isso é feito aos poucos, atrás da imagem pronta, para o primeiro passo não engasgar
+  *_aquece(sala = null, pressa = null) {
+    const rd = this.rd, r = this.r, p = rd.pos, w = 320, h = Math.max(2, Math.round(320 * rd.rh / rd.rw));
+    const c = this.cM?.h === h ? this.cM : this.cM = (p._solta(this.cM), p._conj(w, h, 0));
+    const T2 = [], um = /* @__PURE__ */ new Map(), Q = this.quentes ||= /* @__PURE__ */ new Set();
+    rd.segura();
+    (sala || rd).cena.traverse((o) => {
+      if (!o.isMesh || !o.visible || o.gancho) return;
+      T2.push(o);
+      const m = o.material, k = JSON.stringify(m.defines || 0) + m.type + (m.isRawShaderMaterial || m.isShaderMaterial ? m.fragmentShader.length + "." + m.vertexShader.length : "") + m.side + m.transparent + m.blending + !!o.isInstancedMesh + m.depthWrite + m.depthTest + m.depthFunc + (m.customProgramCacheKey?.() || "") + Object.entries(o.geometry.attributes).map(([n, x]) => n + x.itemSize + (x.array || x.data?.array)?.constructor.name[0] + x.normalized).sort() + !!o.geometry.index + Object.keys(m.uniforms || 0).filter((n) => m.uniforms[n]?.value?.isTexture).map((n) => {
+        const x = m.uniforms[n].value;
+        return n + [x.format, x.type, x.minFilter, x.magFilter, x.wrapS, x.wrapT, x.anisotropy, x.colorSpace, x.internalFormat];
+      });
+      if (!Q.has(k) && !um.has(k)) um.set(k, o);
+    });
+    const L = [...um.values()], K = [...um.keys()].map((k) => [k]), R2 = T2.filter((o) => !L.includes(o));
+    const n0 = L.length;
+    for (let j = 0, z = Math.max(4, Math.ceil(R2.length / 20)); j < R2.length; j += z) {
+      L.push(R2.slice(j, j + z));
+      K.push([]);
+    }
+    for (let i = 0; i < L.length; i++) {
+      if (i >= n0 && pressa?.()) break;
+      const S = new Set(i < n0 ? [L[i]] : L[i]), V2 = [];
+      for (const o of T2) if (o.visible && !S.has(o)) {
+        o.visible = false;
+        V2.push(o);
+      }
+      const fc = [...S].map((o) => {
+        const f = o.frustumCulled;
+        o.frustumCulled = false;
+        return f;
+      });
+      const c0 = rd._c, at = p.at, g = {};
+      for (const n of ["uMip", "uQd", "uSSR", "uPan"]) g[n] = G[n].value;
+      const res = G.uRes.value.clone();
+      rd._c = c;
+      try {
+        for (const n in g) G[n].value = 0;
+        if (sala) {
+          G.uRes.value.set(c.w, c.h);
+          G.uPlano.value.set(0, 0, 0, 1e3);
+          const ps = sala.portas;
+          sala.portas = [];
+          try {
+            rd._passe(c.cor, rd.cam, 0, void 0, sala);
+          } finally {
+            sala.portas = ps;
+          }
+        } else rd._principal(c, rd.cam.projectionMatrix.clone(), null);
+      } finally {
+        for (const o of V2) o.visible = true;
+        [...S].forEach((o, j) => {
+          o.frustumCulled = fc[j];
+        });
+        rd._c = c0;
+        p.at = at;
+        for (const n in g) G[n].value = g[n];
+        G.uRes.value.copy(res);
+        r.setRenderTarget(null);
+      }
+      K[i].forEach((k) => Q.add(k));
+      rd.segura();
+      yield;
+    }
+    if (!sala) this._medeJa();
+  }
+  _medeJa() {
+    this.itA = null;
+    this.rd.sala.crua = false;
+    const rd = this.rd, r = this.r, p = rd.pos, w = 320, h = Math.max(2, Math.round(320 * rd.rh / rd.rw));
+    if (this.cM && this.cM.h !== h) {
+      p._solta(this.cM);
+      this.cM = null;
+    }
+    const c = this.cM ||= p._conj(w, h, 0);
+    const c0 = rd._c, at = p.at, g = {};
+    for (const n of ["uMip", "uQd", "uSSR", "uPan"]) g[n] = G[n].value;
+    const res = G.uRes.value.clone();
+    rd._c = c;
+    try {
+      for (const n in g) G[n].value = 0;
+      rd._principal(c, rd.cam.projectionMatrix.clone(), null);
+      this.pMede ||= new Passe(`out vec4 o;uniform sampler2D a,b;uniform float k;void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<12;x++){vec3 c=vec3(0.);for(int j=0;j<6;j++)for(int i=0;i<6;i++){vec2 u=(vec2(x,y)+(vec2(i,j)+.5)/6.)/vec2(12.,9.);c+=min(textureLod(a,u,0.).rgb+textureLod(b,u,0.).rgb*k,vec3(60.));}float l=dot(c/36.,vec3(.2126,.7152,.0722));vec2 q=(vec2(x,y)+.5)/vec2(12.,9.)-.5;float f=exp(-dot(q,q)*3.);s+=log2(clamp(l,.0012,30.))*f;w+=f;}o=vec4(s/w,0.,0.,1.);}`, { a: U(null), b: U(null), k: U(0) });
+      const u = this.pMede.u;
+      u.a.value = c.cor.textures[0];
+      u.b.value = c.cor.textures[1];
+      u.k.value = this.rd.r6 > 0 ? this.rf.x : 0;
+      this._passo(this.pMede, p.E[1]);
+      p.E.reverse();
+      p.primeira = false;
+      p.pFim.u.tE.value = p.E[0].texture;
+      if (this.tem) {
+        this.pCal ||= new Passe(`out vec4 o;${UC}${COR}uniform sampler2D a,b,tZ;uniform float k;uniform highp samplerCube tP;uniform samplerCube tD,tCubo;uniform mat4 iVP;uniform vec3 C,O;void main(){float m0=texelFetch(tE,ivec2(0),0).r,S[17];for(int i=0;i<17;i++)S[i]=0.;float n=0.;for(int y=0;y<14;y++)for(int x=0;x<18;x++){vec2 u=(vec2(x,y)+.5)/vec2(18.,14.);float z=textureLod(tZ,u,0.).r;vec4 h=textureLod(a,u,0.);if(z>.99999)continue;vec4 w=iVP*vec4(vec3(u,z)*2.-1.,1.);vec3 q=w.xyz/w.w-C;float l=length(q),d=textureLod(tP,q,0.).a;if(abs(d-l)>.012+l*.01)continue;float g=lum(textureLod(tD,q,1.).rgb);if(g<.06||g>.93)continue;vec3 c=h.rgb+textureLod(b,u,0.).rgb*k;float lb=lum(textureLod(tCubo,q+C-O,4.).rgb);n+=1.;for(int i=0;i<17;i++){float v=lum(revelaE(c,lb,expoM(exp2(m0+(float(i)-8.)*.15))));S[i]+=min(abs(v-g)/(g+.08),.6);}}int j=8;for(int i=0;i<17;i++)if(S[i]<S[j])j=i;float f=0.;if(j>0&&j<16){float A=S[j-1],B=S[j],D=S[j+1];f=clamp(.5*(A-D)/max(A-2.*B+D,1e-5),-.5,.5);}o=vec4(m0+(n>24.?(float(j)-8.+f)*.15:0.),n,0.,1.);}`, { ...this.pn, ev: p.pFim.u.ev, uMeio: p.pFim.u.uMeio, uRef: p.pFim.u.uRef, uSom: p.pFim.u.uSom, uCtr: p.pFim.u.uCtr, uLk: p.pFim.u.uLk, uWB: p.pFim.u.uWB, tE: p.pFim.u.tE, a: U(null), b: U(null), tZ: U(null), k: U(0), tP: U(null), tD: U(null), tCubo: G.tCubo, iVP: U(M4()), C: U(this.C), O: U(V3()) });
+        const q = this.pCal.u, cam = rd.cam;
+        q.a.value = c.cor.textures[0];
+        q.b.value = c.cor.textures[1];
+        q.tZ.value = c.cor.depthTexture;
+        q.k.value = u.k.value;
+        q.tP.value = this.P[0].texture;
+        q.tD.value = this.D.texture;
+        q.O.value.setFromMatrixPosition(cam.matrixWorld);
+        q.iVP.value.copy(M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).invert();
+        this._passo(this.pCal, p.E[1]);
+        p.E.reverse();
+        p.pFim.u.tE.value = p.E[0].texture;
+      }
+      this.medida = true;
+    } finally {
+      rd._c = c0;
+      p.at = at;
+      for (const n in g) G[n].value = g[n];
+      G.uRes.value.copy(res);
+      r.setRenderTarget(null);
+    }
+  }
+  // imagem nova pronta: revela por trás, em partes, e entra por dissolução a partir do que está na tela
+  *_entra(itens, dur) {
+    const rd = this.rd, cam = rd.cam, p = rd.pos, J = p.pJunta.u, at = p.at, l = [0, 1, 2].find((i) => i !== this.de && i !== this.para), A = this.F[l * 2], B = this.F[l * 2 + 1];
+    const tv = this.rf.x > 0 && this.rd.r6 > 0, med = J.uMed.value.clone(), tem = J.uTem.value, uA = J.uA.value;
+    const telas = rd._telas(itens, true);
+    const faz2 = function* (alvo, on, exp) {
+      const poe = () => {
+        J.uTem.value = on ? 1 : 0;
+        J.uA.value = 0;
+        if (on) J.uMed.value.setScalar(this.rf.x);
+      };
+      const volta = () => {
+        J.uTem.value = tem;
+        J.uA.value = uA;
+        J.uMed.value.copy(med);
+      };
+      for (const _ of p.passosMostra(cam, 30, { telas: on ? telas : null, alvo, exp, poe, volta })) yield;
+    }.bind(this);
+    if (tv) {
+      yield* faz2(B, true, true);
+      yield;
+    }
+    yield* faz2(A, false, !tv);
+    {
+      const m = this._mascara(at);
+      this._tvs(itens, 0, A);
+      m();
+    }
+    const s = [0, 1, 2].find((i) => i !== l && i !== this.para);
+    if (this.modo === "pano") {
+      this._base(cam);
+      const x = this.pTira.u;
+      x.uX.value = 0;
+      this._passo(this.pTira, this.F[s * 2]);
+      if (tv) {
+        x.uX.value = 1;
+        this._passo(this.pTira, this.F[s * 2 + 1]);
+      }
+    } else if (this.modo === "real") {
+      this._mostra(this.F[s * 2], 0);
+      if (tv) this._mostra(this.F[s * 2 + 1], 0);
+    } else if (this.modo === "foto" && this.k < 1) {
+      this.fila = null;
+      this.pJun.mat.blendAlpha = this.k * this.k * (3 - 2 * this.k);
+      const ac2 = this.r.autoClear;
+      this.r.autoClear = false;
+      for (const q of tv ? [0, 1] : [0]) {
+        this.pJun.u.b.value = this.F[this.para * 2 + q].texture;
+        this._passo(this.pJun, this.F[s * 2 + q]);
+      }
+      this.r.autoClear = ac2;
+    } else {
+      this.de = this.para;
+      this.para = l;
+      this.k = 0;
+      this.dur = this.modo === "nada" ? 0.01 : dur;
+      this.modo = "foto";
+      this.deCubo = false;
+      return;
+    }
+    this.de = s;
+    this.para = l;
+    this.k = 0;
+    this.dur = dur;
+    this.modo = "foto";
+    this.deCubo = false;
+  }
+  // o que se mexe agora (porta, persiana, ventilador, móvel arrastado): desenha só o retângulo dele, em resolução total, direto na imagem da tela
+  _vivos(L, itens) {
+    const rd = this.rd, r = this.r, p = rd.pos, cam = rd.cam, X = rd.rw, Y = rd.rh;
+    const Q = [];
+    for (const it of L) {
+      let q = rd._ret(it);
+      const a = it.rAnt;
+      it.rAnt = q;
+      if (a && q) {
+        const x = Math.min(a.x, q.x), y = Math.min(a.y, q.y);
+        q = { x, y, w: Math.max(a.x + a.w, q.x + q.w) - x, h: Math.max(a.y + a.h, q.y + q.h) - y };
+      } else q = q || a;
+      if (!q) continue;
+      q = { ...q };
+      for (let i = 0; i < Q.length; i++) {
+        const b = Q[i];
+        if (q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h) {
+          const x = Math.min(b.x, q.x), y = Math.min(b.y, q.y);
+          q = { x, y, w: Math.max(b.x + b.w, q.x + q.w) - x, h: Math.max(b.y + b.h, q.y + q.h) - y };
+          Q.splice(i, 1);
+          i = -1;
+        }
+      }
+      Q.push(q);
+    }
+    if (!Q.length) return false;
+    const gA = G.uG.value.map((x) => x.clone());
+    if (this.gFoto) G.uG.value.forEach((x, i) => x.copy(this.gFoto[i]));
+    const c0 = rd._c, at = p.at, g = {};
+    for (const k of ["uMip", "uQd", "uSSR", "tPla", "tEsp", "tEsp6", "tAnt", "tZa"]) g[k] = G[k].value;
+    const res = G.uRes.value.clone();
+    const c = rd._c = p.conjunto("viv", X, Y, 4), R2 = rd._planos("fix", X, Y), tv = this.rf.x > 0 && this.rd.r6 > 0;
+    G.uMip.value = -0.3;
+    G.tPla.value = R2.P.texture;
+    G.tEsp.value = R2.E.textures[0];
+    G.tEsp6.value = R2.E.textures[1];
+    rd._ssr(c, true);
+    const sub = (rt, q, e, f) => {
+      const x = Math.floor(q.x * e), y = Math.floor(q.y * e), w = Math.ceil(q.w * e), h = Math.ceil(q.h * e);
+      rt.viewport.set(x, y, w, h);
+      rt.scissor.set(x, y, w, h);
+      rt.scissorTest = true;
+      f();
+      rt.viewport.set(0, 0, rt.width, rt.height);
+      rt.scissor.set(0, 0, rt.width, rt.height);
+      rt.scissorTest = false;
+    };
+    for (const q of Q) {
+      const gx = Math.max(0, q.x - 16 & ~1), gy = Math.max(0, q.y - 16 & ~1), qg = { x: gx, y: gy, w: Math.min(X, q.x + q.w + 16) - gx, h: Math.min(Y, q.y + q.h + 16) - gy };
+      rd._principal(c, cam.projectionMatrix.clone(), qg);
+      const ac2 = r.autoClear;
+      r.autoClear = false;
+      p._usa(c, cam, cam.projectionMatrix);
+      sub(c.ao, qg, 0.5, () => p.pAO.vai(r, c.ao));
+      p.pAB.u.px.value.set(2 / X, 2 / Y);
+      p.u.tA.value = c.ao.texture;
+      sub(c.ao2, qg, 0.5, () => p.pAB.vai(r, c.ao2));
+      const u = this.pJa.u, F3 = this.F;
+      u.tH.value = c.cor.textures[0];
+      u.tH1.value = c.cor.textures[1];
+      u.tA.value = c.ao2.texture;
+      u.tB.value = p.Bu[0].texture;
+      u.tL.value = p.B[3].texture;
+      const A = F3[this.para * 2], B = F3[this.para * 2 + 1];
+      u.uTv.value = 0;
+      sub(A, q, 1, () => this._passo(this.pJa, A));
+      if (tv) {
+        u.uTv.value = this.rf.x;
+        sub(B, q, 1, () => this._passo(this.pJa, B));
+      }
+      if (itens.length) {
+        const m = this._mascara(c);
+        A.scissor.set(q.x, q.y, q.w, q.h);
+        A.scissorTest = true;
+        this._tvs(itens, 0, A);
+        A.scissor.set(0, 0, X, Y);
+        A.scissorTest = false;
+        m();
+      }
+      r.autoClear = ac2;
+    }
+    for (const k in g) G[k].value = g[k];
+    G.uG.value.forEach((x, i) => x.copy(gA[i]));
+    G.uRes.value.copy(res);
+    rd._c = c0;
+    p.at = at;
+    if (at) p._usa(at, cam, cam.projectionMatrix);
+    return true;
+  }
+  // furo onde a TV aparece, com quem está na frente dela
+  _mascara(c) {
+    const u = this.mTV.uniforms, cam = this.rd.cam, m = this.mTV;
+    u.tZ.value = c.cor.depthTexture;
+    u.iVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
+    u.olho.value.copy(cam.position);
+    m.blendSrc = ZeroFactor;
+    m.blendDst = OneFactor;
+    m.blendSrcAlpha = ZeroFactor;
+    m.blendDstAlpha = OneMinusSrcAlphaFactor;
+    return () => {
+      m.blendSrc = OneFactor;
+      m.blendDst = OneMinusSrcAlphaFactor;
+      m.blendSrcAlpha = m.blendDstAlpha = null;
+    };
+  }
+  _face(f, C2 = this.C) {
+    const k = this.camK, d = this.rd.camC[f].dir;
+    k.up.set(d[3], d[4], d[5]);
+    k.position.copy(C2);
+    k.lookAt(C2.x + d[0], C2.y + d[1], C2.z + d[2]);
+    k.updateMatrixWorld(true);
+    k.matrixWorld.compose(k.position, k.quaternion, k.scale);
+    k.matrixWorldInverse.copy(k.matrixWorld).invert();
+    this.fc.uM.value.setFromMatrix4(k.matrixWorld);
+    return k;
+  }
+  _dir(t, a, b, v) {
+    const k = this._face(t.f);
+    return v.set((t.x + a) / this.K * 2 - 1, (t.y + b) / this.K * 2 - 1, -1).applyQuaternion(k.quaternion);
+  }
+  // desenha num pedaço de uma face do cubo
+  _em(p, rt, f, t) {
+    const n = rt.width;
+    this.fc.px.value.set(1 / n, 1 / n);
+    if (t) {
+      const q = n / this.K;
+      rt.viewport.set(t.x * q, t.y * q, q, q);
+      rt.scissor.set(t.x * q, t.y * q, q, q);
+      rt.scissorTest = true;
+    }
+    this._passo(p, rt, f);
+    if (t) {
+      rt.viewport.set(0, 0, n, n);
+      rt.scissor.set(0, 0, n, n);
+      rt.scissorTest = false;
+    }
+  }
+  _mips(rt) {
+    const g = this.r.getContext(), t = this.r.properties.get(rt.texture).__webglTexture;
+    if (!t) return;
+    this.r.state.bindTexture(g.TEXTURE_CUBE_MAP, t);
+    g.generateMipmap(g.TEXTURE_CUBE_MAP);
+    this.r.state.unbindTexture();
+  }
+  _revelaCubo(f, t) {
+    const u = this.pBanho.u;
+    u.tP.value = this.P[0].texture;
+    u.tT.value = this.T[0].texture;
+    u.uRf.value.copy(this.rf);
+    u.uX.value = 0;
+    if (this.eco) {
+      const m = this.pBanho.mat;
+      this._mescla(this.pBanho, "f");
+      m.blendSrc = m.blendSrcAlpha = OneMinusDstAlphaFactor;
+      m.blendDst = m.blendDstAlpha = OneFactor;
+    }
+    const ac2 = this.r.autoClear;
+    if (this.eco) this.r.autoClear = false;
+    this._em(this.pBanho, this.D, f, t);
+    this.r.autoClear = ac2;
+    if (this.eco) this._mescla(this.pBanho, null);
+    if (this.rf.x > 0 && this.rd.r6 > 0) {
+      u.uX.value = 1;
+      this._em(this.pBanho, this.X, f, t);
+    }
+  }
+  _mescla(p, tipo, a) {
+    const m = p.mat;
+    if (!tipo) {
+      m.blending = NoBlending;
+      return;
+    }
+    m.transparent = true;
+    m.blending = CustomBlending;
+    m.blendEquation = AddEquation;
+    if (tipo === "k") {
+      m.blendSrc = m.blendSrcAlpha = ConstantAlphaFactor;
+      m.blendDst = m.blendDstAlpha = OneMinusConstantAlphaFactor;
+      m.blendAlpha = a;
+    } else {
+      m.blendSrc = OneFactor;
+      m.blendDst = OneMinusSrcAlphaFactor;
+      m.blendSrcAlpha = OneFactor;
+      m.blendDstAlpha = OneMinusSrcAlphaFactor;
+    }
+  }
+  // cola a imagem nítida da tela na imagem guardada; se a câmera andou, muda o centro antes
+  *_guarda() {
+    const rd = this.rd, cam = rd.cam, r = this.r, P = cam.position.clone(), at = rd.pos.at, VP = M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), iVP = VP.clone().invert(), para = this.para, am = rd.am;
+    const cam0 = cam.matrixWorldInverse.clone(), P0 = cam.projectionMatrix.clone();
+    const anda = !this.tem || P.distanceTo(this.C) > 4e-3;
+    const i = anda ? 1 : 0, tv = this.rf.x > 0 && this.rd.r6 > 0;
+    const semAc = (f) => {
+      const ac2 = r.autoClear;
+      r.autoClear = false;
+      f();
+      r.autoClear = ac2;
+    };
+    if (anda) {
+      const u2 = this.pMuda.u;
+      for (let f = 0; f < 6; f++) {
+        if (this.tem) {
+          this._face(f, P);
+          u2.tP.value = this.P[0].texture;
+          u2.uO.value.copy(P).sub(this.C);
+          u2.uIt.value = 5;
+          u2.uQual.value = 0;
+          this._em(this.pMuda, this.P[1], f);
+          yield;
+          if (tv) {
+            this._face(f, P);
+            u2.uO.value.copy(P).sub(this.C);
+            u2.uIt.value = 5;
+            u2.uQual.value = 1;
+            u2.tS.value = this.T[0].texture;
+            this._em(this.pMuda, this.T[1], f);
+          }
+          yield;
+          this._face(f, P);
+          u2.uO.value.copy(P).sub(this.C);
+          u2.uIt.value = 5;
+          u2.uQual.value = 1;
+          u2.tP.value = this.P[0].texture;
+          u2.tS.value = this.D.texture;
+          this._em(this.pMuda, this.D2, f);
+          if (tv) {
+            this._face(f, P);
+            u2.tS.value = this.X.texture;
+            this._em(this.pMuda, this.X2, f);
+          }
+        } else for (const c2 of [this.P[1], this.T[1], this.D2, this.X2]) {
+          r.setRenderTarget(c2, f);
+          r.clear();
+        }
+      }
+    }
+    const u = this.pCola.u, H = rd.pos.H[0];
+    const poe = () => {
+      u.tH.value = H.textures[0];
+      u.tH1.value = H.textures[1];
+      u.tZ.value = at.cor.depthTexture;
+      u.VP.value.copy(VP);
+      u.iVP.value.copy(iVP);
+      u.C.value.copy(P);
+      u.uAO.value = 0;
+    };
+    const v = V3();
+    const ve = (t) => {
+      for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) {
+        this._dir(t, a / 2, b / 2, v);
+        v.multiplyScalar(2).add(P).applyMatrix4(cam0);
+        if (v.z > 0) continue;
+        v.applyMatrix4(P0);
+        if (Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05) return true;
+      }
+      return false;
+    };
+    const vis = this.tiles.filter(ve);
+    this._mescla(this.pCola, null);
+    let c = 0;
+    for (const t of vis) {
+      poe();
+      this._face(t.f, P);
+      semAc(() => {
+        u.uQual.value = 0;
+        this._em(this.pCola, this.P[i], t.f, t);
+        if (tv) {
+          u.uQual.value = 1;
+          this._em(this.pCola, this.T[i], t.f, t);
+        }
+      });
+      if (++c % 6 === 0) yield;
+    }
+    this._mips(this.P[i]);
+    yield;
+    if (tv) {
+      this._mips(this.T[i]);
+      yield;
+    }
+    if (anda) {
+      this.P.reverse();
+      this.T.reverse();
+      [this.D, this.D2, this.X, this.X2] = [this.D2, this.D, this.X2, this.X];
+      this.C.copy(P);
+      this.tem = true;
+      for (const t of this.tiles) {
+        t.ver = -1;
+        t.n = 0;
+        t.ok = false;
+      }
+    }
+    c = 0;
+    for (const t of vis) {
+      this._face(t.f);
+      this._revelaCubo(t.f, t);
+      if (vis.includes(t)) {
+        const F3 = this.F;
+        poe();
+        u.tH.value = F3[para * 2].texture;
+        u.tH1.value = F3[para * 2 + 1].texture;
+        this._mescla(this.pCola, "f");
+        semAc(() => {
+          u.uQual.value = 2;
+          this._em(this.pCola, this.D, t.f, t);
+          if (tv) {
+            u.uQual.value = 3;
+            this._em(this.pCola, this.X, t.f, t);
+          }
+        });
+        this._mescla(this.pCola, null);
+      }
+      if (++c % 4 === 0) yield;
+    }
+    const n = am >= 16 ? this.Q : Math.min(4, am);
+    for (const t of vis) {
+      let ok = true;
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        this._dir(t, a, b, v).multiplyScalar(2).add(P).applyMatrix4(cam0);
+        if (v.z > 0) {
+          ok = false;
+          break;
+        }
+        v.applyMatrix4(P0);
+        if (Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.9) ok = false;
+      }
+      if (ok) {
+        t.ver = this.ver;
+        t.n = n;
+        t.ok = true;
+      }
+    }
+  }
+  // desenha um pedaço da sala fora da vista, somando desenhos até ficar tão nítido quanto a tela
+  *_pedaco(t, fino = false) {
+    const rd = this.rd, r = this.r, n0 = (fino ? this.Nd : this.N) / this.K, mg = Math.round(n0 * 0.05) * 2, n = n0 + mg * 2, cam = rd.cam, p = rd.pos, s = t.ver === this.ver ? t.n : 0;
+    const Nf = n0 * this.K, k = this._face(t.f), x0 = (t.x * n0 - mg) / Nf * 2 - 1, y0 = (t.y * n0 - mg) / Nf * 2 - 1, l = 2 * n / Nf, ne = 0.02, j = rd._jit(s + 1, n, n), jx = -j[0] * l / 2, jy = -j[1] * l / 2;
+    k.projectionMatrix.makePerspective((x0 + jx) * ne, (x0 + jx + l) * ne, (y0 + jy + l) * ne, (y0 + jy) * ne, ne, 40);
+    k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
+    const vp = rd._vp.clone(), es = rd.espAt, c0 = rd._c, at = p.at;
+    rd.cam = k;
+    rd._vp.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
+    try {
+      const c = rd._c = p.conjunto("pan", n, n, 0), R2 = rd._planos("pan", n, n);
+      G.uMip.value = s || fino ? -0.8 : -0.3;
+      G.uQd.value = s;
+      rd._piso(R2, k.projectionMatrix);
+      rd._espelho(R2, k.projectionMatrix);
+      G.uSSR.value = 0;
+      const PF = (this._pf ||= M4()).makePerspective((-1 + jx) * ne, (1 + jx) * ne, (1 + jy) * ne, (-1 + jy) * ne, ne, 40);
+      rd._principal(c, k.projectionMatrix, null, { P: PF, x: t.x * n0 - mg, y: t.y * n0 - mg, n: Nf });
+      const ac2 = r.autoClear;
+      r.autoClear = false;
+      p.f = (p.f + 1) % 4096;
+      p.u.fr.value = p.f % 64;
+      p._usa(c, k, k.projectionMatrix);
+      p.pAO.vai(r, c.ao);
+      p.pAB.u.px.value.set(2 / n, 2 / n);
+      p.u.tA.value = c.ao.texture;
+      p.pAB.vai(r, c.ao2);
+      const u = this.pCola.u;
+      u.tH.value = c.cor.textures[0];
+      u.tH1.value = c.cor.textures[1];
+      u.tZ.value = c.cor.depthTexture;
+      u.tA.value = c.ao2.texture;
+      u.uAO.value = 1;
+      k.projectionMatrix.makePerspective(x0 * ne, (x0 + l) * ne, (y0 + l) * ne, y0 * ne, ne, 40);
+      u.VP.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
+      u.iVP.value.copy(u.VP.value).invert();
+      u.C.value.copy(this.C);
+      if (fino) {
+        const q = this.pFino.u;
+        q.tH.value = c.cor.textures[0];
+        q.tA.value = c.ao2.texture;
+        q.tL.value = this.P[0].texture;
+        q.VP.value.copy(u.VP.value);
+        q.C.value.copy(this.C);
+        this._mescla(this.pFino, s ? "k" : null, 1 / (s + 1));
+        this._em(this.pFino, this.D, t.f, t);
+        this._mescla(this.pFino, null);
+        r.autoClear = ac2;
+        t.ver = this.ver;
+        t.n = s + 1;
+        t.ok = true;
+        return;
+      }
+      this._mescla(this.pCola, s ? "k" : null, 1 / (s + 1));
+      u.uQual.value = 0;
+      this._em(this.pCola, this.P[0], t.f, t);
+      if (this.rf.x > 0 && this.rd.r6 > 0) {
+        u.uQual.value = 1;
+        this._em(this.pCola, this.T[0], t.f, t);
+      }
+      this._mescla(this.pCola, null);
+      r.autoClear = ac2;
+    } finally {
+      rd.cam = cam;
+      rd._vp.copy(vp);
+      rd.espAt = es;
+      rd._c = c0;
+      p.at = at;
+    }
+    t.ver = this.ver;
+    t.n = s + 1;
+  }
+  _proximo(ate) {
+    const d = V3();
+    this.rd.cam.getWorldDirection(d);
+    const v = V3();
+    let m = null, me = -99;
+    for (const t of this.tiles) {
+      const n = t.ver === this.ver ? t.n : 0;
+      if (n >= ate) continue;
+      const a = this._dir(t, 0.5, 0.5, v).normalize().dot(d) - n * 0.6 + (t.ver < 0 ? 1 : 0);
+      if (a > me) {
+        me = a;
+        m = t;
+      }
+    }
+    return m;
+  }
+  // versão econômica: primeiro a luz da sala inteira em rascunho, depois cada pedaço já na cor final e no tamanho grande
+  *_fundoEco(ate) {
+    if (this.base !== this.ver) {
+      for (const t of this.tiles) {
+        const v = t.ver, n = t.n, ok = t.ok;
+        t.ver = -1;
+        t.n = 0;
+        yield* this._pedaco(t);
+        t.ver = v;
+        t.n = n;
+        t.ok = ok;
+        yield;
+      }
+      this._mips(this.P[0]);
+      const tv = this.rf.x > 0 && this.rd.r6 > 0;
+      if (tv) this._mips(this.T[0]);
+      yield;
+      for (const t of this.tiles) {
+        this._face(t.f);
+        this._revelaCubo(t.f, t);
+        t.ok = true;
+      }
+      this.base = this.ver;
+      yield;
+    }
+    while (1) {
+      const t = this._proximo(ate);
+      if (!t) break;
+      yield* this._pedaco(t, true);
+      yield;
+    }
+    this.completa = this.ver;
+    this.cheia = ate;
+  }
+  *_fundo(ate) {
+    if (this.eco) {
+      yield* this._fundoEco(ate);
+      return;
+    }
+    this.porRev ||= /* @__PURE__ */ new Set();
+    const L = this.porRev;
+    const ja = this.jaRev ||= /* @__PURE__ */ new Set();
+    const fecha = function* () {
+      if (!L.size) return;
+      const tv = this.rf.x > 0 && this.rd.r6 > 0;
+      this._mips(this.P[0]);
+      if (tv) this._mips(this.T[0]);
+      yield;
+      let c = 0;
+      for (const t of [...L]) {
+        this._face(t.f);
+        this._revelaCubo(t.f, t);
+        t.ok = true;
+        L.delete(t);
+        ja.add(t);
+        if (++c % 4 === 0) yield;
+      }
+    }.bind(this);
+    while (1) {
+      const t = this._proximo(ate);
+      if (!t) break;
+      yield* this._pedaco(t);
+      L.add(t);
+      yield;
+      if (L.size >= 8) {
+        yield* fecha();
+        yield;
+      }
+    }
+    yield* fecha();
+    {
+      let c = 0;
+      for (const t of [...ja]) {
+        this._face(t.f);
+        this._revelaCubo(t.f, t);
+        ja.delete(t);
+        if (++c % 4 === 0) yield;
+      }
+    }
+    this.completa = this.ver;
+    this.cheia = ate;
+  }
+  // ---- sala já pronta que vem junto com o site: cor final, luz da TV e distância, no tamanho máximo
+  // desenha a sala inteira deste ponto com todos os passos (usado para preparar os arquivos)
+  async gera() {
+    const rd = this.rd, g = this.r.getContext(), W = (ms) => new Promise((k) => setTimeout(k, ms));
+    this.trava = true;
+    this.passos = null;
+    for (let i = 0; i < 2; i++) {
+      rd.luz.dur = 1e-3;
+      rd.mudou = true;
+      rd._comum(1);
+    }
+    this.C.copy(rd.cam.position);
+    this.tem = true;
+    this.porRev = /* @__PURE__ */ new Set();
+    for (const c of [this.P[0], this.T[0]]) for (let f = 0; f < 6; f++) {
+      this.r.setRenderTarget(c, f);
+      this.r.clear();
+    }
+    for (const t of this.tiles) {
+      t.ver = -1;
+      t.n = 0;
+    }
+    const px = new Uint8Array(4);
+    let n = 0;
+    for (const _ of this._fundo(this.Q)) {
+      this.r.setRenderTarget(null);
+      g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
+      this.feito = ++n;
+      await W(1);
+    }
+    for (let f = 0; f < 6; f++) {
+      this._face(f);
+      this._revelaCubo(f);
+    }
+    return this.exporta();
+  }
+  async exporta() {
+    const r = this.r, out = { p: this.C.toArray(), rf: this.rf.x, n: this.N, f: [] };
+    const canvas = (n) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = n;
+      return c;
+    };
+    const webp = (c, q) => new Promise((k) => c.toBlob(async (b) => {
+      const a = new Uint8Array(await b.arrayBuffer());
+      let s = "";
+      for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768));
+      k(btoa(s));
+    }, "image/webp", q));
+    for (let f = 0; f < 6; f++) {
+      r.setRenderTarget(null);
+      const n = this.D.width, A = new Uint8Array(n * n * 4);
+      r.readRenderTargetPixels(this.D, 0, 0, n, n, A, f);
+      let c = canvas(n);
+      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(A.buffer), n, n), 0, 0);
+      const cor = await webp(c, 0.9), nP = this.N;
+      let tv = null;
+      if (this.rf.x > 0) {
+        const m2 = n / 2, B = new Uint8Array(m2 * m2 * 4);
+        r.readRenderTargetPixels(this.X, 0, 0, m2, m2, B, f);
+        for (let i = 3; i < B.length; i += 4) B[i] = 255;
+        c = canvas(m2);
+        c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(B.buffer), m2, m2), 0, 0);
+        const c2 = canvas(768);
+        c2.getContext("2d").drawImage(c, 0, 0, 768, 768);
+        tv = await webp(c2, 0.82);
+      }
+      const H = new Uint16Array(nP * nP * 4);
+      r.readRenderTargetPixels(this.P[0], 0, 0, nP, nP, H, f);
+      const m = 640, Z = new Uint8ClampedArray(m * m * 4);
+      for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) {
+        const h = DataUtils.fromHalfFloat(H[(((y + 0.5) * nP / m | 0) * nP + ((x + 0.5) * nP / m | 0)) * 4 + 3]);
+        const v = Math.max(0, Math.min(4095, Math.round(Math.log(Math.max(h, 0.03) / 0.03) / Math.log(500) * 4095))), i = (y * m + x) * 4;
+        Z[i] = v >> 4;
+        Z[i + 1] = (v & 15) * 16;
+        Z[i + 3] = 255;
+      }
+      c = canvas(m);
+      c.getContext("2d").putImageData(new ImageData(Z, m, m), 0, 0);
+      out.f.push([cor, tv, await webp(c, 1)]);
+    }
+    return out;
+  }
+  async importa(url, inf) {
+    const b = new Uint8Array(await (await fetch(url)).arrayBuffer()), v = new DataView(b.buffer);
+    let o = 0;
+    const I = [];
+    for (let i = 0; i < 18; i++) {
+      const n = v.getUint32(o, true);
+      o += 4;
+      I.push(n ? createImageBitmap(new Blob([b.subarray(o, o + n)], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null);
+      o += n;
+    }
+    return { inf, im: await Promise.all(I) };
+  }
+  // entra com uma sala pronta; se já havia imagem na tela, dissolve de uma para a outra
+  // uma face por quadro: a tela segura a foto de agora e depois dissolve para a sala nova, sem engasgo
+  async usaPronta({ inf, im }, { suave: suave2 = false, vale = () => true } = {}) {
+    const cam = this.rd.cam, r = this.r;
+    cam.updateMatrixWorld();
+    this.passos = null;
+    const sai = suave2 && this.modo !== "nada";
+    let s = 0;
+    if (sai) {
+      s = [0, 1, 2].find((i) => i !== this.para && i !== this.de);
+      this.pn.uK.value.set(0, 0, 0);
+      if (this.modo === "pano") {
+        this._base(cam);
+        const x = this.pTira.u;
+        for (const q of [0, 1]) {
+          x.uX.value = q;
+          this._passo(this.pTira, this.F[s * 2 + q]);
+        }
+      } else if (this.modo === "real") {
+        this._mostra(this.F[s * 2], 0);
+        this._mostra(this.F[s * 2 + 1], 0);
+      } else {
+        this._mistura(this.F[s * 2]);
+        this._mistura(this.F[s * 2 + 1]);
+      }
+      this.de = this.para = s;
+      this.k = 1;
+      this.modo = "foto";
+      this.deCubo = false;
+      this.trocando = true;
+    }
+    const W = () => sai && suave2 !== "ja" ? new Promise((k) => {
+      let ja = false;
+      const f = () => {
+        if (!ja) {
+          ja = true;
+          k();
+        }
+      };
+      requestAnimationFrame(f);
+      setTimeout(f, 80);
+    }) : null;
+    this.pLe ||= new Passe(`out vec4 o;uniform sampler2D t,z;uniform vec2 px;uniform float q;float d(ivec2 p){vec4 c=texelFetch(z,clamp(p,ivec2(0),textureSize(z,0)-1),0);return .03*pow(500.,(floor(c.r*255.+.5)*16.+floor(c.g*255./16.+.5))/4095.);}void main(){vec2 u=gl_FragCoord.xy*px;vec3 c=texture(t,u).rgb;if(q<.5){o=vec4(c,1.);return;}vec2 s=u*vec2(textureSize(z,0))-.5,f=fract(s);ivec2 p=ivec2(floor(s));float a=d(p),b=d(p+ivec2(1,0)),e=d(p+ivec2(0,1)),g=d(p+1);float mi=min(min(a,b),min(e,g)),ma=max(max(a,b),max(e,g));float w=ma-mi<mi*.06?mix(mix(a,b,f.x),mix(e,g,f.x),f.y):d(ivec2(floor(s+.5)));o=vec4(pow(c,vec3(2.4))*.6,w);}`, { t: U(null), z: U(null), px: this.fc.px, q: U(0) });
+    const T2 = (x) => {
+      const t = new Texture(x);
+      t.flipY = false;
+      t.generateMipmaps = false;
+      t.minFilter = t.magFilter = LinearFilter;
+      t.colorSpace = NoColorSpace;
+      t.needsUpdate = true;
+      return t;
+    }, u = this.pLe.u;
+    for (let f = 0; f < 6; f++) {
+      await W();
+      const c = T2(im[f * 3]), x = im[f * 3 + 1] && T2(im[f * 3 + 1]), z = T2(im[f * 3 + 2]);
+      z.minFilter = z.magFilter = NearestFilter;
+      u.t.value = c;
+      u.z.value = z;
+      u.q.value = 0;
+      this._em(this.pLe, this.D, f);
+      u.q.value = 1;
+      this._em(this.pLe, this.P[0], f);
+      u.q.value = 0;
+      if (x) {
+        u.t.value = x;
+        this._em(this.pLe, this.X, f);
+      } else {
+        r.setRenderTarget(this.X, f);
+        r.clear();
+      }
+      for (const t of [c, x, z]) t && t.dispose();
+    }
+    for (const b of im) b?.close?.();
+    await W();
+    this._mips(this.P[0]);
+    this.rf.setScalar(inf.rf || 0);
+    this.C.fromArray(inf.p);
+    this.tem = true;
+    for (const t of this.tiles) {
+      t.ver = -1;
+      t.n = 0;
+      t.ok = true;
+    }
+    this.base = -1;
+    this.guardada = this.completa = null;
+    this.cheia = 0;
+    this.trocando = false;
+    this.medida = false;
+    this.itA = null;
+    if (sai) {
+      cam.updateMatrixWorld();
+      const l = [0, 1, 2].find((i) => i !== s);
+      this._base(cam);
+      const x = this.pTira.u;
+      for (const q of [0, 1]) {
+        x.uX.value = q;
+        this._passo(this.pTira, this.F[l * 2 + q]);
+      }
+      this.de = s;
+      this.para = l;
+      this.k = 0;
+      this.dur = 0.55;
+      this.modo = "foto";
+      this.deCubo = true;
+    } else this.modo = "pano";
+    this.vpF = null;
+    this.novaTela = true;
+    r.setRenderTarget(null);
+    return true;
+  }
+  // segura na tela o que se vê agora, sem copiar nada da placa: a troca de cômodo não trava e depois dissolve para o novo
+  seguraTela() {
+    if (this.modo === "nada" || !this.F.length) return false;
+    this.rd.cam.updateMatrixWorld();
+    this.passos = null;
+    this.fila = null;
+    const s = [0, 1, 2].find((i) => i !== this.para && i !== this.de);
+    if (this.modo === "pano") {
+      this._base(this.rd.cam);
+      const x = this.pTira.u;
+      for (const q of [0, 1]) {
+        x.uX.value = q;
+        this._passo(this.pTira, this.F[s * 2 + q]);
+      }
+    } else {
+      const k = this.pn.uK.value.clone();
+      this.pn.uK.value.set(0, 0, 0);
+      if (this.modo === "real") {
+        this._mostra(this.F[s * 2], 0);
+        this._mostra(this.F[s * 2 + 1], 0);
+      } else {
+        this._mistura(this.F[s * 2]);
+        this._mistura(this.F[s * 2 + 1]);
+      }
+      this.pn.uK.value.copy(k);
+    }
+    this.de = this.para = s;
+    this.k = 1;
+    this.modo = "foto";
+    this.deCubo = false;
+    this.vpF = null;
+    this.trocando = true;
+    this.r.setRenderTarget(null);
+    return true;
+  }
+  // muda de cômodo: a imagem do cômodo anterior não serve para o novo
+  larga() {
+    this.passos = null;
+    this.fila = null;
+    this.tem = false;
+    this.guardada = this.completa = null;
+    this.cheia = 0;
+    this.porRev = null;
+    this.reOk = false;
+    for (const e of this.Re) e.ok = false;
+    this.medida = false;
+    this.itR = this.itA = null;
+    for (const t of this.tiles) {
+      t.ver = -1;
+      t.n = 0;
+      t.ok = false;
+    }
+    this.rd.pos.primeira = true;
+    if (this.modo === "pano" || this.modo === "real") this.modo = "nada";
+  }
+  // a pessoa passou pela porta: tudo que já está desenhado continua valendo, só muda a origem das contas. M: posição antiga -> nova
+  mudaSala(M) {
+    const rd = this.rd, I = M.clone().invert(), R2 = new Quaternion().setFromRotationMatrix(M), vp = (m) => m && m.multiply(I);
+    this.passos = null;
+    this.fila = null;
+    this.itR = null;
+    this.C.applyMatrix4(M);
+    for (const e of this.Re) {
+      vp(e.VP);
+      e.iVP.premultiply(M);
+      e.p.applyMatrix4(M);
+      e.cam.matrixWorld.premultiply(M);
+      e.cam.matrixWorldInverse.multiply(I);
+      e.cam.position.applyMatrix4(M);
+    }
+    for (const k of ["vpF", "vpU", "vpM"]) vp(this[k]);
+    for (const k of ["_vp", "vpA", "vpS"]) vp(rd[k]);
+    rd.pos.hist = 0;
+    this._qA?.premultiply(R2);
+    if (this.vel0) this.vel0 = null;
+    this.as = null;
+    this.ch = rd.luz.chegada;
+    this.gFoto = this.gAm = null;
+    this.miF?.clear();
+    this.refaz = true;
+    this.guardada = null;
+    rd.am = 0;
+    rd.espAt = null;
+    if (this.itA) this.itA = this._aquece();
+    rd.tAcos = 2.5;
+    this.wbSuja = true;
+    if (this.tem && Math.abs(R2.w) < 0.99999) this._gira(new Matrix3().setFromMatrix4(I));
+  }
+  _gira(R2) {
+    const r = this.r;
+    this.pGira ||= new Passe(`out vec4 o;uniform samplerCube t;uniform mat3 uM,R;uniform vec2 px;void main(){o=textureLod(t,R*normalize(uM*vec3(gl_FragCoord.xy*px*2.-1.,-1.)),0.);}`, { t: U(null), R: U(new Matrix3()), ...this.fc });
+    const u = this.pGira.u;
+    u.R.value.copy(R2);
+    const G2 = [[this.P[0], this.P[1]], [this.T[0], this.T[1]], [this.D, this.D2], [this.X, this.X2]];
+    for (const [a, b] of G2) {
+      u.t.value = a.texture;
+      for (let f = 0; f < 6; f++) {
+        this._face(f);
+        this._em(this.pGira, b, f);
+      }
+    }
+    this.P.reverse();
+    this.T.reverse();
+    [this.D, this.D2, this.X, this.X2] = [this.D2, this.D, this.X2, this.X];
+    this._mips(this.P[0]);
+    this._mips(this.T[0]);
+    const ok = this.tiles.every((t) => t.ok);
+    for (const t of this.tiles) {
+      t.ver = -1;
+      t.n = 0;
+      t.ok = ok;
+    }
+    this.completa = null;
+    this.cheia = 0;
+    r.setRenderTarget(null);
+  }
+  // ---- movimento de verdade
+  _mostra(alvo, v) {
+    const e = this.Re[this.iR], u = this.pMostra.u, cam = this.rd.cam;
+    this._base(cam);
+    u.tR.value = e.rt.texture;
+    u.tZ.value = e.cj.cor.depthTexture;
+    u.VPr.value.copy(e.VP);
+    u.iVPr.value.copy(e.iVP);
+    u.E.value.copy(e.p);
+    (this.vpM ||= M4()).copy(cam.matrixWorld).setPosition(u.E.value).invert().premultiply(cam.projectionMatrix);
+    u.Cr.value.copy(e.p);
+    {
+      const o = this.Re[1 - this.iR];
+      u.uR2.value = o.ok && o.p.distanceTo(e.p) < 4e-3 ? 1 : 0;
+      if (o.ok) {
+        u.tR2.value = o.rt.texture;
+        u.VPr2.value.copy(o.VP);
+      } else u.tR2.value = e.rt.texture;
+    }
+    u.pr.value.set(1 / e.rt.width, 1 / e.rt.height);
+    const V2 = this.rd._vp.elements;
+    u.uDir.value = e.VP.elements.every((x, i) => Math.abs(x - V2[i]) < 1e-5) ? 1 : 0;
+    u.uV.value = v;
+    this._passo(this.pMostra, alvo);
+  }
+  // tudo que aparece agora já está na imagem guardada, vista deste mesmo ponto? então girar só lê a imagem
+  _panoServe() {
+    if (!this.tem) return false;
+    if (this.eco && this.h * this.rd.cam.projectionMatrix.elements[5] > this.Nd * 1.75 && this.medida) return false;
+    const cam = this.rd.cam, P = this._pp ||= V3(), v = this._pv ||= V3(), q = this._pq ||= V3();
+    P.setFromMatrixPosition(cam.matrixWorld);
+    if (P.distanceTo(this.C) > 4e-3) return false;
+    let falta = false;
+    for (const t of this.tiles) if (!t.ok) {
+      falta = true;
+      break;
+    }
+    if (!falta) return true;
+    const F3 = [1, 1];
+    void F3;
+    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+      v.set(x / 4 * 1.02, y / 4 * 1.02, 0.5).applyMatrix4(cam.projectionMatrixInverse).applyMatrix4(cam.matrixWorld).sub(P).normalize();
+      for (let f = 0; f < 6; f++) {
+        const k = this._quad(f);
+        q.copy(v).applyQuaternion(k);
+        if (q.z >= 0 || Math.abs(q.x) > -q.z || Math.abs(q.y) > -q.z) continue;
+        const a = Math.min(this.K - 1, (q.x / -q.z * 0.5 + 0.5) * this.K | 0), b = Math.min(this.K - 1, (q.y / -q.z * 0.5 + 0.5) * this.K | 0);
+        if (!this.tiles[f * this.K * this.K + b * this.K + a].ok) return false;
+        break;
+      }
+    }
+    return true;
+  }
+  _quad(f) {
+    this._qs ||= [];
+    if (!this._qs[f]) {
+      this._face(f);
+      this._qs[f] = this.camK.quaternion.clone().invert();
+    }
+    return this._qs[f];
+  }
+  // um desenho da sala inteira do ponto da câmera agora: em uma vez na placa rápida, em pedaços na lenta (com folga em volta, para girar sem borda vazia)
+  *_real() {
+    const t0 = performance.now(), rd = this.rd, r = this.r, cam0 = rd.cam, p = rd.pos, T2 = this.fatR, esc = T2 > 3 ? 1.42 : T2 > 1 ? 1.18 : 1, i = 1 - this.iR, e = this.Re[i], w = Math.max(2, Math.round(rd.rw * esc)), h = Math.max(2, Math.round(rd.rh * Math.min(esc, 1.18))), k = e.cam;
+    cam0.updateMatrixWorld();
+    if (!e.cj || e.cj.w !== w || e.cj.h !== h) {
+      p._solta(e.cj);
+      e.rt?.dispose();
+      e.cj = p._conj(w, h, 0);
+      e.rt = new WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
+      e.rt.texture.colorSpace = NoColorSpace;
+      e.ok = false;
+    }
+    k.layers.mask = cam0.layers.mask;
+    k.near = cam0.near;
+    k.far = cam0.far;
+    k.matrixWorld.copy(cam0.matrixWorld);
+    k.position.setFromMatrixPosition(k.matrixWorld);
+    k.quaternion.setFromRotationMatrix(k.matrixWorld);
+    if (T2 > 1 && this.giro && performance.now() - this.ultMov < 120) {
+      const q = this.giro, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), z = Math.min(0.62, a * (this.durR || 60) * 1.4);
+      if (a > 1e-6 && z > 2e-3) {
+        const s = Math.sign(q.w) || 1, v = V3().set(q.x * s, q.y * s, q.z * s).normalize();
+        k.quaternion.premultiply(new Quaternion().setFromAxisAngle(v, z));
+        k.matrixWorld.compose(k.position, k.quaternion, k.scale.set(1, 1, 1));
+      }
+    }
+    k.matrixWorldInverse.copy(k.matrixWorld).invert();
+    k.projectionMatrix.copy(cam0.projectionMatrix);
+    if (T2 > 1) {
+      k.projectionMatrix.elements[0] /= esc;
+      k.projectionMatrix.elements[5] /= Math.min(esc, 1.18);
+    }
+    k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
+    const VP = M4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse), tq = G.uT.value;
+    const com = (f) => {
+      const c0 = rd._c, at = p.at, g = {};
+      for (const n of ["uMip", "uQd", "uSSR", "uPan", "uT", "tEsp", "tEsp6"]) g[n] = G[n].value;
+      const res = G.uRes.value.clone();
+      rd.cam = k;
+      rd._c = e.cj;
+      try {
+        G.uT.value = tq;
+        G.uMip.value = 0;
+        G.uQd.value = 0;
+        G.uSSR.value = 0;
+        G.uPan.value = this.tem ? this.medida ? 2 : 1 : 0;
+        G.uPanC.value.copy(this.C);
+        G.tPan.value = this.P[0].texture;
+        f();
+      } finally {
+        rd.cam = cam0;
+        rd._c = c0;
+        p.at = at;
+        for (const n in g) G[n].value = g[n];
+        G.uRes.value.copy(res);
+      }
+    };
+    const R2 = rd._planos("and", w, h), vp0 = rd._vp.clone(), es0 = rd.espAt;
+    let es = null;
+    com(() => {
+      G.uPan.value = 0;
+      rd._vp.copy(VP);
+      try {
+        rd._espelho(R2, k.projectionMatrix);
+        es = rd.espAt;
+      } finally {
+        rd._vp.copy(vp0);
+        rd.espAt = es0;
+      }
+    });
+    if (es && T2 > 1) yield;
+    const nx = Math.max(1, Math.round(Math.sqrt(T2 * w / h))), ny = Math.max(1, Math.ceil(T2 / nx));
+    for (let n = 0; n < nx * ny; n++) {
+      const a = n % nx, b = n / nx | 0, x = Math.floor(w * a / nx), y = Math.floor(h * b / ny);
+      com(() => {
+        G.tEsp.value = R2.E.textures[0];
+        G.tEsp6.value = R2.E.textures[1];
+        const ea = rd.espAt;
+        rd.espAt = es;
+        rd._principal(e.cj, k.projectionMatrix.clone(), nx * ny === 1 ? null : { x, y, w: Math.floor(w * (a + 1) / nx) - x, h: Math.floor(h * (b + 1) / ny) - y });
+        rd.espAt = ea;
+      });
+      if (n < nx * ny - 1) yield;
+    }
+    {
+      const ac2 = r.autoClear, at = p.at;
+      r.autoClear = false;
+      p._usa(e.cj, k, k.projectionMatrix);
+      p.pAO.vai(r, e.cj.ao);
+      p.pAB.u.px.value.set(2 / w, 2 / h);
+      p.u.tA.value = e.cj.ao.texture;
+      p.pAB.vai(r, e.cj.ao2);
+      r.autoClear = ac2;
+      p.at = at;
+      if (at) p._usa(at, cam0, cam0.projectionMatrix);
+    }
+    const u = this.pReal.u;
+    u.tA.value = e.cj.ao2.texture;
+    this._base(cam0);
+    u.tH.value = e.cj.cor.textures[0];
+    u.tH1.value = e.cj.cor.textures[1];
+    u.tZ.value = e.cj.cor.depthTexture;
+    u.iVP.value.copy(VP).invert();
+    u.pr.value.set(1 / w, 1 / h);
+    u.uO.value.copy(k.position).sub(this.C);
+    u.uSo.value = (this.segura || !this.medida) && this.tem ? 1 : 0;
+    this.rf0.copy(this.rf);
+    {
+      const a = Math.ceil(w / 16), b = Math.ceil(h / 16);
+      if (!this.Rz || this.Rz[0].width !== a || this.Rz[0].height !== b) {
+        this.Rz?.forEach((x) => x.dispose());
+        this.Rz = [0, 1].map(() => new WebGLRenderTarget(a, b, { depthBuffer: false, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }));
+      }
+      const v = this.pRg.u;
+      v.tH.value = u.tH.value;
+      v.tZ.value = u.tZ.value;
+      v.tA.value = u.tA.value;
+      this._passo(this.pRg, this.Rz[0]);
+      this.pRb.u.t.value = this.Rz[0].texture;
+      this._passo(this.pRb, this.Rz[1]);
+      u.tRz.value = this.Rz[1].texture;
+    }
+    this._passo(this.pReal, e.rt);
+    e.VP.copy(VP);
+    e.iVP.copy(u.iVP.value);
+    e.p.copy(k.position);
+    e.ok = true;
+    this.iR = i;
+    this.reOk = true;
+    this.durR = (this.durR || 60) * 0.6 + Math.min(900, performance.now() - t0) * 0.4;
+  }
+  // regula o tamanho da fatia pelo tempo que a placa leva
+  _anda() {
+    const g = this.r.getContext();
+    if (this.feR) {
+      const s = g.clientWaitSync(this.feR, 0, 0), ms = performance.now() - this.tR;
+      if (s === g.TIMEOUT_EXPIRED && ms < 4e3) return;
+      g.deleteSync(this.feR);
+      this.feR = null;
+      this.msR += (ms - this.msR) * 0.3;
+      if (++this.nR > 3) {
+        this.nR = 0;
+        if (this.msR > 42 && this.fatR < 16) {
+          this.fatR = Math.ceil(this.fatR * 1.5);
+          this.msR = 30;
+        } else if (this.msR < 20 && this.fatR > 1) {
+          this.fatR--;
+          this.msR = 30;
+        }
+      }
+    }
+    this.itR ||= this._real();
+    if (this.itR.next().done) this.itR = null;
+    this.r.setRenderTarget(null);
+    this.feR = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    g.flush();
+    this.tR = performance.now();
+  }
+  // nunca enfileira trabalho: só manda o próximo pedaço quando o anterior terminou, e regula o tamanho da fatia
+  _livre() {
+    const g = this.r.getContext();
+    if (!this.fe) return true;
+    const s = g.clientWaitSync(this.fe, 0, 0);
+    if (s === g.TIMEOUT_EXPIRED && performance.now() - this.tf < 4e3) return false;
+    if (s === g.TIMEOUT_EXPIRED) {
+      g.deleteSync(this.fe);
+      this.fe = null;
+      return true;
+    }
+    const ms = this.ms = performance.now() - this.tf;
+    g.deleteSync(this.fe);
+    this.fe = null;
+    if (this.eraFatia) {
+      const q = this.rd.q;
+      this.custo += (ms - this.custo) * 0.25;
+      if (++this.nf > 6) {
+        this.nf = 0;
+        if (this.custo > 60 && q.fatias < 24) q.fatias = Math.ceil(q.fatias * 1.35);
+        else if (this.custo < 30 && q.fatias > 1) q.fatias = Math.max(1, Math.floor(q.fatias * 0.75));
+      }
+    }
+    return true;
+  }
+  _trabalha() {
+    const g = this.r.getContext(), fim = this.passos.next().done;
+    this.r.setRenderTarget(null);
+    this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    g.flush();
+    this.tf = performance.now();
+    this.eraFatia = this.tipo === "am";
+    if (fim) this.passos = null;
+    return fim;
+  }
+  _poe(tipo, it) {
+    this.tipo = tipo;
+    this.passos = it;
+  }
+  quadro(dt, { animando = false, vivos: vivos2 = [], mini = [], telaNova = false, itens = [], sempre = false } = {}) {
+    const rd = this.rd, cam = rd.cam, ag = performance.now(), alvoAm = rd.q.amostras;
+    if (this.trava) return false;
+    if (this.quieta) {
+      rd.mudou = true;
+      return false;
+    }
+    this.tamanho(rd.rw, rd.rh);
+    if (this.trocando) {
+      this._atual(null);
+      this.r.setRenderTarget(null);
+      return false;
+    }
+    rd.luz.dur = 1e-3;
+    rd.dtReal = dt;
+    if (this.wbSuja && rd.tAcos <= 0) {
+      this.wbSuja = false;
+      rd.mudou = true;
+    }
+    const lz = rd._comum(1), cm = rd._camMexeu(), kt = this._luzTV();
+    const as = rd.grupos.map((g, i) => i === rd.viva ? -1 : g.map((x) => x.toFixed(3)).join()).join("|");
+    const mexe = vivos2.length > 0 && this.modo === "foto" && this.k >= 1 && !cm;
+    if (mexe) {
+      this.depois = true;
+      rd.mudou = false;
+      animando = false;
+    } else if (this.depois && !vivos2.length) {
+      this.depois = false;
+      rd.mudou = true;
+    }
+    let muda2 = rd.mudou || animando || this.tvNova || this.as != null && as !== this.as;
+    this.as = as;
+    this.tvNova = false;
+    const ch = rd.luz.chegada;
+    if (ch && ch !== this.ch) {
+      this.ch = ch;
+      if (ch.i === 0 || ch.i === 2 || ch.fim) muda2 = true;
+    }
+    if (this.segura && (ch?.i >= 1 || ch?.fim) && !this.ocupada?.()) this.segura = false;
+    if ((this.tem || rd.sala.crua) && !this.medida && !this.segura && !this.ocupada?.() && ch) {
+      this.itA ||= this._aquece();
+      if (!cm && ag - this.ultMov > 140 && this._livre() && !this.passos) {
+        const g = this.r.getContext();
+        this.itA?.next();
+        this.r.setRenderTarget(null);
+        this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        g.flush();
+        this.tf = ag;
+        this.eraFatia = false;
+      }
+    }
+    rd.mudou = rd.fraco = false;
+    if (muda2) {
+      this.pend = true;
+      if (!(this.passos && this.tipo === "am" && rd.cuboSujo > 0)) {
+        rd.cuboSujo = 6;
+        rd.face = 0;
+      }
+    }
+    {
+      const q = this._qA ||= new Quaternion(), n = (this._qN ||= new Quaternion()).setFromRotationMatrix(cam.matrixWorld), d = Math.max(4, ag - (this._tA || ag - 16));
+      if (cm) {
+        const g = n.clone().multiply(q.clone().invert());
+        const a = 2 * Math.acos(Math.min(1, Math.abs(g.w))) / d, s = Math.sqrt(Math.max(1e-12, 1 - g.w * g.w)), e = Math.sign(g.w) || 1;
+        const h = Math.sin(a / 2);
+        this.giro = new Quaternion(g.x / s * h * e, g.y / s * h * e, g.z / s * h * e, Math.cos(a / 2));
+      }
+      q.copy(n);
+      this._tA = ag;
+    }
+    if (cm) {
+      this.ultMov = ag;
+      if (this.tipo !== "guarda") this.passos = null;
+      rd.am = 0;
+      this.refaz = true;
+      if (this.salto) {
+        this.salto = false;
+        if (this.modo === "foto" && this.vpU) this.vpF = this.vpU.clone();
+      } else {
+        const nasce = !(this.monta ? this.monta() : this.ocupada?.()) && this.r.info.programs?.length > 0;
+        if (this._panoServe() || !nasce) {
+          if (this.tem && this.modo !== "pano") {
+            this.vpF = null;
+            this.modo = "pano";
+            this.deCubo = this.segura;
+          }
+          this.reOk = false;
+          this.itR = null;
+        } else {
+          if (!this.medida && !this.segura && this.tem) this._medeJa();
+          if (this.modo !== "real") this.reOk = false;
+          this._anda();
+          if (this.reOk) {
+            this.modo = "real";
+            this.vpF = null;
+            this.deCubo = false;
+          } else if (this.tem && this.modo !== "pano") {
+            this.vpF = null;
+            this.modo = "pano";
+            this.deCubo = this.segura;
+          }
+        }
+      }
+    } else if (this.modo === "real" && (this.itR || this.Re[this.iR].VP.elements.some((x, i) => Math.abs(x - rd._vp.elements[i]) > 1e-5)) && !this.passos) {
+      this._anda();
+      this.novaTela = true;
+    } else if (this.itR && (this.modo !== "real" || this.passos)) this.itR = null;
+    const parado = ag - this.ultMov > 90;
+    rd.quietos = parado ? rd.quietos + 1 : 0;
+    let novo = cm || this.novaTela;
+    this.novaTela = false;
+    if (this.modo === "foto" && this.k < 1) {
+      this.k = Math.min(1, this.k + dt / this.dur);
+      novo = true;
+    }
+    const fm = this.miF ||= /* @__PURE__ */ new Set();
+    for (const i of mini) fm.add(i);
+    for (const i of fm) if (!i.g.parent) fm.delete(i);
+    const L = mexe ? vivos2 : !this.pend && fm.size && rd.am >= ([...fm].some((i) => !i.brisa) ? Math.min(4, alvoAm) : alvoAm) ? [...fm] : [];
+    if (L.length && this.modo === "foto" && this.k >= 1 && !cm && this.tipo !== "entra" && (this.vez = !this.vez || mexe) && this._livre()) {
+      if (mexe) this.passos = null;
+      else fm.clear();
+      if (this._vivos(L, itens)) {
+        const g = this.r.getContext();
+        this.r.setRenderTarget(null);
+        this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        g.flush();
+        this.tf = ag;
+        this.eraFatia = false;
+        novo = true;
+      }
+    } else if ((parado || !this.tem) && !mexe && !this.segura && !this.espera && (!this.itA || /* longe do ponto da imagem guardada ela estica: a certa vem primeiro */
+    !rd.sala.crua && cam.position.distanceTo(this.C) > 0.3) && this._livre()) {
+      if (this.pend && this.passos && this.tipo === "fundo") this.passos = null;
+      if (!this.passos) {
+        if (this.mostrar) {
+          const d = this.mostrar;
+          this.mostrar = 0;
+          this._poe("entra", this._entra(itens, d));
+        } else if (this.pend || this.refaz) {
+          if (this.pend) this.ver++;
+          this.pend = this.refaz = false;
+          rd.am = 0;
+          rd.pos.hist = 0;
+          this.gAm = G.uG.value.map((x) => x.clone());
+          this._poe("am", (function* () {
+            while (rd.cuboSujo > 0) {
+              rd._cubo(1);
+              yield;
+            }
+            for (const s of rd.salas) if (s.viu && s.pronta) while (s.cuboSujo > 0) {
+              rd._cubo(1, s);
+              yield;
+            }
+            yield* rd._amostra();
+          })());
+        } else if (rd.am >= 4 && this.guardada !== this.ver + "a" && this.guardada !== this.ver + "b" || cam.position.distanceTo(this.C) > 4e-3 && rd.am >= 1) {
+          this.guardada = this.ver + "a";
+          this._poe("guarda", this._guarda());
+        } else if (this.completa !== this.ver && rd.am >= 4) this._poe("fundo", this._fundo(1));
+        else if (rd.am < alvoAm) this._poe("am", rd._amostra());
+        else if (this.guardada !== this.ver + "b") {
+          this.guardada = this.ver + "b";
+          this._poe("guarda", this._guarda());
+        } else if (this.cheia !== this.Q || this.chV !== this.ver) {
+          this.chV = this.ver;
+          this._poe("fundo", this._fundo(this.Q));
+        }
+      }
+      if (this.passos) {
+        const t = this.tipo;
+        if (this._trabalha()) {
+          if (t === "am") {
+            const a = rd.am;
+            if (a === 1 && !this.deCubo || a === 4 && !this.deCubo || a === 12 || a === alvoAm) this.mostrar = a === 1 ? 0.45 : 0.25;
+          } else if (t === "entra") {
+            novo = true;
+            this.medida = !this.segura;
+            this.vpF = null;
+            this.gFoto = this.gAm;
+          }
+        }
+      }
+    }
+    this.pn.uK.value.copy(kt);
+    const mudaTV = kt.distanceToSquared(this.kV || (this.kV = V3())) > 1e-6;
+    if (novo || telaNova || mudaTV || sempre) {
+      this.kV.copy(kt);
+      this.pn.uK.value.copy(kt);
+      if (this.modo !== "nada") {
+        this._atual(null);
+        if (itens.length) this._tvs(itens, this.modo === "real" ? 3 : this.modo === "pano" || this.deCubo ? 2 : 1, null);
+      }
+    }
+    this.r.setRenderTarget(null);
+    return parado && !this.passos && rd.am >= alvoAm;
+  }
+};
+
+// v2/js/regras/luminarias.js
+var COR2 = /* @__PURE__ */ new Set(["hexagonos", "barra_led", "fita_led", "led_tv55", "led_tv65", "led_tv75", "rack_flutuante"]);
+var FIXA = { vela: "Vela não tem regulagem: só acende e apaga.", at_luzinhas: "Este cordão não tem regulagem: só liga e desliga.", nicho_led: "Esta fita é só de efeito, sem regulagem: liga e desliga.", prateleira_led: "Esta fita é só de efeito, sem regulagem: liga e desliga." };
+function regula(o, c) {
+  if (FIXA[o]) return { forca: false, cor: false, txt: FIXA[o] };
+  const luz = !!(c && (c.lm || c.classe === "ledtv"));
+  return { forca: luz, cor: luz && COR2.has(o), txt: null };
+}
+var CORES_LED = [["#ffd2a1", "Branco quente"], ["#ffffff", "Branco frio"], ["#ff2d2d", "Vermelho"], ["#ff7a1a", "Laranja"], ["#35e06a", "Verde"], ["#23b7ff", "Azul"], ["#7a4dff", "Roxo"], ["#ff3fb4", "Rosa"]];
+
+// v2/js/app/oficina.js
+var caixa = (c) => new Box3(new Vector3(c[0], c[1], c[2]), new Vector3(c[3], c[4], c[5]));
+function monta(g) {
+  const o = new BufferGeometry();
+  for (const n in g.at) {
+    const [a, s, z] = g.at[n];
+    o.setAttribute(n, new BufferAttribute(a, s, z));
+  }
+  if (g.ix && g.bl) {
+    const T2 = new g.ix.constructor(g.bl.reduce((s, b) => s + b[0].length, 0));
+    let u = 0;
+    for (const b of g.bl) {
+      T2.set(b[0], u);
+      b[0] = T2.subarray(u, u + b[0].length);
+      u += b[0].length;
+    }
+    g.ix = T2;
+  }
+  if (g.ix) o.setIndex(new BufferAttribute(g.ix, 1));
+  o.boundingBox = caixa(g.cx);
+  o.boundingSphere = o.boundingBox.getBoundingSphere(new Sphere());
+  poeBlocos(o, g.bl ? g.bl.map(([ix, c]) => {
+    const b = new BufferGeometry();
+    for (const n in o.attributes) b.setAttribute(n, o.attributes[n]);
+    b.setIndex(new BufferAttribute(ix, 1));
+    b.boundingBox = caixa(c);
+    b.boundingSphere = b.boundingBox.getBoundingSphere(new Sphere());
+    return b;
+  }) : null);
+  o.propria = true;
+  return o;
+}
+var Oficina = class {
+  constructor() {
+    this.n = 0;
+    this.esp = /* @__PURE__ */ new Map();
+    this.vez = Promise.resolve();
+    this.viva = false;
+  }
+  liga(url, amb) {
+    try {
+      this.w = new Worker(url, { type: "module", name: "oficina" });
+      this.w.onerror = (e) => {
+        console.warn("oficina parada:", e.message || "");
+        this.viva = false;
+        for (const m of this.esp.values()) for (const f of m.values()) f(null);
+        this.esp.clear();
+        for (const p of this.lz?.values() || []) p.f(null);
+      };
+      this.w.onmessage = (e) => this._chega(e.data);
+      this.viva = true;
+      if (this.im) this.w.postMessage({ t: "imovel", im: this.im });
+      this.w.postMessage({ t: "aquece", amb });
+    } catch {
+      this.viva = false;
+    }
+  }
+  // o operário precisa da planta do imóvel aberto para erguer os mesmos cômodos
+  imovel(im) {
+    this.im = im;
+    if (this.viva) this.w.postMessage({ t: "imovel", im });
+  }
+  aquece(amb) {
+    if (this.viva) this.w.postMessage({ t: "aquece", amb });
+  }
+  // luz pronta de um projeto, lida e aberta fora da tela
+  luz(url) {
+    if (!this.viva) return null;
+    this.lz ||= /* @__PURE__ */ new Map();
+    if (!this.lz.has(url)) {
+      let f;
+      const p = new Promise((k) => f = k);
+      p.f = f;
+      this.lz.set(url, p);
+      this.w.postMessage({ t: "luz", url: new URL(url, location.href).href });
+    }
+    return this.lz.get(url);
+  }
+  _chega(m) {
+    if (m.luz) {
+      for (const [u, p] of this.lz || []) if (new URL(u, location.href).href === m.luz) {
+        this.lz.delete(u);
+        p.f(m.r);
+      }
+      return;
+    }
+    const E = this.esp.get(m.n);
+    if (!E) return;
+    if (m.fim || m.erro && !m.k) {
+      if (m.erro) console.warn("oficina:", m.erro);
+      for (const f of E.values()) f(null);
+      this.esp.delete(m.n);
+      return;
+    }
+    if (m.erro && m.erro !== "acervo") (this.falhas ||= /* @__PURE__ */ new Set()).add(m.k + ": " + m.erro);
+    E.get(m.k)?.(m.R);
+    E.delete(m.k);
+  }
+  // devolve chave -> promessa da malha pronta (ou null: montar aqui)
+  pede(amb, e, ks, larga = true) {
+    const P = /* @__PURE__ */ new Map();
+    if (!this.viva || !ks.length) return P;
+    const n = ++this.n, E = /* @__PURE__ */ new Map();
+    if (larga) {
+      for (const [k, m] of this.esp) if (m.larga && m.amb === amb) {
+        for (const f of m.values()) f(null);
+        this.esp.delete(k);
+      }
+    }
+    E.larga = larga;
+    E.amb = amb;
+    this.esp.set(n, E);
+    for (const k of ks) P.set(k, new Promise((f) => E.set(k, f)));
+    this.w.postMessage({ n, amb, e: JSON.parse(JSON.stringify(e)), ks, larga });
+    return P;
+  }
+  // roda a receita da peça usando a malha que chegou. Uma por vez, para as receitas não se misturarem
+  faz(d, R2) {
+    const f = async () => {
+      if (!R2 || !R2.m.length && !R2.pa.length) return d.faz();
+      const banco = R2.m.map((r) => ({ ...r, partes: r.partes.map((p2) => {
+        const q = { mat: p2.mat, geo: monta(p2.geo) };
+        if (p2.no !== void 0) q.no = p2.no;
+        if (p2.lm != null) {
+          q.lm = p2.lm;
+          q.camada = p2.camada;
+        }
+        return q;
+      }) }));
+      for (const r of banco) if (r.pc?.P) r.pc.vT = r.pc.T;
+      Molde.banco = banco;
+      contas.banco = R2.pa;
+      try {
+        return await d.faz();
+      } catch (e) {
+        if (!/^oficina/.test(e.message)) throw e;
+        Molde.banco = contas.banco = null;
+        console.warn(e.message, d.k);
+        return await d.faz();
+      } finally {
+        Molde.banco = contas.banco = null;
+      }
+    };
+    const p = this.vez.then(f);
+    this.vez = p.catch(() => {
+    });
+    return p;
+  }
+};
+
+// v2/js/regras/fisica.js
+var MATERIAL = {
+  pano: { nome: "tecido", K: 38, Z: 8.5, mole: 0.16, som: "pano", txt: "mole: balança e amassa ao mover" },
+  estofado: { nome: "estofado", K: 52, Z: 12, mole: 0.055, som: "fofo", txt: "macio por fora, estrutura firme por dentro" },
+  madeira: { nome: "madeira", K: 64, Z: 17, mole: 0, som: "madeira", txt: "firme e pesada, não deforma" },
+  metal: { nome: "metal", K: 92, Z: 15, mole: 0, som: "metal", txt: "duro, vibra um pouco ao encostar" },
+  plastico: { nome: "plástico", K: 84, Z: 13, mole: 8e-3, som: "plastico", txt: "leve, dá um pulinho ao assentar" },
+  louca: { nome: "louça", K: 60, Z: 17, mole: 0, som: "louca", txt: "pesada e frágil" },
+  vidro: { nome: "vidro", K: 70, Z: 17, mole: 0, som: "louca", txt: "rígido e frágil" },
+  papel: { nome: "papel", K: 60, Z: 9, mole: 0.03, som: "pano", txt: "leve" },
+  planta: { nome: "planta", K: 58, Z: 9, mole: 0.05, som: "fofo", txt: "as folhas balançam" },
+  eletro: { nome: "aparelho elétrico", K: 74, Z: 16, mole: 0, som: "plastico", txt: "firme; cuidado com o cabo" }
+};
+var R = [[/almofad|cobertor|manta|lençol|toalha|pano|roupa|blusa|camisa|calça|jeans|boné|tapete|passadeira|cortina|mochila|bolsa|sacola|edredom|rede|fronha|casaco|pilha/i, "pano"], [/sof[aá]|poltrona|colch|travesseiro|puff|pel[uú]cia|bonec|cadeira gamer|cama/i, "estofado"], [/plant|vaso de|ervas|flor(es)?\b|jib|samamb/i, "planta"], [/tv\b|monitor|geladeira|micro-?ondas|fritadeira|liquidificador|ar-condicionado|ventilador|console|playstation|cafeteira|computador|gabinete gamer|roteador|alexa|caixa de som|panela.*el[eé]tr|torradeira|purificador/i, "eletro"], [/bacia|vaso com caixa|pia de|cuba|lou[cç]a|cer[aâ]mic|tanque|tigela/i, "louca"], [/espelho|vidro|box\b|jarra|garrafa/i, "vidro"], [/livro|caderno|agenda|papel|caixa de papel|quadro|p[oô]ster/i, "papel"], [/inox|metal|ferro|a[cç]o|torneira|arame|botij|fog[aã]o|cooktop|coifa|trilho|barra|lumin|abajur|pendente|spot|grade|araras?/i, "metal"], [/madeira|mesa|estante|rack|painel|arm[aá]rio|gabinete|guarda-roupa|prateleira|banco|c[oô]moda|criado|nogueira|carvalho|cabeceira|bancada|t[aá]bua/i, "madeira"]];
+function materialDe(c) {
+  if (!c) return MATERIAL.plastico;
+  if (c.material && MATERIAL[c.material]) return MATERIAL[c.material];
+  if (c.macio || c.classe === "tapete") return MATERIAL.pano;
+  const t = (c.nome || "") + " " + (c.classe || "");
+  for (const [r, m] of R) if (r.test(t)) return MATERIAL[m];
+  return MATERIAL.plastico;
 }
 
 // v2/js/app/som.js
@@ -532,13 +2560,1209 @@ function muda(v) {
   if (v) continua([]);
 }
 
-// v2/js/app/cinema.js
+// v2/js/app/palco.js
 var lim = (x, a, b) => Math.max(a, Math.min(b, x));
+var suave = (x) => x * x * (3 - 2 * x);
+function kelvin(T2) {
+  const t = T2 / 100;
+  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332), g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755), b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
+  const c = [r, g, b].map((x) => Math.pow(lim(x, 0, 255) / 255, 2.2));
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return c.map((x) => x / l);
+}
+var Palco = class {
+  // amb: um cômodo {proj,S,casca,vizinhos,aberturas,parAtual,lib}. lib: {CAT,PISOS,PAREDES,RODAPES,CORTINAS,PAINEIS,TETOS}
+  constructor(canvas, amb, { celular = false, quali = {}, irmao = null } = {}) {
+    this.rd = irmao ? irmao.rd.base.novaSala() : new Render(canvas, { celular, quali }).sala;
+    if (!irmao) this.rd.base.palcoAt = this;
+    this._amb(amb);
+    this.cena = new Cena(this.rd);
+    this.cel = celular;
+    this.sig = /* @__PURE__ */ new Map();
+    this.vez = /* @__PURE__ */ new Map();
+    this.memo = /* @__PURE__ */ new Map();
+    this.grupos = Array.from({ length: 14 }, () => [0, 0, 0]);
+    this.luzV = Array.from({ length: 14 }, () => [0, 0, 0]);
+    this.pressa = irmao ? irmao.pressa : 1;
+    this.erros = [];
+    this.of = irmao ? irmao.of : new Oficina();
+    if (!irmao) aviso.f = () => {
+      this.rd.base.mudou = true;
+    };
+  }
+  get ativo() {
+    return this.rd.base.palcoAt === this;
+  }
+  _amb(a) {
+    this.amb = a;
+    this.proj = a.proj;
+    this.lib = a.lib;
+    this.S = a.S;
+    const S = a.S, C2 = a.casca;
+    const U2 = this.rd.U;
+    U2.uCc.value.set(S.W / 2, 1.25, S.D / 2);
+    U2.uCma.value.set(S.W, S.H, S.D);
+  }
+  // este cômodo saiu da casa (outro imóvel foi aberto): tira tudo da cena e devolve a memória
+  fecha() {
+    const c = this.cena;
+    this.foi = true;
+    this.vApl = (this.vApl || 0) + 1;
+    this.vAb = (this.vAb || 0) + 1;
+    for (const k of /* @__PURE__ */ new Set([...this.vez.keys(), ...this.sig.keys()])) this.vez.set(k, (this.vez.get(k) || 0) + 1);
+    this.sig.clear();
+    c.anims.clear();
+    c.mov.clear();
+    for (const it of [...c.itens.values(), ...c.saindo]) c.remove(it);
+    c.itens.clear();
+    c.saindo.clear();
+    this.rd.base.tiraSala(this.rd);
+  }
+  modoLeve(op) {
+    const b = this.rd.base;
+    b.leve = new Leve(b, op);
+    b.leve.ocupada = () => {
+      const p = b.palcoAt;
+      return p.fazendo > 0 || p.cena.precisa || p.cena.segura;
+    };
+    b.leve.monta = () => {
+      const p = b.palcoAt;
+      return p.montando || p.cena.segura;
+    };
+    this.pressa = 0.02;
+  }
+  async inicia(estado, prog2 = () => {
+  }, op = {}) {
+    const { rd, cena, S } = this;
+    const { casca: C2 } = this.amb;
+    if (!this.of.w && !/#semoficina/.test(globalThis.location?.hash || "")) this.of.liga(new URL("../oficina/operario.js", import.meta.url), this.amb.id);
+    cena.segura = true;
+    prog2(0.05, "Acendendo a luz");
+    await rd.luz.inicia(new URL("../luz/operario.js", import.meta.url));
+    rd.luz.aoLuz = (m, n) => {
+      cena.aoLuz(m, n);
+      this.luzes1 = (this.luzes1 || 0) + 1;
+      if (this.aoLuz) this.aoLuz(m);
+    };
+    const poe = (k, p, o) => cena.instala(k, p, p.mats || {}, o);
+    this.poe = poe;
+    poe("vaos", C2.vaos());
+    prog2(0.15, "Levantando as paredes");
+    for (const [k, f] of this.amb.vizinhos) {
+      poe("viz_" + k, f());
+      await 0;
+    }
+    {
+      const N = (x, q) => Math.max(4, Math.min(q, Math.round(x / 0.44)));
+      cena.sondas = rd.luz.criaSondas([0.12, 0.08, 0.12], [S.W - 0.12, S.H - 0.12, S.D - 0.12], [N(S.W, 7), 6, N(S.D, 8)]);
+    }
+    this.ab = this.amb.aberturas(cena);
+    prog2(0.25, "Pondo as portas e a janela");
+    await this.aplica(estado, { suave: false, luz: typeof op.luz === "function" ? op.luz() : op.luz, prog: (a, b) => prog2(0.25 + 0.65 * a / b, "Arrumando os objetos") });
+    this._canais();
+    for (let g = 0; g < 14; g++) this.luzV[g] = this.grupos[g].slice();
+    prog2(0.95, "Calculando a luz de verdade");
+  }
+  // ---------- o que cada pedaço do estado significa
+  _descreve(e) {
+    return descreve(this, e);
+  }
+  _erro(t) {
+    if (!this.erros.includes(t)) {
+      this.erros.push(t);
+      console.warn(t);
+    }
+  }
+  _cortina(ct, cs, abre3) {
+    return cortina(this.amb, ct, cs, abre3);
+  }
+  // ---------- aplicar com transição
+  async aplica(e, o) {
+    this.fazendo = (this.fazendo || 0) + 1;
+    try {
+      await this._aplica(e, o);
+    } finally {
+      this.fazendo--;
+    }
+  }
+  // espera um quadro quando o trabalho deste quadro já passou do tempo: a tela nunca congela
+  async _folga() {
+    const n = performance.now();
+    if (n - (this.tFol || 0) < 7) return;
+    await new Promise((k) => {
+      let ja = false;
+      const f = () => {
+        if (!ja) {
+          ja = true;
+          k();
+        }
+      };
+      requestAnimationFrame(() => setTimeout(f, 0));
+      setTimeout(f, 60);
+    });
+    this.tFol = performance.now();
+  }
+  async _aplica(e0, { suave: suave2 = true, prog: prog2 = null, luz = null } = {}) {
+    const e = comEnergia(e0, this.lib.CAT);
+    const vA = this.vApl = (this.vApl || 0) + 1, leve = this.ativo ? this.rd.leve : null, ini = !this.estado;
+    if (!this.ativo) suave2 = false;
+    let L = this._descreve(e), novas = new Set(L.map((d) => d.k));
+    const dif = () => L.filter((d) => this.sig.get(d.k) !== d.s), mudam = dif();
+    const grande = mudam.length + [...this.sig.keys()].filter((k) => !novas.has(k)).length > 3;
+    const bl = grande && suave2 && leve ? this.bloco = (this.bloco || 0) + 1 : 0;
+    const pr = this.of.pede(this.amb.id, e, mudam.map((d) => d.k), grande);
+    for (const d of mudam) d.pr = pr.get(d.k);
+    if (bl) {
+      suave2 = false;
+      leve.espera = true;
+    }
+    if (grande && !ini) {
+      this.montando = true;
+      const lz = luz ? await Promise.all([luz, ...pr.values()]).then((r) => r[0]) : (await Promise.all(pr.values()), null);
+      if (this.vApl !== vA) return;
+      luz = lz;
+    } else if (luz) luz = await luz;
+    this.estado = e;
+    const esp = [];
+    let n = 0;
+    if (grande) {
+      this.cena.segura = true;
+      this.tFol = performance.now();
+    }
+    for (const k of [...this.sig.keys()]) if (!novas.has(k)) {
+      this.sig.delete(k);
+      this.vez.set(k, (this.vez.get(k) || 0) + 1);
+      const it = this.cena.itens.get(k);
+      if (it) esp.push(this._sai(it, suave2));
+    }
+    for (const d of L) {
+      prog2 && prog2(n++, L.length);
+      if (grande) {
+        await this._folga();
+        if (this.vApl !== vA) return;
+      }
+      const it = this.cena.itens.get(d.k);
+      if (this.sig.get(d.k) !== d.s) {
+        this.sig.set(d.k, d.s);
+        const p = this._tenta(d, suave2).catch((x) => {
+          console.error(d.k, x);
+          this._erro("não consegui montar: " + d.k);
+        });
+        if (!suave2) await p;
+        esp.push(p);
+      } else if (d.item && it && !(this.segurando === d.k)) this._move(it, d, suave2);
+      if (d.item) this._liga(this.cena.itens.get(d.k), d.item);
+    }
+    this.cena.itens.get("quadro")?.peca.poe?.({ ...e, quadro: e.quadro || this.rx ? 1 : 0 });
+    for (const [k, r] of Object.entries(this.amb.registros || {})) {
+      const ab = r[0] === "*" ? e.itens.some((i) => lib_(this.lib, i)?.classe === r.slice(1) && i.on !== false) : e.reg?.[r] !== 0;
+      this.cena.itens.get(k)?.peca.abrir?.(ab ? 0 : 1);
+    }
+    if (!suave2 && !bl) this.ab.ja(e.portas);
+    else this._abre(e);
+    this.luz(e.luz);
+    if (grande || ini) {
+      if (suave2) await this.of.vez;
+      await texturasProntas(ini ? 9e3 : 2500);
+      if (this.vApl !== vA) return;
+      while (chegou.length) {
+        const x = chegou.pop();
+        this.rd.r.initTexture(x);
+        if (!ini) await this._folga();
+      }
+      await this.rd.prepara(ini ? 6e3 : 2500);
+      if (this.vApl !== vA) return;
+      const ok = luz && this.cena.luzPronta(luz);
+      this.cena.segura = false;
+      this.montando = false;
+      if (ok) {
+        this.vizLuz = luz.viz || "";
+        this.cena.precisa = false;
+        if (this.vizS != null && this.vizS !== this.vizLuz) {
+          this.vizLuz = this.vizS;
+          this.cena.pede("alta");
+        }
+      } else {
+        this.vizLuz = this.vizS || "";
+        this.cena.pede("alta");
+      }
+    } else if (!suave2) this.cena.pede("alta");
+    await Promise.all(esp);
+    if (bl && bl === this.bloco) {
+      leve.espera = false;
+      this.rd.mudou = true;
+    }
+  }
+  // persiana ou cortina na frente: ela sobe antes, a porta abre depois; na volta, a porta fecha primeiro
+  _tapa() {
+    return [...this.cena.itens.values()].some((i) => i.chave.startsWith("cort") && i.peca.abre && (i.peca.limpo != null ? !i.peca.limpo : (i.peca.aberto ?? 1) < 0.86) && (i.g.updateMatrixWorld(true), true));
+  }
+  _abre(e) {
+    const v = this.vAb = (this.vAb || 0) + 1, FR = this.amb.atrasCortina || [];
+    const passo = () => {
+      let falta = false;
+      for (const k in e.portas) {
+        const x = e.portas[k];
+        if (this.ab.t[k] === x) continue;
+        if (FR.includes(k) && x > this.ab.t[k] && this._tapa() && e.cortina.abre >= 0.86) {
+          falta = true;
+          continue;
+        }
+        this.ab.vai(k, x);
+      }
+      for (const [k, it] of this.cena.itens) {
+        if (!k.startsWith("cort") || !it.peca.abre || it.peca.alvo === e.cortina.abre) continue;
+        if (e.cortina.abre < (it.peca.aberto ?? 0) && FR.some((q) => this.ab.v[q] > 0.04 && e.portas[q] < 0.04)) {
+          falta = true;
+          continue;
+        }
+        it.peca.abre(e.cortina.abre);
+      }
+      return falta;
+    };
+    if (passo()) {
+      const f = () => this.vAb === v && passo();
+      f.quieto = true;
+      this.cena.anims.add(f);
+    }
+  }
+  luz(l) {
+    l.g.forEach((g, i) => {
+      const c = g.cor ? (() => {
+        const q = linear(g.cor), y = Math.max(0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2], 0.04);
+        return q.map((x) => x / y);
+      })() : kelvin(g.k);
+      const f = i === 3 && g.cor ? 0.12 : 1;
+      this.grupos[i] = c.map((x) => g.on ? x * g.int * f : 0);
+    });
+    this.exp = l.exp || 0;
+    this.grupos[13] = l.fora === false ? [0, 0, 0] : kelvin(6e3);
+    const T2 = this.cena.itens.get("interruptor")?.peca;
+    if (T2?.teclas) {
+      T2.teclas[0] = l.g[0].on ? 1 : 0;
+      if (T2.teclas.length > 2) {
+        T2.teclas[1] = l.g[2].on ? 1 : 0;
+        T2.teclas[2] = l.fora === false ? 0 : 1;
+      }
+    }
+  }
+  // força e cor próprias de cada luminária
+  _tom(it, item) {
+    if (it.peca.tela || !it.luzes.length) return;
+    this.cena._canal(it);
+    const r = regula(item.o, this.lib.CAT[item.o]), f = r.forca ? item.br ?? 1 : 1, cor = r.cor && item.luzc ? corLed(item.luzc) : null, s = f + "|" + (cor ? item.luzc : "");
+    if ((it.sTom ?? "1|") === s) return;
+    it.sTom = s;
+    it.tom = { f, cor };
+    if (it.canal) {
+      this.rd.acorda();
+      return;
+    }
+    const U2 = it.malhas.map((m) => m.material.uniforms).filter((u) => u && u.uEmi && u.uEg && u.uEg.value === 5);
+    for (const u of U2) {
+      u.e0 ??= u.uEmi.value.clone();
+      const m = Math.max(u.e0.x, u.e0.y, u.e0.z);
+      u.eA = cor ? new Vector3(...cor).multiplyScalar(m / Math.max(...cor)) : u.e0.clone();
+      u.eA.multiplyScalar(Math.pow(f, 0.8));
+    }
+    const v = it.vTom = (it.vTom || 0) + 1;
+    this.cena.anims.add((dt) => {
+      if (it.vTom !== v || it.foi) return false;
+      let fim = true;
+      for (const u of U2) {
+        u.uEmi.value.lerp(u.eA, Math.min(1, dt * 9));
+        if (u.uEmi.value.distanceTo(u.eA) > 4e-3) fim = false;
+        else u.uEmi.value.copy(u.eA);
+      }
+      this.rd.mudou = true;
+      return !fim;
+    });
+    if (!it.apagada) {
+      clearTimeout(this.tTom);
+      const falta = 300 - (performance.now() - (this.uTom || 0));
+      const vai3 = () => {
+        this.uTom = performance.now();
+        this.cena.pede("alta");
+      };
+      if (falta <= 0) vai3();
+      else this.tTom = setTimeout(vai3, falta);
+    }
+  }
+  _liga(it, item) {
+    if (!it) return;
+    this._tom(it, item);
+    const p = it.peca;
+    const on = item.on !== false;
+    p.abrir?.(item.ab ? 1 : 0);
+    if ("bits" in p) p.bits = item.pt ?? this.lib.CAT[item.o]?.pt0 ?? 1;
+    if ("on" in p && p.on !== on) p.on = on;
+    if ("assado" in p) {
+      p.assado = item.as || null;
+      p.fl = !!item.fl;
+      this._forno = 0;
+    }
+    if ("incl" in p) {
+      p.incl = item.ti || 0;
+      p.osc = !!item.osc;
+    }
+    if (p.sozinha && (it.canal || !it.luzes.length)) {
+      this.rd.acorda();
+      return;
+    }
+    const c = this.lib.CAT[item.o], luz = c && c.lm && /vent/.test(c.classe || "") ? item.luz !== false : on, ap = !luz;
+    if (!p.tela && !!it.apagada !== ap) {
+      it.apagada = ap;
+      if (it.luzes.length && !it.canal) this.cena.pede("alta");
+      this._acende(it, ap ? 0 : 1);
+    }
+    if (p.tela) {
+      const lt = on && this.estado.luz.g[6].on;
+      p.tela.on = lt ? 1 : 0;
+      if (!!it.apagada === lt) {
+        it.apagada = !lt;
+        this.cena.pede("alta");
+      }
+      if (item.prog && p.tela.p !== item.prog) p.tela.p = item.prog;
+    }
+  }
+  _acende(it, al) {
+    it.alvoL = al;
+    const U2 = it.malhas.map((m) => m.material.uniforms).filter((u) => u && u.uLig);
+    if (!U2.length) return;
+    this.cena.anims.add((dt) => {
+      if (it.alvoL !== al) return false;
+      let fim = true;
+      for (const u of U2) {
+        const v = u.uLig.value, n = v + (al - v) * Math.min(1, dt * 7);
+        u.uLig.value = Math.abs(al - n) < 4e-3 ? al : n;
+        if (u.uLig.value !== al) fim = false;
+      }
+      this.rd.mudou = true;
+      return !fim;
+    });
+  }
+  // onde a peça 3D fica quando o centro do item está em (x,y,z)
+  lugar(i) {
+    return lugar(this.lib, i);
+  }
+  // brilho das telas ligadas agora: a sala recebe a cor do que está passando
+  _telas(dt) {
+    let a = 0;
+    const s = [0, 0, 0];
+    for (const it of this.cena.itens.values()) {
+      const t = it.peca.tela;
+      if (!t) continue;
+      const l = it.luzes.reduce((x, l2) => x + (l2.area || 0), 0);
+      if (it.apagada && t.br < 0.02) continue;
+      a += l;
+      for (let i = 0; i < 3; i++) s[i] += t.media[i] * l;
+    }
+    const m = this.mTela ||= [0, 0, 0], k = 1 - Math.exp(-dt / 0.09);
+    for (let i = 0; i < 3; i++) m[i] += ((a ? s[i] / a : 0) - m[i]) * k;
+    this._zonas(m, k);
+    return m;
+  }
+  // a maior tela acesa ilumina por zonas: a cor que vai para cada parede é a daquele lado da imagem
+  _zonas(m, k) {
+    let b = null, bA = 0;
+    for (const it of this.cena.itens.values()) {
+      const t2 = it.peca.tela;
+      if (!t2 || !t2.ret || t2.br < 0.02) continue;
+      const A = t2.ret.u[0] * t2.ret.v[1];
+      if (A > bA) {
+        bA = A;
+        b = it;
+      }
+    }
+    const v = this.luzV[6];
+    const seg = Math.max(0.2, Math.min(1, Math.pow(Math.max(this.rd.luz.mediaE(), 1e-3) / (this.eTela || 1.2), 0.7)));
+    this.seg = (this.seg ?? seg) + (seg - (this.seg ?? seg)) * Math.min(1, k * 0.12);
+    for (const it of this.cena.itens.values()) if (it.peca.tela) for (const q of it.malhas) {
+      const u2 = q.material.uniforms;
+      if (u2?.uTex?.value === 4 && u2.uLig) u2.uLig.value = Math.max(0.04, Math.min(1.6, this.estado.luz.g[6].int)) * this.seg;
+    }
+    const J = this.rd.pos.pJunta.u, U2 = this.rd.U, at = this.ativo;
+    if (!b) {
+      U2.uTvA.value = 0;
+      if (at) J.uA.value = 0;
+      return;
+    }
+    const t = b.peca.tela, M = (b.malhas.find((q) => q.material.uniforms?.uTex?.value === 4) || b.g).matrixWorld, o = new Vector3(...t.ret.o).applyMatrix4(M), u = new Vector3(...t.ret.u).transformDirection(M).multiplyScalar(t.ret.u[0]), w = new Vector3(...t.ret.v).transformDirection(M).multiplyScalar(t.ret.v[1]);
+    U2.uTvA.value = bA / 8;
+    U2.uTvO.value.copy(o);
+    U2.uTvU.value.copy(u);
+    U2.uTvV.value.copy(w);
+    U2.uTvN.value.set(0, 0, 1).transformDirection(M);
+    if (!at) return;
+    J.uA.value = bA / 8;
+    J.uO.value = U2.uTvO.value;
+    J.uU.value = U2.uTvU.value;
+    J.uV.value = U2.uTvV.value;
+    J.uN.value = U2.uTvN.value;
+    for (let i = 0; i < 8; i++) {
+      const c = J.uC.value[i], z = t.zonas, f = (j) => z[i * 3 + j] * v[j] * 2.6;
+      c.set(c.x + (f(0) - c.x) * k, c.y + (f(1) - c.y) * k, c.z + (f(2) - c.z) * k);
+    }
+  }
+  // sem espaço para a luz: espera as peças antigas saírem e tenta de novo
+  async _tenta(d, suave2) {
+    for (let i = 0; ; i++) try {
+      return await this._troca(d, suave2);
+    } catch (e) {
+      if (!/atlas cheio/.test(e.message) || i > 24) throw e;
+      const v = this.vez.get(d.k);
+      await new Promise((r) => setTimeout(r, 250));
+      if (this.vez.get(d.k) !== v) return;
+    }
+  }
+  async _troca(d, suave2) {
+    const v = (this.vez.get(d.k) || 0) + 1;
+    this.vez.set(d.k, v);
+    let p = await this.of.faz(d, d.pr ? await d.pr : null);
+    d.pr = null;
+    if (this.vez.get(d.k) !== v) return;
+    if (!d.grupo) p.cena = this.cena;
+    if (d.grupo) {
+      const velhas = (this["g_" + d.k] || []).map((k) => this.cena.itens.get(k)).filter(Boolean);
+      const nomes = [];
+      const lista = Array.isArray(p) ? p : [[d.k, p]];
+      const ch = [];
+      lista.forEach((q, i) => {
+        const [k, pe] = Array.isArray(q) ? q : [d.k + i, q];
+        nomes.push(k);
+        ch.push([k, pe]);
+      });
+      for (const [k, pe] of ch) {
+        const a2 = this.cena.itens.get(k);
+        if (a2) this.cena.itens.delete(k);
+        const it = this.cena.instala(k, pe, pe.mats || {}, { pos: pe.pos || [0, 0, 0], rot: pe.rot || 0 });
+        pe.cena = this.cena;
+        if (suave2) this._corta(it, d.modo, 1);
+      }
+      this["g_" + d.k] = nomes;
+      await Promise.all(velhas.map((a2) => this._sai(a2, suave2, d.modo, true)));
+      this.cena.pede("alta");
+      return;
+    }
+    const a = this.cena.itens.get(d.k);
+    if (!a) {
+      const it = this.cena.instala(d.k, p, p.mats || {}, { pos: d.pos || [0, 0, 0], rot: d.rot || 0 });
+      it.estado = d.item;
+      if (d.porta) this.ab.posiciona();
+      if (d.k === "quadro") p.poe?.(this.estado);
+      if (d.item) this._liga(it, this.estado.itens.find((i) => i.id === d.k) || d.item);
+      this.cena.pede("alta");
+      if (suave2) await this._corta(it, d.modo, 1);
+      return;
+    }
+    const [n] = this.cena.substitui(d.k, p, p.mats || {});
+    if (d.pos) {
+      n.g.position.set(...d.pos);
+      n.g.rotation.set(0, d.rot || 0, 0);
+    }
+    if (d.porta) this.ab.posiciona();
+    n.estado = d.item;
+    if (d.item) this._liga(n, this.estado.itens.find((i) => i.id === d.k) || d.item);
+    if (!suave2) {
+      this.cena.remove(a);
+      this.cena.pede("alta");
+      return;
+    }
+    const espera = !n.herda && n.malhas.some((m) => m.parte.lm != null);
+    a.exato = n.herda ? a.exato : false;
+    this.cena.saindo.add(a);
+    if (espera) {
+      n.g.visible = false;
+      this.cena.pede("alta");
+      await new Promise((ok) => {
+        n.aoNascer = ok;
+        setTimeout(ok, 2500);
+      });
+      n.g.visible = true;
+    } else this.cena.pede("alta");
+    await Promise.all([this._corta(n, d.modo, 1), this._corta(a, d.modo, -1)]);
+    this.cena.remove(a);
+  }
+  async _sai(it, suave2, modo = 2, ja = false) {
+    if (!ja && this.cena.itens.get(it.chave) === it) this.cena.itens.delete(it.chave);
+    this.cena.mov.delete(it.chave);
+    if (suave2) {
+      it.exato = false;
+      this.cena.saindo.add(it);
+      this.cena.pede("alta");
+      await this._corta(it, modo, -1, modo === 2);
+    }
+    this.cena.remove(it);
+    if (!suave2) this.cena.pede("alta");
+  }
+  // a frente de troca varre a peça: 1 aparece atrás dela, -1 some à frente dela. inv: some de cima para baixo
+  _corta(it, modo, sinal, inv = false) {
+    const b = new Box3();
+    it.g.updateMatrixWorld(true);
+    for (const m of it.malhas) {
+      m.geometry.boundingBox || m.geometry.computeBoundingBox();
+      b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+    }
+    const c = this.ponto || b.getCenter(new Vector3());
+    let a0, a1;
+    const ce = modo === 6 || modo === 1 ? c.clone() : new Vector3();
+    if (modo === 2) {
+      a0 = b.min.y - 0.06;
+      a1 = b.max.y + 0.06;
+    } else if (modo === 3) {
+      a0 = -b.max.y - 0.06;
+      a1 = -b.min.y + 0.06;
+    } else {
+      a0 = -0.05;
+      a1 = 0;
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) a1 = Math.max(a1, modo === 6 ? Math.hypot(x - ce.x, z - ce.z) : Math.hypot(x - ce.x, y - ce.y, z - ce.z));
+      a1 += 0.06;
+    }
+    const U2 = it.malhas.map((m) => m.material.uniforms).filter(Boolean), bo = modo === 2 || modo === 3 ? 0.03 : 0.07, dur = (modo === 6 || modo === 1 ? 1.25 : 0.95) * this.pressa;
+    const poe = (k) => {
+      for (const u of U2) {
+        u.uCorte.value.set(modo, inv ? a1 + (a0 - a1) * k : a0 + (a1 - a0) * k, bo, inv ? 1 : sinal);
+        u.uCorteP.value.copy(ce);
+      }
+      this.rd.mudou = true;
+    };
+    poe(0);
+    let t = 0;
+    return new Promise((ok) => {
+      this.cena.anims.add((dt) => {
+        t += Math.min(dt, 0.05);
+        const k = lim(t / dur, 0, 1);
+        poe(suave_(k));
+        if (k >= 1) {
+          if (sinal > 0 && !inv) for (const u of U2) u.uCorte.value.x = 0;
+          ok();
+          return false;
+        }
+      });
+    });
+  }
+  // desliza até o lugar novo com mola, com sombra acompanhando
+  _move(it, d, suave2) {
+    const g = it.g, al = new Vector3(...d.pos);
+    let dr = d.rot - g.rotation.y;
+    while (dr > Math.PI) dr -= 2 * Math.PI;
+    while (dr < -Math.PI) dr += 2 * Math.PI;
+    if (g.position.distanceTo(al) < 1e-4 && Math.abs(dr) < 1e-4) return;
+    it.estado = d.item;
+    if (!suave2) {
+      g.position.copy(al);
+      g.rotation.y = d.rot;
+      it.exato = false;
+      this.cena.pede("alta");
+      return;
+    }
+    const M = materialDe(d.item && this.lib.CAT[d.item.o]), k = d.k, r1 = g.rotation.y + dr;
+    if (it.indo) {
+      it.indo.al = al;
+      it.indo.r = r1;
+      return;
+    }
+    const m = it.indo = { al, r: r1, v: new Vector3(), w: 0 };
+    this.cena.comecaMov(k);
+    this.cena.anims.add((dt) => {
+      dt = Math.min(dt, 0.033);
+      const K = M.K, Z = M.Z;
+      const a = m.al.clone().sub(g.position).multiplyScalar(K).addScaledVector(m.v, -Z);
+      m.v.addScaledVector(a, dt);
+      g.position.addScaledVector(m.v, dt);
+      m.w += ((m.r - g.rotation.y) * K - m.w * Z) * dt;
+      g.rotation.y += m.w * dt;
+      if (g.position.distanceTo(m.al) < 8e-4 && m.v.length() < 0.01 && Math.abs(m.r - g.rotation.y) < 2e-3) {
+        g.position.copy(m.al);
+        g.rotation.y = m.r;
+        it.indo = null;
+        this.cena.fimMov(k);
+        this.assenta(k);
+        return false;
+      }
+    });
+  }
+  // ao encostar, cada material reage do seu jeito: pano amassa e volta mole, estofado cede, plástico dá um pulinho, metal vibra, madeira para firme
+  assenta(k) {
+    const it = this.cena.itens.get(k);
+    if (!it || it.assentando) return;
+    const M = materialDe(this.lib.CAT[it.estado?.o]);
+    encosta(M.som);
+    if (!(M.mole || M === MATERIAL.metal || M === MATERIAL.plastico) || it.estado && ["parede", "teto"].includes(this.lib.CAT[it.estado.o]?.apoio)) return;
+    it.assentando = true;
+    const g = it.g, y0 = g.position.y, r0 = g.rotation.z, w = Math.sqrt(M.K) * 1.25, am = M.Z * 0.42;
+    let t = 0;
+    this.cena.comecaMov(k);
+    this.cena.anims.add((dt) => {
+      t += Math.min(dt, 0.04);
+      const s = Math.exp(-t * am);
+      if (s < 0.02 || this.cena.itens.get(k) !== it) {
+        g.scale.set(1, 1, 1);
+        g.rotation.z = r0;
+        if (M === MATERIAL.plastico) g.position.y = y0;
+        it.assentando = false;
+        this.cena.fimMov(k);
+        return false;
+      }
+      if (M.mole) {
+        const q = M.mole * s * Math.sin(t * w + 0.5);
+        g.scale.set(1 + q * 0.32, 1 - q, 1 + q * 0.32);
+      } else if (M === MATERIAL.metal) g.rotation.z = r0 + 35e-4 * s * Math.sin(t * 70);
+      if (M === MATERIAL.plastico) g.position.y = y0 + 7e-3 * s * Math.abs(Math.sin(t * 17));
+    });
+  }
+  // ---------- toque
+  bate(nx, ny, { so = null, ray = null } = {}) {
+    const rc = this.rc ||= new Raycaster();
+    rc.layers.enableAll();
+    rc.setFromCamera(new Vector2(nx, ny), this.rd.cam);
+    if (ray) rc.ray.copy(ray);
+    const o = rc.ray.origin, d = rc.ray.direction;
+    const cand = [];
+    const inv = new Matrix4(), r2 = new Ray(), bx = new Box3(), pt = new Vector3();
+    for (const it of this.cena.itens.values()) {
+      if (!it.g.visible || so && !so(it)) continue;
+      it.g.updateMatrixWorld(true);
+      let me = 1e9;
+      for (const m of it.malhas) {
+        m.geometry.boundingBox || m.geometry.computeBoundingBox();
+        bx.copy(m.geometry.boundingBox);
+        inv.copy(m.matrixWorld).invert();
+        r2.copy(rc.ray).applyMatrix4(inv);
+        const h = bx.containsPoint(r2.origin) ? r2.origin.clone() : r2.intersectBox(bx, pt) ? pt.clone() : null;
+        if (h) me = Math.min(me, h.applyMatrix4(m.matrixWorld).distanceTo(o));
+      }
+      if (me < 1e9) cand.push({ it, me });
+    }
+    cand.sort((a, b) => a.me - b.me);
+    let best = null;
+    for (const c of cand) {
+      if (best && c.me > best.distance) break;
+      for (const m of c.it.malhas.flatMap((m2) => m2.pedacos || [m2])) {
+        const h = rc.intersectObject(m, false)[0];
+        if (h && (!best || h.distance < best.distance)) best = { distance: h.distance, p: h.point, n: h.face ? h.face.normal.clone().transformDirection(m.matrixWorld) : null, it: c.it, chave: c.it.chave };
+      }
+    }
+    return best;
+  }
+  raio(nx, ny) {
+    const rc = this.rc ||= new Raycaster();
+    rc.setFromCamera(new Vector2(nx, ny), this.rd.cam);
+    return rc.ray;
+  }
+  brilha(chave) {
+    for (const it of this.cena.itens.values()) {
+      const a = it.chave === chave || chave === "cortina" && /^(cort|varao)/.test(it.chave) ? 1 : 0;
+      if ((it.sel || 0) === a) continue;
+      it.sel = a;
+      let t = 0;
+      const s0 = it.malhas.find((m) => m.material.uniforms)?.material.uniforms.uSel.value || 0, al = a;
+      this.cena.anims.add((dt) => {
+        if (it.sel !== al) return false;
+        t += dt;
+        const k = Math.min(1, t / 0.25);
+        for (const m of it.malhas) if (m.material.uniforms) m.material.uniforms.uSel.value = s0 + (al * 0.32 - s0) * k;
+        if (this.rd.leve) (this.cena.toques ||= []).push(it);
+        else this.rd.mudou = true;
+        return k < 1;
+      });
+    }
+  }
+  // paredes translúcidas para ver por dentro
+  raioX(v) {
+    this.rx = v;
+    this.cena.itens.get("quadro")?.peca.poe?.({ ...this.estado, quadro: this.estado.quadro || v ? 1 : 0 });
+    let t = 0;
+    const its = ["fun", "dir", "tras", "esq", "teto", "piso", "painel"].map((k) => this.cena.itens.get(k)).filter(Boolean);
+    const a0 = this.rxV || 0;
+    this.cena.anims.add((dt) => {
+      if (this.rx !== v) return false;
+      t += dt;
+      const k = Math.min(1, t / 0.6);
+      this.rxV = a0 + ((v ? 0.72 : 0) - a0) * suave(k);
+      for (const it of its) for (const m of it.malhas) {
+        translucida(m.material, this.rxV);
+        m.ordem0 ??= m.renderOrder;
+        const q = this.rxV > 0 ? 8 : m.ordem0;
+        m.renderOrder = q;
+        for (const x of m.pedacos || []) x.renderOrder = q;
+      }
+      this.rd.mudou = true;
+      return k < 1;
+    });
+  }
+  centro(chave) {
+    const it = this.cena.itens.get(chave);
+    if (!it) return null;
+    const b = new Box3();
+    it.g.updateMatrixWorld(true);
+    for (const m of it.malhas) {
+      m.geometry.boundingBox || m.geometry.computeBoundingBox();
+      b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+    }
+    return { c: b.getCenter(new Vector3()), t: b.getSize(new Vector3()), b };
+  }
+  // ---------- vento: ventiladores e janelas mexem na cortina
+  _vento() {
+    const F3 = [];
+    for (const it of this.cena.itens.values()) {
+      const A = it.peca.ar;
+      if (A && A.vel > 0.03) {
+        const r = it.g.rotation.y, p = it.g.position, k = Math.max(0.1, A.incl || 0);
+        F3.push([p.x, p.y - 0.12, p.z, Math.sin(r) * Math.cos(k), Math.cos(r) * Math.cos(k), -Math.sin(k), A.vel * 1.5, A.larg * 0.42]);
+        continue;
+      }
+      const V2 = it.peca.vento;
+      if (V2 && V2.alt) {
+        if (it.peca.vel > 0.02) {
+          const c2 = it.nos.cabeca, r = it.g.rotation.y + (c2?.rotation.y || 0), k = (V2.incl || 0) + (c2?.rotation.x || 0);
+          F3.push([it.g.position.x, it.g.position.y + V2.alt, it.g.position.z, Math.sin(r) * Math.cos(k), Math.cos(r) * Math.cos(k), -Math.sin(k), it.peca.vel * 3.6 * Math.min(1.15, V2.R / 0.2), V2.R * 0.9]);
+        }
+        continue;
+      }
+      const c = it.estado && this.lib.CAT[it.estado.o];
+      if (c && /ventilador/.test(c.cat + c.nome.toLowerCase()) && it.estado.on !== false) {
+        const r = it.g.rotation.y;
+        F3.push([it.g.position.x, (c.dim?.[1] || 0.6) * 0.7, it.g.position.z, Math.sin(r), Math.cos(r), 0, 1.7, 0.22]);
+      }
+    }
+    const ab = this.ab.vento;
+    this._sopra(F3);
+    if (!F3.length && ab < 0.02) return null;
+    return (x, y, z, t) => {
+      let vx = 0, vy = 0, vz2 = -ab * 1.1 * (0.5 + 0.5 * Math.sin(t * 0.7 + x * 1.3)) * (0.7 + 0.3 * Math.sin(t * 2.3 + y * 2));
+      for (const f of F3) {
+        const dx = x - f[0], dy = y - f[1], dz = z - f[2], a = dx * f[3] + dz * f[4] + dy * f[5];
+        if (a <= 0) continue;
+        const r2 = dx * dx + dy * dy + dz * dz - a * a, s = f[7] + a * 0.2;
+        const v = f[6] / (1 + a * 0.45) * Math.exp(-r2 / (s * s)) * (0.62 + 0.2 * Math.sin(t * 2.3 + x * 3.1 - y * 2.2) + 0.13 * Math.sin(t * 5.7 + x * 7.3 + y * 4.1) + 0.1 * Math.sin(t * 1.1 - x * 1.7));
+        vx += f[3] * v;
+        vy += f[5] * v;
+        vz2 += f[4] * v;
+      }
+      return [vx, vy, vz2];
+    };
+  }
+  // o mesmo vento vai para a placa de vídeo: pelos do tapete, roupas penduradas e plantas dobram para o lado certo
+  // panela em cima de boca acesa: esquenta, ferve e solta vapor
+  _cozinha() {
+    const F3 = [];
+    let pan = 0;
+    for (const it of this.cena.itens.values()) {
+      if ("quente" in it.peca) pan = 1;
+    }
+    if (!pan) return;
+    for (const it of this.cena.itens.values()) {
+      const p = it.peca;
+      if (!p.fogos?.length || !p.on) continue;
+      const n = p.fogos.length;
+      p.fogos.forEach((b, i) => {
+        if ("bits" in p && n > 1 && !(p.bits >> i & 1)) return;
+        const v = it.g.localToWorld(new Vector3(b[0], b[2], b[1]));
+        F3.push(v);
+      });
+    }
+    for (const it of this.cena.itens.values()) if ("quente" in it.peca) {
+      const q = it.g.position;
+      it.peca.quente = F3.some((v) => Math.hypot(v.x - q.x, v.z - q.z) < 0.085 && Math.abs(v.y - q.y) < 0.05);
+    }
+  }
+  _sopra(F3) {
+    const L = [...F3].sort((a, b) => b[6] - a[6]).slice(0, 3);
+    for (let i = 0; i < 3; i++) {
+      const f = L[i];
+      this.rd.U.uVp.value[i].set(...f ? [f[0], f[1], f[2], f[6]] : [0, 0, 0, 0]);
+      if (f) this.rd.U.uVd.value[i].set(f[3], f[5], f[4], f[7]);
+    }
+    for (const it of this.cena.itens.values()) {
+      it.temSopro ??= it.malhas.some((m) => m.material.defines?.SOPRO || m.material.defines?.VENTO);
+      if (!it.temSopro) continue;
+      let v = 0;
+      if (L.length) {
+        const b = it.cxS && it.cxS.p.equals(it.g.position) ? it.cxS.b : (it.cxS = { p: it.g.position.clone(), b: this.centro(it.chave).b }).b, q = new Vector3();
+        for (const f of L) {
+          const n = new Vector3(f[3], f[5], f[4]), o = new Vector3(f[0], f[1], f[2]);
+          for (let k = 0; k <= 10; k++) {
+            const t = k * 0.35, P = o.clone().addScaledVector(n, t);
+            if (P.y < 0) {
+              v = Math.max(v, f[6] / (1 + t * 0.45) * (b.min.y < 0.1 && b.distanceToPoint(P.setY(b.min.y)) < 0.6 ? 1 : 0));
+              break;
+            }
+            const d = b.distanceToPoint(P);
+            v = Math.max(v, f[6] / (1 + t * 0.45) * Math.exp(-d * d / (f[7] + t * 0.2) ** 2));
+          }
+        }
+      }
+      it.forcaV = v;
+      if (!it.aoVivo0) {
+        it.aoVivo0 = it.aoVivo || (() => false);
+        it.aoVivo = (dt, q) => {
+          const r = it.aoVivo0(dt, q);
+          it.brisa = false;
+          if (r !== false && r !== void 0 && r !== "mini") return r;
+          if (it.forcaV > 0.06) {
+            it.estV = 1;
+            it.brisa = r !== "mini";
+            return "mini";
+          }
+          if (it.estV) {
+            it.estV = 0;
+            this.rd.mudou = true;
+          }
+          return r;
+        };
+      }
+    }
+  }
+  // cada luminária solta segue o seu grupo (temperatura e força gerais) vezes o ajuste dela
+  _canais() {
+    const P = this.rd.pesoG ||= {};
+    for (let i = 8; i < 13; i++) this.grupos[i] = [0, 0, 0];
+    for (const it of this.cena.itens.values()) {
+      if (!it.canal) continue;
+      P[it.canal] = it.g0 === 1;
+      if (it.apagada) continue;
+      const q = this.cena.ganho(it);
+      this.grupos[it.canal] = this.grupos[it.g0].map((x, i) => x * q[i]);
+    }
+  }
+  // a câmera entrou num móvel: em vez de tela escura, ele fica transparente até ela sair
+  altos() {
+    const I = this.cena.itens, k = [...I.keys()].join();
+    if (this.kAl === k) return this.lAl;
+    this.kAl = k;
+    const L = this.lAl = [];
+    for (const it of I.values()) {
+      if (!it.malhas || it.peca?.dim || /^(vaos|viz_|v_|p.f$|fp\d|box|chuv|janela|cort|painel|teto|piso|luz|sanca)/.test(it.chave)) continue;
+      const B = { x0: 9, x1: -9, y0: 9, y1: -9, z0: 9, z1: -9 };
+      for (const m of it.malhas) {
+        m.geometry.boundingBox || m.geometry.computeBoundingBox();
+        m.updateWorldMatrix(true, false);
+        const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+        if (b.max.y < 1.35 || b.min.y > 1.95) continue;
+        for (const [a, q] of [["x", "x"], ["y", "y"], ["z", "z"]]) {
+          B[a + 0] = Math.min(B[a + 0], b.min[q]);
+          B[a + 1] = Math.max(B[a + 1], b.max[q]);
+        }
+      }
+      if (Math.min(B.x1 - B.x0, B.z1 - B.z0) > 0.3 && Math.min(B.x1 - B.x0, B.z1 - B.z0) < 0.8) L.push(B);
+    }
+    return L;
+  }
+  _dentro(dt) {
+    const p = this.rd.cam.position;
+    if (!this.pD || this.pD.distanceToSquared(p) > 1e-6) {
+      (this.pD ||= p.clone()).copy(p);
+      for (const it of this.cena.itens.values()) {
+        if (it.peca?.dim || it.peca?.tela || !it.malhas) continue;
+        for (const m of it.malhas) if (m.userData.cx === void 0) {
+          m.geometry.boundingBox || m.geometry.computeBoundingBox();
+          m.updateWorldMatrix(true, false);
+          const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld), q = b.max.clone().sub(b.min);
+          m.userData.cx = Math.max(q.x, q.y, q.z) > 1.1 || Math.min(q.x, q.y, q.z) < 0.05 ? null : b;
+        }
+        const den = it.malhas.some((m) => m.userData.cx && m.userData.cx.distanceToPoint(p) < 0.07);
+        for (const m of it.malhas) {
+          const b = m.userData.cx;
+          if (!b) continue;
+          const d = den && b.distanceToPoint(p) < 0.38;
+          if (d && m.visible) {
+            m.visible = false;
+            m.userData.sumiu = true;
+            this.rd.mudou = true;
+          } else if (!d && m.userData.sumiu) {
+            m.visible = true;
+            m.userData.sumiu = false;
+            this.rd.mudou = true;
+          }
+        }
+      }
+    }
+    for (const it of this.cena.itens.values()) {
+      const D2 = it.peca?.dim;
+      if (!D2 || !it.estado || it.peca.tela) continue;
+      const g = it.g, dx = p.x - g.position.x, dz = p.z - g.position.z, R2 = Math.max(D2[0], D2[2]) * 0.72 + 0.12;
+      let den = false;
+      if (dx * dx + dz * dz < R2 * R2 * (it.transp ? 1.1 : 1)) {
+        const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y), x = dx * c - dz * s, z = dx * s + dz * c, ap = this.lib.CAT[it.estado.o]?.apoio, y = p.y - g.position.y, f = it.transp ? 0.07 : 0.035, y0 = ap === "parede" ? -D2[1] / 2 : ap === "teto" ? -D2[1] : 0, z0 = ap === "parede" ? 0 : -D2[2] / 2;
+        den = Math.abs(x) < D2[0] / 2 + f && z > z0 - f && z < z0 + D2[2] + f && y > y0 - f && y < y0 + D2[1] + f;
+      }
+      const al = den ? 0.86 : 0, v = it.transp || 0;
+      if (v === al) continue;
+      const n = Math.abs(al - v) < 0.02 ? al : v + (al - v) * Math.min(1, dt * 9);
+      it.transp = n;
+      for (const m of it.malhas) translucida(m.material, n);
+      this.rd.mudou = true;
+      this.rd.acorda?.();
+    }
+  }
+  // LED com efeito: a sala inteira clareia e escurece junto, em tempo real. A tela, nessa hora, ilumina com a média dela
+  _efeito(dt, g, v) {
+    const rd = this.rd, G_ = this.estado?.luz.g, i = G_ ? G_.findIndex((q, i2) => q.fx && q.on && i2 > 0 && i2 < 6) : -1, t = this.tFx = i < 0 || this.iFx !== i + G_[i].fx ? 0 : this.tFx + dt;
+    this.iFx = i < 0 ? null : i + G_[i].fx;
+    if (i < 0 || !rd.luz.temB[i]) {
+      if (rd.luz.vive(6)) rd.viva = 6;
+      rd.corViva = null;
+      rd.picoViva = 0;
+      return;
+    }
+    if (rd.luz.vive(i)) rd.viva = i;
+    const c = g[i].slice(), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], fx = G_[i].fx, o = (x) => 0.5 + 0.5 * Math.cos(x * Math.PI * 2);
+    let k = [1, 1, 1], n = 1;
+    if (fx === "pulsa") n = 0.1 + 0.9 * Math.pow(o(t / 1.15), 1.6);
+    else if (fx === "respira") n = 0.14 + 0.86 * o(t / 5.2);
+    else if (fx === "musica") {
+      const a = pulso.v;
+      this.fxM = (this.fxM || 0) + (a - (this.fxM || 0)) * Math.min(1, dt * (a > (this.fxM || 0) ? 26 : 7));
+      n = 0.18 + 0.82 * this.fxM;
+    } else if (fx === "cores") {
+      const h = t / 14;
+      k = [0, 1 / 3, 2 / 3].map((d) => Math.pow(o(h + d), 1.5) * 2.1 + 0.02);
+    }
+    rd.corViva = fx === "cores" ? k.map((x) => x * l) : c.map((x) => x * n);
+    rd.picoViva = fx === "cores" ? l * 2.12 : Math.max(...c);
+    g[i] = fx === "cores" ? [l * 0.35, l * 0.35, l * 0.35] : c.map((x) => x * 0.45);
+    rd.U.uTvA.value = 0;
+    if (this.ativo) rd.pos.pJunta.u.uA.value = 0;
+    g[6] = v.map((x) => x * 0.9);
+    this.rd.acorda();
+  }
+  // lâmpadas, TV, vento, água e tudo que anda sozinho neste cômodo
+  _vida(dt, at) {
+    this._canais();
+    const g = this.rd.grupos;
+    const k = this.rd.leve ? 1 : 1 - Math.exp(-dt / 0.16);
+    for (let i = 0; i < 14; i++) for (let c = 0; c < 3; c++) {
+      const v = this.luzV[i], a = this.grupos[i][c];
+      const s = Math.sqrt(v[c]), d = Math.sqrt(a) - s;
+      v[c] = Math.abs(d) < 15e-4 ? a : (s + d * k) ** 2;
+    }
+    for (let i = 0; i < 14; i++) g[i] = this.luzV[i];
+    {
+      const m = this._telas(dt), v = this.luzV[6];
+      g[6] = [v[0] * m[0] * 2.6, v[1] * m[1] * 2.6, v[2] * m[2] * 2.6];
+      this._efeito(dt, g, v);
+    }
+    if (at) {
+      const ev = this.rd.pos.pFim.u.ev;
+      if (Math.abs(ev.value - (this.exp || 0)) > 2e-3) {
+        ev.value += ((this.exp || 0) - ev.value) * k;
+        this.rd.acorda();
+      }
+      this._dentro(dt);
+    }
+    this.tv = (this.tv || 0) - dt;
+    if (this.tv <= 0) {
+      this.tv = 0.12;
+      this._cozinha();
+      {
+        const ag = performance.now();
+        (this.umi ||= new Umidade(this)).passo(Math.min(1.5, (ag - (this.umiT || ag)) / 1e3));
+        this.umiT = ag;
+      }
+      const V2 = this._vento();
+      for (const [q, it] of this.cena.itens) if (q.startsWith("cort")) it.peca.vento = V2;
+    }
+    return this.cena.quadro(dt);
+  }
+  telasDe() {
+    return [...this.cena.itens.values()].filter((i) => i.peca.tela).concat([...this.cena.saindo].filter((i) => i.peca.tela));
+  }
+  // o cômodo visto de outro: a vida dele continua. Fora da vista, só termina o que estava andando
+  fundo(dt, vis) {
+    const rd = this.rd, c = this.cena;
+    if (this.foi || !this.ab) return null;
+    const anda = c.anims.size || c.mov.size || c.precisa || rd.versao !== this.vF || rd.fraco || rd.luz.ocupado;
+    if (!vis && !anda) {
+      this.fT = (this.fT || 0) + dt;
+      return null;
+    }
+    const vivo = this._vida(Math.min(0.25, dt + (this.fT || 0)), false), lz = rd.base._ilumina(rd, dt);
+    this.fT = 0;
+    if (lz || rd.versao !== this.vF || rd.fraco) {
+      rd.cuboSujo = 6;
+      if (lz && rd.viu) rd.base.mudou = true;
+    }
+    {
+      const ch = rd.luz.chegada;
+      if (ch && ch !== this.chF) {
+        this.chF = ch;
+        if (rd.viu && (ch.i === 0 || ch.i === 2 || ch.fim)) rd.base.mudou = true;
+      }
+    }
+    this.vF = rd.versao;
+    rd.mudou = false;
+    rd.fraco = false;
+    rd.cena.updateMatrixWorld();
+    return vis ? { vivo: vivo && !c.vivos.every((i) => i.peca?.tela), vivos: c.vivos, mini: c.mini, telaNova: c.telaNova, telas: this.telasDe() } : null;
+  }
+  // uma porta comum aos dois cômodos mexeu do outro lado: aqui ela só acompanha
+  portaJunto(e) {
+    this.estado = comEnergia(e, this.lib.CAT);
+    this._abre(this.estado);
+  }
+  // extra: o que os cômodos vizinhos à vista estão fazendo agora
+  quadro(dt, extra = []) {
+    const vivo = this._vida(dt, true), L = this.rd.leve, esp = L?.espera, X = extra.filter(Boolean), j = (k, a) => X.length ? a.concat(...X.map((x) => x[k])) : a;
+    return this.rd.base.quadro(dt, { animando: vivo || X.some((x) => x.vivo), vivos: esp ? [] : j("vivos", this.cena.vivos), mini: esp ? [] : j("mini", this.cena.mini), telaNova: this.cena.telaNova || X.some((x) => x.telaNova), itens: this.telasV = j("telas", this.montando && L?.segura ? [] : this.telasDe()), sempre: this.foto > 0 });
+  }
+};
+var suave_ = suave;
+var lib_ = (l, i) => l.CAT[i.o];
+
+// v2/js/app/mundo.js
+var V = (x, y, z) => new Vector3(x, y, z);
+var NOR = { fun: [0, 1], tras: [0, -1], esq: [1, 0], dir: [-1, 0] };
+function lugarNaCasa(amb) {
+  const c = conv(amb.id, amb.giro);
+  if (!c) return null;
+  const o = c.ida([0, 0]), a = c.ida([1, 0]), b = c.ida([0, 1]);
+  return new Matrix4().set(a[0] - o[0], 0, b[0] - o[0], o[0], 0, 1, 0, 0, a[1] - o[1], 0, b[1] - o[1], o[1], 0, 0, 0, 1);
+}
+function vao(amb, f) {
+  const { W, D: D2 } = amb.proj, r = f.rec || 0, u = (f.a + f.b) / 2, n = NOR[f.parede], lat = n[0] === 0, p = f.parede === "fun" ? [u, r] : f.parede === "tras" ? [u, D2 - r] : f.parede === "esq" ? [r, u] : [W - r, u];
+  const y0 = f.y0 || 0, y1 = f.y1, c = V(p[0], (y0 + y1) / 2, p[1]), N = V(n[0], 0, n[1]), U2 = lat ? V(1, 0, 0) : V(0, 0, 1), lu = (f.b - f.a) / 2 + 4e-3, lv = (y1 - y0) / 2 + 4e-3;
+  return { f, c, n: N, d: N.dot(c), u: U2, lu, lv, k: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => c.clone().addScaledVector(U2, a * lu).add(V(0, b * lv, 0))) };
+}
+function portaDo(R2, q, usadas) {
+  const { amb, palco } = R2, K = Object.keys(amb.portas || {}).filter((k) => !usadas.has(k));
+  if (K.includes(q.f.id)) return q.f.id;
+  let m = null, d = 0.75;
+  for (const k of K) for (const t of amb.portas[k].toca || []) {
+    const it = palco.cena.itens.get(t);
+    if (!it) continue;
+    const b = new Box3();
+    it.g.updateMatrixWorld(true);
+    for (const h of it.malhas) {
+      h.geometry.boundingBox || h.geometry.computeBoundingBox();
+      b.union(h.geometry.boundingBox.clone().applyMatrix4(h.matrixWorld));
+    }
+    if (b.isEmpty()) continue;
+    const e = b.getCenter(V(0, 0, 0)).distanceTo(q.c);
+    if (e < d) {
+      d = e;
+      m = k;
+    }
+  }
+  return m;
+}
+var deVidro = (it) => it.deV ??= it.malhas.some((m) => m.material.transparent && !m.gancho || m.material.defines?.VIDRO);
+function ligaVaos(A, B) {
+  for (const R2 of [A, B]) if (!R2.vaos) {
+    const us = /* @__PURE__ */ new Set();
+    R2.vaos = (R2.amb.proj.furos || []).map((f) => vao(R2.amb, f));
+    for (const q of R2.vaos) {
+      q.k0 = portaDo(R2, q, us);
+      if (q.k0) us.add(q.k0);
+    }
+  }
+  const T2 = entre(B.rd, A.rd, new Matrix4()), r3 = new Matrix3().setFromMatrix4(T2), L = [];
+  for (const a of A.vaos) for (const b of B.vaos) {
+    const jan = (q) => q.f.tipo === "janela";
+    if (jan(a) !== jan(b)) continue;
+    const n = b.n.clone().applyMatrix3(r3);
+    if (n.dot(a.n) > -0.98) continue;
+    const c = b.c.clone().applyMatrix4(T2), v = a.c.clone().sub(c), s = v.dot(a.n);
+    if (s < -0.05 || s > 0.4 || Math.abs(v.dot(a.u)) > 0.3 || Math.abs(v.y) > 0.35) continue;
+    L.push([a, b, s]);
+  }
+  const poe = (X, Y, a, b, s) => {
+    const e = Math.min(X.amb.S.e || 0.13, Math.max(s, 0.02)), T3 = entre(Y.rd, X.rd, new Matrix4()), r = new Matrix3().setFromMatrix4(T3).transpose(), m = a.n.clone().negate().applyMatrix3(r), w = -a.n.dot(V(0, 0, 0).setFromMatrixPosition(T3)) + a.d - e;
+    const itens = (R2, k) => k ? (R2.amb.portas[k].toca || []).map((t) => R2.palco.cena.itens.get(t)).filter(Boolean) : [], kA = a.k0, kB = b.k0;
+    X.rd.portas.push({
+      ...a,
+      para: Y.rd,
+      R: Y,
+      kA,
+      kB,
+      e: Math.max(e, s),
+      junto: b.f.parede,
+      corte: new Vector4(m.x, m.y, m.z, w + 6e-4),
+      folhas: () => itens(X, kA).length ? itens(Y, kB) : [],
+      /* porta de madeira fechada tapa o outro lado: nem precisa desenhar */
+      tapada: () => {
+        if (a.f.tipo === "janela" || !kA) return false;
+        const v = X.palco.ab?.v;
+        if (!v || (v[kA] ?? 1) > 4e-3 || kA === "P3" && (v.post || 0) > 4e-3) return false;
+        const F3 = itens(X, kA);
+        return F3.length > 0 && !F3.some(deVidro);
+      }
+    });
+  };
+  for (const [a, b, s] of L) {
+    poe(A, B, a, b, s);
+    poe(B, A, b, a, s);
+  }
+  return L.length;
+}
+var VELHOS = { coz: "cozinha", ban: "banheiro", qua: "quarto" };
+var donoDe = (R2, k, quartos) => {
+  const n = k.slice(4), o = R2.amb.comodoEm?.(k) || VELHOS[n] || (n === "fora" && /^(sala|cozinha)$/.test(R2.id) ? "corredor" : quartos.has(n) ? n : null);
+  return o && quartos.get(o) || null;
+};
+var PESO = [1, 0.25, 0.4, 0.15, 0.1, 0.1];
+var soma = (l) => {
+  const s = [0.03, 0.03, 0.03];
+  (l?.g || []).slice(0, 6).forEach((g, i) => {
+    if (!g.on) return;
+    const q = g.cor ? linear(g.cor) : null, y = q && Math.max(0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2], 0.04), c = q ? q.map((x) => x / y) : kelvin(g.k);
+    for (let j = 0; j < 3; j++) s[j] += PESO[i] * g.int * c[j];
+  });
+  return s;
+};
+function luzDoVizinho(R2, quartos) {
+  const P = R2.palco;
+  if (!P.estado) return;
+  let sig = "";
+  for (const [k, it] of P.cena.itens) {
+    if (!k.startsWith("viz_") || k === "viz_fora" || !it.luzes.length) continue;
+    const Q = donoDe(R2, k, quartos);
+    if (!Q) continue;
+    const a = soma((Q.palco.estado || Q.mem.e).luz), b = soma(Q.mem.inicial.luz), f = a.map((x, i) => Math.pow(2, Math.round(Math.log2(Math.max(0.05, Math.min(3, x / b[i]))) * 6) / 6));
+    if (f.some((x) => Math.abs(x - 1) > 0.01)) sig += k + f.map((x) => x.toFixed(2)).join();
+    it.luzes.forEach((l) => {
+      if (l.g !== 7) return;
+      l.c0 ||= l.c;
+      l.c = l.c0.map((x, i) => x * f[i]);
+    });
+  }
+  P.vizS = sig;
+  if ((P.vizLuz || "") !== sig) {
+    P.vizLuz = sig;
+    P.cena.pede("alta");
+  }
+}
+function escondeFalsos(R2, quartos) {
+  for (const [k, it] of R2.palco.cena.itens) {
+    if (!k.startsWith("viz_")) continue;
+    const Q = donoDe(R2, k, quartos), some = !!Q?.rd.pronta && R2.rd.portas.some((p) => p.para === Q.rd);
+    if (it.g.visible === some) {
+      it.g.visible = !some;
+      R2.rd.mudou = true;
+    }
+  }
+}
+function tocaAlem(R2, ray) {
+  let m = null;
+  for (const p of R2.rd.portas) {
+    if (!p.para.pronta || p.tapada()) continue;
+    const h = ray.intersectPlane(new Plane(p.n, -p.d), V(0, 0, 0));
+    if (!h) continue;
+    const q = h.clone().sub(p.c);
+    if (Math.abs(q.dot(p.u)) > p.lu || Math.abs(q.y) > p.lv || ray.direction.dot(p.n) >= 0) continue;
+    const d = h.distanceTo(ray.origin);
+    if (!m || d < m.d) m = { p, d };
+  }
+  return m;
+}
+
+// v2/js/app/cinema.js
+var lim2 = (x, a, b) => Math.max(a, Math.min(b, x));
 var APARELHO = { tv: { hp: 170, lf: 300, ldb: -3, hf: 7e3, hdb: -4, g: 0.42 }, soundbar: { hp: 75, lf: 120, ldb: 4, hf: 6e3, hdb: 1.5, g: 0.85 }, sub: { hp: 28, lf: 60, ldb: 9, hf: 180, hdb: -60, g: 0.9, lp: 130 }, decor: { hp: 55, lf: 95, ldb: 4, hf: 7e3, hdb: 1, g: 0.85 }, caixateto: { hp: 80, lf: 140, ldb: 2, hf: 7e3, hdb: 0, g: 0.65 }, assistente: { hp: 80, lf: 130, ldb: 3, hf: 7e3, hdb: -1, g: 0.55 }, caixaforte: { hp: 38, lf: 85, ldb: 8, hf: 7500, hdb: 2, g: 1.15 } };
 var ehSom = (c, k) => /^(caixa_|philco_|lg_xboom|samsung_torre|soundbar|subwoofer|assistente|jbl|som_)/.test(k) || c?.caixa;
-var caixas = (e, CAT) => e.itens.filter((i) => ehSom(CAT[i.o], i.o.split("@")[0]) && i.on !== false).map((i) => ({ id: i.id, nome: CAT[i.o].nome, classe: CAT[i.o].caixa || CAT[i.o].classe, i, c: CAT[i.o] }));
+var caixas2 = (e, CAT) => e.itens.filter((i) => ehSom(CAT[i.o], i.o.split("@")[0]) && i.on !== false).map((i) => ({ id: i.id, nome: CAT[i.o].nome, classe: CAT[i.o].caixa || CAT[i.o].classe, i, c: CAT[i.o] }));
 function eco({ W, D: D2, H }, itens, CAT, est) {
-  const V = W * D2 * H, S = 2 * (W * D2 + W * H + D2 * H);
+  const V2 = W * D2 * H, S = 2 * (W * D2 + W * H + D2 * H);
   let A = S * 0.035;
   const PI_ = /carpete/.test(est?.piso?.o || "") ? 0.3 : /madeira/.test(est?.piso?.o || "") ? 0.08 : 0.015;
   A += W * D2 * PI_;
@@ -551,16 +3775,16 @@ function eco({ W, D: D2, H }, itens, CAT, est) {
   }
   if (est?.cortina?.o && !/sem|atual/.test(est.cortina.o)) A += W * H * 0.38 * (1 - (est.cortina.abre || 0) * 0.5);
   A += 0.45;
-  return lim(0.161 * V / A, 0.12, 2.6);
+  return lim2(0.161 * V2 / A, 0.12, 2.6);
 }
-function resposta(ac2, t60, V) {
-  const n = Math.ceil(ac2.sampleRate * Math.min(2.8, t60 * 1.15 + 0.05)), b = ac2.createBuffer(2, n, ac2.sampleRate), pre = Math.round(ac2.sampleRate * lim(Math.cbrt(V) / 343 * 0.8, 3e-3, 0.03));
+function resposta(ac2, t60, V2) {
+  const n = Math.ceil(ac2.sampleRate * Math.min(2.8, t60 * 1.15 + 0.05)), b = ac2.createBuffer(2, n, ac2.sampleRate), pre = Math.round(ac2.sampleRate * lim2(Math.cbrt(V2) / 343 * 0.8, 3e-3, 0.03));
   for (let k = 0; k < 2; k++) {
     const x = b.getChannelData(k);
     let lp = 0;
     for (let i = pre; i < n; i++) {
       const t = (i - pre) / ac2.sampleRate, q = Math.exp(-6.9 * t / t60), br = Math.random() * 2 - 1;
-      const a = lim(0.85 - t / t60 * 0.75, 0.1, 0.85);
+      const a = lim2(0.85 - t / t60 * 0.75, 0.1, 0.85);
       lp += (br - lp) * a;
       x[i] = lp * q;
     }
@@ -664,9 +3888,9 @@ var Cinema = class {
     if (k !== this.k) {
       this.k = k;
       this.conv.buffer = resposta(ac2, t60, sala.W * sala.D * sala.H);
-      this.molh.gain.setTargetAtTime(lim(0.1 + t60 * 0.22, 0.12, 0.5), t, 0.2);
+      this.molh.gain.setTargetAtTime(lim2(0.1 + t60 * 0.22, 0.12, 0.5), t, 0.2);
     }
-    this.mestre.gain.setTargetAtTime(Math.pow(lim(vol, 0, 1), 1.7) * 1.5, t, 0.05);
+    this.mestre.gain.setTargetAtTime(Math.pow(lim2(vol, 0, 1), 1.7) * 1.5, t, 0.05);
     const quer = new Map(L.map((l) => [l.id + l.tipo, l]));
     for (const [q, f] of this.f) if (!quer.has(q)) {
       f.g.gain.setTargetAtTime(0, t, 0.08);
@@ -722,7 +3946,7 @@ var Cinema = class {
       const d0 = Math.hypot(f.pos[0] - p.x, f.pos[1] - p.y, f.pos[2] - p.z);
       f.im.forEach((m, i) => {
         const d = Math.hypot(m[0] - p.x, m[1] - p.y, m[2] - p.z);
-        f.R[i].d.delayTime.setTargetAtTime(lim((d - d0) / 343, 0, 0.11), t, 0.06);
+        f.R[i].d.delayTime.setTargetAtTime(lim2((d - d0) / 343, 0, 0.11), t, 0.06);
       });
     }
   }
@@ -1101,7 +4325,7 @@ var Vapor = class {
         }
       }
     }
-    const V = new Vector3(), esc = cam.projectionMatrix.elements[5] * h / 2;
+    const V2 = new Vector3(), esc = cam.projectionMatrix.elements[5] * h / 2;
     const nv = [];
     for (const p of this.P) {
       p.t += dt;
@@ -1113,11 +4337,11 @@ var Vapor = class {
         p.v.x += Math.sin(this.t * 1.7 + p.g) * dt * 0.05;
         p.v.multiplyScalar(1 - dt * 0.35);
       }
-      V.copy(p.p).applyMatrix4(cam.matrixWorldInverse);
-      if (V.z > -0.06) continue;
-      const d = -V.z;
-      V.applyMatrix4(cam.projectionMatrix);
-      const X = (V.x * 0.5 + 0.5) * w, Y = (0.5 - V.y * 0.5) * h, al = p.a * Math.sin(Math.PI * Math.min(1, k)) ** 0.8;
+      V2.copy(p.p).applyMatrix4(cam.matrixWorldInverse);
+      if (V2.z > -0.06) continue;
+      const d = -V2.z;
+      V2.applyMatrix4(cam.projectionMatrix);
+      const X = (V2.x * 0.5 + 0.5) * w, Y = (0.5 - V2.y * 0.5) * h, al = p.a * Math.sin(Math.PI * Math.min(1, k)) ** 0.8;
       if (p.frio) {
         const q = p.p.clone().addScaledVector(p.v, -0.13).project(cam), X0 = (q.x * 0.5 + 0.5) * w, Y0 = (0.5 - q.y * 0.5) * h, g = x.createLinearGradient(X0, Y0, X, Y);
         g.addColorStop(0, "rgba(190,225,255,0)");
@@ -1143,2838 +4367,6 @@ var Vapor = class {
     this.P = nv;
   }
 };
-
-// v2/js/regras/fisica.js
-var MATERIAL = {
-  pano: { nome: "tecido", K: 38, Z: 8.5, mole: 0.16, som: "pano", txt: "mole: balança e amassa ao mover" },
-  estofado: { nome: "estofado", K: 52, Z: 12, mole: 0.055, som: "fofo", txt: "macio por fora, estrutura firme por dentro" },
-  madeira: { nome: "madeira", K: 64, Z: 17, mole: 0, som: "madeira", txt: "firme e pesada, não deforma" },
-  metal: { nome: "metal", K: 92, Z: 15, mole: 0, som: "metal", txt: "duro, vibra um pouco ao encostar" },
-  plastico: { nome: "plástico", K: 84, Z: 13, mole: 8e-3, som: "plastico", txt: "leve, dá um pulinho ao assentar" },
-  louca: { nome: "louça", K: 60, Z: 17, mole: 0, som: "louca", txt: "pesada e frágil" },
-  vidro: { nome: "vidro", K: 70, Z: 17, mole: 0, som: "louca", txt: "rígido e frágil" },
-  papel: { nome: "papel", K: 60, Z: 9, mole: 0.03, som: "pano", txt: "leve" },
-  planta: { nome: "planta", K: 58, Z: 9, mole: 0.05, som: "fofo", txt: "as folhas balançam" },
-  eletro: { nome: "aparelho elétrico", K: 74, Z: 16, mole: 0, som: "plastico", txt: "firme; cuidado com o cabo" }
-};
-var R = [[/almofad|cobertor|manta|lençol|toalha|pano|roupa|blusa|camisa|calça|jeans|boné|tapete|passadeira|cortina|mochila|bolsa|sacola|edredom|rede|fronha|casaco|pilha/i, "pano"], [/sof[aá]|poltrona|colch|travesseiro|puff|pel[uú]cia|bonec|cadeira gamer|cama/i, "estofado"], [/plant|vaso de|ervas|flor(es)?\b|jib|samamb/i, "planta"], [/tv\b|monitor|geladeira|micro-?ondas|fritadeira|liquidificador|ar-condicionado|ventilador|console|playstation|cafeteira|computador|gabinete gamer|roteador|alexa|caixa de som|panela.*el[eé]tr|torradeira|purificador/i, "eletro"], [/bacia|vaso com caixa|pia de|cuba|lou[cç]a|cer[aâ]mic|tanque|tigela/i, "louca"], [/espelho|vidro|box\b|jarra|garrafa/i, "vidro"], [/livro|caderno|agenda|papel|caixa de papel|quadro|p[oô]ster/i, "papel"], [/inox|metal|ferro|a[cç]o|torneira|arame|botij|fog[aã]o|cooktop|coifa|trilho|barra|lumin|abajur|pendente|spot|grade|araras?/i, "metal"], [/madeira|mesa|estante|rack|painel|arm[aá]rio|gabinete|guarda-roupa|prateleira|banco|c[oô]moda|criado|nogueira|carvalho|cabeceira|bancada|t[aá]bua/i, "madeira"]];
-function materialDe(c) {
-  if (!c) return MATERIAL.plastico;
-  if (c.material && MATERIAL[c.material]) return MATERIAL[c.material];
-  if (c.macio || c.classe === "tapete") return MATERIAL.pano;
-  const t = (c.nome || "") + " " + (c.classe || "");
-  for (const [r, m] of R) if (r.test(t)) return MATERIAL[m];
-  return MATERIAL.plastico;
-}
-
-// v2/js/app/umidade.js
-var vai = (a, b, dt, sobe, desce) => a + (b - a) * (1 - Math.exp(-dt / (b > a ? sobe : desce)));
-var Umidade = class {
-  constructor(palco) {
-    this.palco = palco;
-    this.zera();
-  }
-  zera() {
-    this.m = [0, 0, 0, 0];
-    this.t = 0;
-    this.q = "";
-    this.est = null;
-    G.uMo.value.set(0, 0, 0, 0);
-    G.uMoC.value.set(0, 0, 0, 0);
-    G.uRalo.value.set(0, 0, 0, 0);
-    this.es = 0;
-  }
-  passo(dt) {
-    const P = this.palco, I = P.cena.itens;
-    let d = null, box = null;
-    for (const it of I.values()) {
-      const c2 = P.lib.CAT[it.estado?.o]?.classe;
-      if (c2 === "chuveiro" && (!d || it.peca.on)) d = it;
-      if (c2 === "box") box = it;
-    }
-    if (!d) {
-      if (this.q) this.zera();
-      this.quente = 0;
-      return;
-    }
-    const on = !!d.peca.on, e = P.estado.itens.find((i) => i.id === d.chave) || d.estado || {}, gelada = e.tq === 2 || P.semForca?.(d), q = this.quente = on ? gelada ? 0 : e.tq === 1 ? 0.45 : 1 : 0, fria = on && gelada, m = this.m;
-    if ("alvoT" in d.peca) {
-      d.peca.alvoT = !on || gelada ? 23 : e.tq === 1 ? 33 : 39;
-      d.peca.tq = e.tq || 0;
-    }
-    const ab = box ? box.peca.aberta ? box.peca.aberta() : 0.55 : 1, ar = Math.max(0, ...Object.values(P.ab?.v || {}).map(Number).filter(Number.isFinite));
-    m[0] = vai(m[0], Math.max(0, q * (1 - 0.45 * ar) * (box ? 1 - 0.25 * ab : 0.8)), dt, 17 / (0.4 + 0.6 * q), fria ? 7 : ar > 0.2 ? 9 : 20);
-    m[1] = vai(m[1], on ? 1 : 0, dt, 7, 75);
-    m[2] = vai(m[2], on ? 1 : 0, dt, 2.2, 60);
-    m[3] = vai(m[3], on ? Math.min(1, ab * 1.05) : 0, dt, 9, 80);
-    for (let i = 0; i < 4; i++) if (m[i] < 3e-3) m[i] = 0;
-    this.t += dt * (on ? 1 : this.es > 0.02 ? 0.35 + 0.65 * this.es : m[1] > 0.35 ? 0.35 * (m[1] - 0.35) : 0);
-    const g = d.g, s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), x = g.position.x + s * 0.36, z = g.position.z + c * 0.36;
-    if (box) {
-      const b = box.cxU ??= P.centro(box.chave).b;
-      G.uMoB.value.set(b.min.x - 0.05, b.min.z - 0.05, b.max.x - 0.05, b.max.z - 0.05);
-    } else G.uMoB.value.set(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
-    {
-      let R2 = null, md = 1.1;
-      for (const it of I.values()) if (/^ralo/.test(it.chave)) {
-        const q2 = it.g.position, D2 = Math.hypot(q2.x - x, q2.z - z);
-        if (D2 < md) {
-          md = D2;
-          R2 = q2;
-        }
-      }
-      const B = G.uMoB.value;
-      this.es = vai(this.es || 0, on ? 1 : 0, dt, 2.6, 6);
-      if (this.es < 3e-3) this.es = 0;
-      G.uRalo.value.set(R2 ? R2.x : B.x + 0.12, R2 ? R2.z : B.y + 0.12, R2 ? 1 : 0, this.es);
-    }
-    G.uMo.value.set(...m);
-    G.uMoC.value.set(x, z, on ? 1 : 0, this.t);
-    const k = on || this.es > 0 || m.some((v) => v > 0) ? m.map((v) => Math.round(v * 24)).join() : "";
-    const mexe = on || this.es > 0 || this.q !== k;
-    this.q = k;
-    for (const it of I.values()) {
-      if (it.um0 === void 0) {
-        it.um0 = it.malhas.some((h) => h.material.defines?.MOLHA || h.material.defines?.ESPELHO || h.material.defines?.ESCOA || h.material.defines?.LM);
-        if (it.um0) {
-          const a = it.aoVivo || (() => false);
-          it.aoVivo = (dt2, q2) => {
-            const r = a(dt2, q2);
-            if (r !== false && r !== void 0) return r;
-            if (it.um) {
-              it.um = 0;
-              return "mini";
-            }
-            return r;
-          };
-        }
-      }
-      if (it.um0 && mexe) it.um = 1;
-    }
-  }
-};
-
-// v2/js/nucleo/leve.js
-var U = (v) => ({ value: v });
-var COR = `float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
-vec3 cv(vec3 x){vec3 a=x*x,b=a*a;return 15.5*b*a-40.14*b*x+31.96*b-6.868*a*x+.4298*a+.1191*x-.00232;}
-vec3 agx(vec3 v){const mat3 M=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);const mat3 I=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);v=M*max(v,1e-8);v=(clamp(log2(v),-12.47393,4.026069)+12.47393)/16.5;v=cv(v);v=pow(max(v,0.),vec3(uLk.x));float l=lum(v);v=l+uLk.y*(v-l);return clamp(I*v,0.,1.);}
-float expoM(float m){return exp2(ev)*clamp(uMeio/max(m,1e-4),.12,34.)*pow(clamp(max(m,1e-4)/uRef,.004,5.),.42);}
-vec3 revelaE(vec3 c,float lb,float e){c*=e*uWB;c*=clamp(pow(.34/(lb*e+.012),uSom),1.,2.5);c=agx(c);float y=lum(c),t=y<.84?.84*pow(max(y,1e-4)/.84,uCtr):y;return clamp(c*t/max(y,1e-4),0.,1.);}
-float expo(){return expoM(exp2(texelFetch(tE,ivec2(0),0).r));}
-vec3 revela(vec3 c,float lb){return revelaE(c,lb,expo());}`;
-var UC = `uniform sampler2D tE;uniform float ev,uMeio,uRef,uSom,uCtr;uniform vec2 uLk;uniform vec3 uWB;`;
-var ACHA = `uniform highp samplerCube tP;uniform vec3 uO;uniform int uIt;
-vec3 acha(vec3 r){if(uIt==0)return r;float t=texture(tP,r).a;for(int i=0;i<uIt;i++){vec3 p=uO+r*t;float l=length(p),d=textureLod(tP,p,0.).a;t=clamp(t+(d-l)*clamp(dot(r,p/max(l,1e-4)),.35,1.),.03,14.);}return uO+r*t;}`;
-var VI = `vec3 vi(vec3 c,vec2 u){vec2 d=u-.5;return c*(1.-.09*smoothstep(.12,.72,dot(d,d)*1.25));}`;
-var M4 = () => new Matrix4();
-var V3 = () => new Vector3();
-var Leve = class {
-  constructor(rd, { max: max2 = 2048, eco: eco2 = false } = {}) {
-    this.rd = rd;
-    this.r = rd.r;
-    this.max = max2;
-    this.eco = eco2;
-    this.K = 4;
-    this.C = new Vector3(1e3, 0, 0);
-    this.tem = false;
-    const pf = rd.pos.pFim.u;
-    pf.uVi.value = 0;
-    pf.uGr.value = 0;
-    const g = { tE: pf.tE, ev: pf.ev, uMeio: pf.uMeio, uRef: pf.uRef, uSom: pf.uSom, uCtr: pf.uCtr, uLk: pf.uLk, uWB: pf.uWB };
-    const pn = this.pn = { tP: U(null), uO: U(V3()), uIt: U(0), uM: U(new Matrix3()), uT: U(new Vector2()), px: U(new Vector2()), uK: U(V3()), uNi: U(1) };
-    const px = U(new Vector2()), uM = U(new Matrix3());
-    this.fc = { px, uM };
-    const raio = `vec3 r=normalize(uM*vec3(gl_FragCoord.xy*px*2.-1.,-1.));`;
-    this.pVe = new Passe(`out vec4 o;${UC}${COR}${ACHA}${VI}uniform samplerCube tD,tX,tCubo;uniform vec3 uK;uniform mat3 uM;uniform vec2 uT,px;/* reler a imagem guardada amacia o detalhe: devolve a nitidez sem criar halo */uniform float uNi;vec3 nit(vec3 q){if(uNi<.5)return texture(tD,q).rgb;float l=length(q);vec3 a=(uM*vec3(px.x*2.*uT.x,0.,0.))*l*.8,b=(uM*vec3(0.,px.y*2.*uT.y,0.))*l*.8,c=texture(tD,q).rgb,e=texture(tD,q+a).rgb,f=texture(tD,q-a).rgb,g=texture(tD,q+b).rgb,h=texture(tD,q-b).rgb,mi=min(c,min(min(e,f),min(g,h))),ma=max(c,max(max(e,f),max(g,h)));return clamp(c+(c-(e+f+g+h)*.25)*.75,mi-(ma-mi)*.12,ma+(ma-mi)*.12);}void main(){vec2 u=gl_FragCoord.xy*px;vec3 r=normalize(uM*vec3((u*2.-1.)*uT,-1.)),q=acha(r);vec3 c=nit(q);if(uK.r+uK.g+uK.b>0.)c+=texture(tX,q).rgb*uK;/* lado que ainda não foi desenhado: usa a imagem dos reflexos, nunca preto */if(texture(tP,q).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));o=vec4(vi(c,u),1.);}`, { ...g, ...pn, tCubo: G.tCubo, tD: U(null), tX: U(null) });
-    this.pMix = new Passe(`out vec4 o;${VI}uniform sampler2D a,b,ax,bx;uniform vec3 uK;uniform float k;uniform vec2 px;void main(){vec2 u=gl_FragCoord.xy*px;ivec2 p=ivec2(gl_FragCoord.xy);bool tv=uK.r+uK.g+uK.b>0.;vec3 c=texelFetch(b,p,0).rgb;if(tv)c+=max(texelFetch(bx,p,0).rgb-c,0.)*uK;if(k<1.){vec3 d=texelFetch(a,p,0).rgb;if(tv)d+=max(texelFetch(ax,p,0).rgb-d,0.)*uK;c=mix(d,c,k);}o=vec4(vi(c,u),1.);}`, { a: U(null), b: U(null), ax: U(null), bx: U(null), k: U(1), px: pn.px, uK: pn.uK });
-    this.pTira = new Passe(`out vec4 o;${UC}${COR}${ACHA}uniform samplerCube tD,tX,tCubo;uniform float uX;uniform mat3 uM;uniform vec2 uT,px;/* reler a imagem guardada amacia o detalhe: devolve a nitidez sem criar halo */uniform float uNi;vec3 nit(vec3 q){if(uNi<.5)return texture(tD,q).rgb;float l=length(q);vec3 a=(uM*vec3(px.x*2.*uT.x,0.,0.))*l*.8,b=(uM*vec3(0.,px.y*2.*uT.y,0.))*l*.8,c=texture(tD,q).rgb,e=texture(tD,q+a).rgb,f=texture(tD,q-a).rgb,g=texture(tD,q+b).rgb,h=texture(tD,q-b).rgb,mi=min(c,min(min(e,f),min(g,h))),ma=max(c,max(max(e,f),max(g,h)));return clamp(c+(c-(e+f+g+h)*.25)*.75,mi-(ma-mi)*.12,ma+(ma-mi)*.12);}void main(){vec3 r=normalize(uM*vec3((gl_FragCoord.xy*px*2.-1.)*uT,-1.)),q=acha(r);vec3 c=nit(q);if(uX>0.)c+=texture(tX,q).rgb;if(texture(tP,q).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));o=vec4(c,1.);}`, { ...g, ...pn, tCubo: G.tCubo, tD: this.pVe.u.tD, tX: this.pVe.u.tX, uX: U(0) });
-    this.pFino = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tA;uniform highp samplerCube tL;uniform mat4 VP;uniform vec3 C;uniform mat3 uM;uniform vec2 px;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){${raio}vec4 q=VP*vec4(C+r*2.,1.);vec2 u=q.xy/q.w*.5+.5;vec4 a=textureLod(tH,u,0.);float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(a.a,0.,1.));o=vec4(revela(min(a.rgb*ao,vec3(500.)),lum(textureLod(tL,r,4.2).rgb))+(h(gl_FragCoord.xy)-.5)/255.,1.);}`, { ...g, tH: U(null), tA: U(null), tL: U(null), VP: U(M4()), C: U(V3()), uM, px });
-    this.pMuda = new Passe(`out vec4 o;${ACHA}uniform samplerCube tS;uniform float uQual;uniform mat3 uM;uniform vec2 px;void main(){${raio}vec3 q=acha(r);float a=textureLod(tP,q,0.).a,l=length(q);/* o que a imagem antiga não via fica vazio, nunca esticado */if(a<.02||abs(a-l)>.012+l*.008){o=vec4(0.);return;}o=uQual>.5?textureLod(tS,q,0.):vec4(textureLod(tP,q,0.).rgb,length(q-uO));}`, { tP: pn.tP, uO: pn.uO, uIt: pn.uIt, tS: U(null), uQual: U(0), uM, px });
-    this.pCola = new Passe(`out vec4 o;uniform sampler2D tH,tH1,tZ,tA;uniform mat4 VP,iVP;uniform vec3 C;uniform mat3 uM;uniform vec2 px;uniform float uAO,uQual;void main(){${raio}vec4 q=VP*vec4(C+r*2.,1.);vec2 u=q.xy/q.w*.5+.5;if(q.w<=0.||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))))discard;
-      if(uQual>1.5){vec2 b=min(u,1.-u);float f=smoothstep(0.,.05,min(b.x,b.y));vec3 c=textureLod(tH,u,0.).rgb;if(uQual>2.5)c=max(textureLod(tH1,u,0.).rgb-c,0.);o=vec4(c*f,f);return;}
-      vec4 h=uQual>.5?textureLod(tH1,u,0.):textureLod(tH,u,0.);float a=uAO>.5?mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(textureLod(tH,u,0.).a,0.,1.)):1.;float z=textureLod(tZ,u,0.).r;vec4 p=iVP*vec4(vec3(u,z)*2.-1.,1.);o=vec4(min(h.rgb*a,vec3(500.)),uQual>.5?1.:z>=1.?12.:min(distance(p.xyz/p.w,C),14.));}`, { tH: U(null), tH1: U(null), tZ: U(null), tA: U(null), VP: U(M4()), iVP: U(M4()), C: U(V3()), uM, px, uAO: U(0), uQual: U(0) });
-    this.pBanho = new Passe(`out vec4 o;${UC}${COR}uniform samplerCube tP,tT;uniform vec3 uRf;uniform float uX;uniform mat3 uM;uniform vec2 px;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){${raio}vec3 c=textureLod(tP,r,0.).rgb,g=textureLod(tP,r,5.).rgb;vec3 a=revela(c,lum(g));if(uX>.5){vec3 b=revela(c+textureLod(tT,r,0.).rgb*uRf,lum(g+textureLod(tT,r,4.).rgb*uRf));a=max(b-a,0.);}o=vec4(a+(h(gl_FragCoord.xy)-.5)/255.,1.);}`, { ...g, tP: U(null), tT: U(null), uRf: U(V3()), uX: U(0), uM, px });
-    this.pJa = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tH1,tA,tB,tL;uniform vec2 px;uniform float uTv;/* ponto solto de um pixel, muito mais claro que os oito vizinhos, vira a luz do vizinho */float solto(sampler2D t,vec2 u,vec2 px){float l=dot(textureLod(t,u,0.).rgb,vec3(.2126,.7152,.0722)),m=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)if(x!=0||y!=0)m=max(m,dot(textureLod(t,u+vec2(x,y)*px,0.).rgb,vec3(.2126,.7152,.0722)));return l>m*2.2+.02?(m+.004)/l:1.;}vec3 q(vec2 u){vec4 h=textureLod(tH,u,0.);return(h.rgb+textureLod(tH1,u,0.).rgb*uTv)*mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(h.a,0.,1.));}void main(){vec2 u=gl_FragCoord.xy*px;vec3 c=q(u)*solto(tH,u,px),v=(q(u+vec2(px.x,0.))+q(u-vec2(px.x,0.))+q(u+vec2(0.,px.y))+q(u-vec2(0.,px.y)))*.25;c=clamp(c+(c-v)*.6,min(c,v)*.8,max(c,v)*1.2+.001);c=mix(c,textureLod(tB,u,0.).rgb,.032);o=vec4(revela(c,lum(textureLod(tL,u,0.).rgb)),1.);}`, { ...g, tH: U(null), tH1: U(null), tA: U(null), tB: U(null), tL: U(null), px: pn.px, uTv: U(0) });
-    this.pReal = new Passe(`out vec4 o;${UC}${COR}${ACHA}uniform sampler2D tH,tH1,tZ,tA,tRz;uniform samplerCube tD,tX,tCubo;uniform vec3 uK,C,uRf;uniform mat4 iVP;uniform vec2 pr;uniform int uSo;void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 u=gl_FragCoord.xy*pr;vec4 h=texelFetch(tH,p,0),w=iVP*vec4(vec3(u,texelFetch(tZ,p,0).r)*2.-1.,1.);vec3 q=w.xyz/w.w-C,c;bool tv=uK.r+uK.g+uK.b>0.;
-      if(h.a>6.5){c=texture(tD,q).rgb;if(tv)c+=texture(tX,q).rgb*uK;}
-      else if(uSo==1){vec3 r=normalize(q-uO);vec3 z=acha(r);c=texture(tD,z).rgb;if(tv)c+=texture(tX,z).rgb*uK;if(texture(tP,z).a<.02)c=revela(textureLod(tCubo,r,0.).rgb,lum(textureLod(tCubo,r,4.).rgb));}
-      else{float l=lum(textureLod(tCubo,q-uO,4.).rgb);float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),h.a>4.5?1.:clamp(h.a,0.,1.));vec3 a=h.rgb*ao;c=revela(a,l);if(tv){vec3 b=revela(a+texelFetch(tH1,p,0).rgb*ao*uRf,l);c+=max(b-c,0.)*uK;}{/* iguala a claridade sem estourar o branco nem puxar a cor do vizinho */vec4 z=textureLod(tRz,u,0.);float gy=exp2(clamp(z.r/max(z.a,.02),-.8,.7)*smoothstep(0.,.03,z.a)),y=lum(c),y2=y*gy/(1.+y*(gy-1.));c=min(c*y2/max(y,1e-4),1.);}if(h.a>4.5){vec3 g=texture(tD,q).rgb;if(tv)g+=texture(tX,q).rgb*uK;c=mix(c,g,clamp(h.a-5.,0.,1.));}}
-      o=vec4(c,1.);}`, { ...g, tP: pn.tP, uO: U(V3()), uIt: U(4), tCubo: G.tCubo, tD: this.pVe.u.tD, tX: this.pVe.u.tX, uK: pn.uK, tH: U(null), tH1: U(null), tZ: U(null), tA: U(null), tRz: U(null), C: U(this.C), uRf: U(this.rf0 = V3()), iVP: U(M4()), pr: U(new Vector2()), uSo: U(0) });
-    this.pRg = new Passe(`out vec4 o;${UC}${COR}uniform sampler2D tH,tZ,tA;uniform samplerCube tD,tCubo;uniform vec3 C,uO;uniform mat4 iVP;uniform vec2 pr;void main(){vec3 s=vec3(0.),k=vec3(0.);float n=0.;for(int j=0;j<2;j++)for(int i=0;i<2;i++){ivec2 p=ivec2(gl_FragCoord.xy)*16+8+ivec2(i,j);vec2 u=(vec2(p)+.5)*pr;if(u.x>=1.||u.y>=1.)continue;vec4 h=texelFetch(tH,p,0);if(h.a<6.5||h.a>8.5)continue;vec4 w=iVP*vec4(vec3(u,texelFetch(tZ,p,0).r)*2.-1.,1.);vec3 q=w.xyz/w.w-C;float ao=mix(1.,mix(textureLod(tA,u,0.).r,1.,.12),clamp(h.a-7.,0.,1.));k+=revela(h.rgb*ao,lum(textureLod(tCubo,q-uO,4.).rgb));s+=textureLod(tD,q,0.).rgb;n+=1.;}if(n<.5){o=vec4(0.);return;}float ls=clamp(lum(s/n),.0,.97)+.015,lk=clamp(lum(k/n),.0,.97)+.015;vec3 r=vec3(log2(ls/(1.-ls+.015)*(1.-lk+.015)/lk));/* ponto muito fora do normal (reflexo, borda) não serve de régua */float f=1./(1.+pow(abs(dot(r,vec3(1./3.)))*2.2,4.));o=vec4(clamp(r,-.9,.9)*f,f);}`, { ...g, tCubo: G.tCubo, tD: this.pVe.u.tD, tH: U(null), tZ: U(null), tA: U(null), C: U(this.C), uO: this.pReal.u.uO, iVP: this.pReal.u.iVP, pr: this.pReal.u.pr });
-    this.pRb = new Passe(`out vec4 o;uniform sampler2D t;void main(){ivec2 p=ivec2(gl_FragCoord.xy),S=textureSize(t,0);vec4 s=vec4(0.);float n=0.;for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++){ivec2 q=p+ivec2(x,y);if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,S)))continue;float g=exp(-float(x*x+y*y)*.14);s+=texelFetch(t,q,0)*g;n+=g;}o=s/n;}`, { t: U(null) });
-    this.pMostra = new Passe(`out vec4 o;${VI}uniform sampler2D tR,tZ,tR2;uniform mat4 VPr2;uniform float uR2;uniform highp samplerCube tP;uniform samplerCube tD;uniform mat4 VPr,iVPr;uniform vec3 E,Cr,C;uniform mat3 uM;uniform vec2 uT,px,pr;uniform int uDir;uniform float uV;
-      vec3 S(vec2 u){return textureLod(tR,u,0.).rgb;}float L(vec3 c){return dot(c,vec3(.3,.59,.11));}
-      vec3 lisa(vec2 u){vec3 m=S(u);float a=L(S(u+vec2(-.5,-.5)*pr)),b=L(S(u+vec2(.5,-.5)*pr)),c=L(S(u+vec2(-.5,.5)*pr)),d=L(S(u+vec2(.5,.5)*pr)),e=L(m),mi=min(e,min(min(a,b),min(c,d))),ma=max(e,max(max(a,b),max(c,d)));if(ma-mi<max(.035,ma*.10)){vec3 k=(S(u+vec2(pr.x,0.))+S(u-vec2(pr.x,0.))+S(u+vec2(0.,pr.y))+S(u-vec2(0.,pr.y)))*.25;return clamp(m+(m-k)*.9,0.,1.);}vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d));g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-6.,6.)*pr;vec3 A=.5*(S(u+g*(1./3.-.5))+S(u+g*(2./3.-.5))),B=A*.5+.25*(S(u-g*.5)+S(u+g*.5));float l=L(B);return l<mi||l>ma?A:B;}
-      vec3 em(vec2 u){vec4 w=iVPr*vec4(vec3(u,textureLod(tZ,u,0.).r)*2.-1.,1.);return w.xyz/w.w;}
-      void main(){vec2 u=gl_FragCoord.xy*px;vec3 c;if(uDir==1)c=lisa(u);else{vec3 r=normalize(uM*vec3((u*2.-1.)*uT,-1.));vec4 q=VPr*vec4(E+r*4.,1.);vec2 s=clamp(q.xy/max(q.w,.01)*.5+.5,.002,.998);float t=distance(em(s),Cr);for(int i=0;i<5;i++){vec3 p=E+r*t;q=VPr*vec4(p,1.);s=clamp(q.xy/max(q.w,.01)*.5+.5,.002,.998);vec3 v=p-Cr;float l=max(length(v),1e-3);t=clamp(t+(distance(em(s),Cr)-l)*clamp(dot(r,v/l),.35,1.),.03,14.);}
-        vec3 p=E+r*t;q=VPr*vec4(p,1.);vec2 z=q.xy/max(q.w,.01)*.5+.5;if(q.w<=.01||any(lessThan(z,vec2(0.)))||any(greaterThan(z,vec2(1.)))){vec4 q2=VPr2*vec4(E+r*4.,1.);vec2 z2=q2.xy/max(q2.w,.01)*.5+.5;vec3 k=p-C;if(uR2>.5&&q2.w>.01&&all(greaterThan(z2,vec2(.001)))&&all(lessThan(z2,vec2(.999))))c=textureLod(tR2,z2,0.).rgb;else c=textureLod(tP,k,0.).a>.02?textureLod(tD,k,0.).rgb:lisa(clamp(z,.002,.998));}else c=lisa(z);}
-        o=vec4(uV>.5?vi(c,u):c,1.);}`, { tR: U(null), tZ: U(null), tR2: U(null), VPr2: U(M4()), uR2: U(0), tP: pn.tP, tD: this.pVe.u.tD, VPr: U(M4()), iVPr: U(M4()), E: U(V3()), Cr: U(V3()), C: U(this.C), uM: pn.uM, uT: pn.uT, px: pn.px, pr: U(new Vector2()), uDir: U(1), uV: U(1) });
-    this.Re = [0, 1].map(() => ({ cj: null, rt: null, VP: M4(), iVP: M4(), p: V3(), cam: new PerspectiveCamera() }));
-    for (const e of this.Re) {
-      e.cam.matrixWorldAutoUpdate = false;
-    }
-    this.iR = 0;
-    this.reOk = false;
-    this.fatR = 1;
-    this.msR = 20;
-    this.mTV = new RawShaderMaterial({
-      glslVersion: GLSL3,
-      depthTest: false,
-      depthWrite: false,
-      side: DoubleSide,
-      transparent: true,
-      blending: CustomBlending,
-      blendSrc: OneFactor,
-      blendDst: OneMinusSrcAlphaFactor,
-      uniforms: { ...g, ...pn, tEmi: U(null), tF: U(null), tZ: U(null), iVP: U(M4()), olho: U(V3()), C: U(this.C), k: U(V3()), M: U(M4()), VP: U(M4()), VPr: U(M4()), uMo: U(0) },
-      vertexShader: `precision highp float;in vec3 position;in vec2 uv;uniform mat4 M,VP;out vec2 u;out vec3 P;void main(){vec4 w=M*vec4(position,1.);P=w.xyz;u=uv;gl_Position=VP*w;}`,
-      fragmentShader: `precision highp float;precision highp int;precision highp sampler2D;in vec2 u;in vec3 P;out vec4 o;${UC}${COR}uniform sampler2D tEmi,tF,tZ;uniform samplerCube tP;uniform vec3 k,olho,C;uniform mat4 iVP,VPr;uniform vec2 px;uniform int uMo;/* a tela tem brilho próprio: não estoura quando a sala é escura */vec3 tela(vec3 c){c=agx(c*uWB*exp2(ev)*.85);float y=lum(c),t=y<.84?.84*pow(max(y,1e-4)/.84,uCtr):y;return clamp(c*t/max(y,1e-4),0.,1.);}void main(){vec2 s=gl_FragCoord.xy*px,b=min(u,1.-u)/max(fwidth(u),vec2(1e-6));float v=clamp(min(b.x,b.y),0.,1.);
-        if(uMo==0){float d=distance(P,olho),t=.014+d*.006,a=0.;for(int i=0;i<4;i++){vec2 q=s+(vec2(float(i&1),float(i>>1))-.5)*px;vec4 w=iVP*vec4(vec3(q,textureLod(tZ,q,0.).r)*2.-1.,1.);a+=step(d-t,distance(w.xyz/w.w,olho))*.25;}o=vec4(0.,0.,0.,a*v);return;}
-        if(uMo==3){vec4 q=VPr*vec4(P,1.);vec2 z=q.xy/q.w*.5+.5;vec4 w=iVP*vec4(vec3(z,textureLod(tZ,z,0.).r)*2.-1.,1.);float d=distance(P,olho);v*=step(d-.02-d*.01,distance(w.xyz/w.w,olho));}else if(uMo==1)v*=1.-textureLod(tF,s,0.).a;else{vec3 q=P-C;v*=step(length(q)-.05-length(q)*.02,textureLod(tP,q,0.).a);}
-        o=vec4(tela(texture(tEmi,u,-.5).rgb*k)*v,v);}`
-    });
-    this.qTV = new Mesh(new BufferGeometry(), this.mTV);
-    this.qTV.frustumCulled = false;
-    this.cTV = new Scene();
-    this.cTV.add(this.qTV);
-    this.cTV.matrixWorldAutoUpdate = false;
-    this.kTV = new Camera();
-    this.F = [];
-    this.k = 1;
-    this.dur = 0.35;
-    this.modo = "nada";
-    this.pend = true;
-    this.ultMov = -1e9;
-    this.ver = 0;
-    this.tiles = [];
-    for (let f = 0; f < 6; f++) for (let y = 0; y < this.K; y++) for (let x = 0; x < this.K; x++) this.tiles.push({ f, x, y, ver: -1, n: 0 });
-    this.Q = 8;
-    this.custo = 20;
-    this.nf = 0;
-    this.camK = new PerspectiveCamera(90, 1, 0.02, 40);
-    [1, 2, 3].forEach((l) => this.camK.layers.enable(l));
-    this.camK.matrixWorldAutoUpdate = false;
-    this.kA = V3();
-    this.rf = V3();
-    this.N = 0;
-  }
-  _cubos(N) {
-    const cu = (n, tipo, mip) => {
-      const t = new WebGLCubeRenderTarget(n, { type: tipo, generateMipmaps: false, minFilter: mip ? LinearMipmapLinearFilter : LinearFilter, magFilter: LinearFilter, depthBuffer: false });
-      t.texture.colorSpace = NoColorSpace;
-      return t;
-    };
-    for (const t of this.cubo || []) t.dispose();
-    const H = HalfFloatType, B = UnsignedByteType;
-    const nx = this.eco ? 512 : N / 2;
-    this.P = [cu(N, H, true), cu(N, H, true)];
-    this.T = [cu(N / 2, H, true), cu(N / 2, H, true)];
-    const Nd = this.Nd = Math.min(this.max, this.r.capabilities.maxCubemapSize || 2048, this.eco ? this.max : Math.max(N, 1792));
-    this.D = cu(Nd, B, false);
-    this.X = cu(nx, B, false);
-    this.D2 = cu(Nd, B, false);
-    this.X2 = cu(nx, B, false);
-    this.cubo = [...this.P, ...this.T, this.D, this.X, this.D2, this.X2];
-    this.N = N;
-    this.tem = false;
-    for (const t of this.tiles) {
-      t.ver = -1;
-      t.n = 0;
-      t.ok = false;
-    }
-  }
-  tamanho(w, h) {
-    const fov = this.rd.cam.projectionMatrix.elements[5];
-    const N = this.forca || this.eco && 640 || Math.min(this.max, Math.max(768, Math.ceil(h * fov * 1.12 / 128) * 128));
-    if (!this.N || N > this.N && this.N < this.max && N / this.N > 1.08 && this.w !== w) this._cubos(N);
-    if (this.w === w && this.h === h) return;
-    this.w = w;
-    this.h = h;
-    for (const f of this.F) f.dispose();
-    this.F = [0, 1, 2, 3, 4, 5].map(() => {
-      const t = new WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
-      t.texture.colorSpace = NoColorSpace;
-      return t;
-    });
-    this.pn.px.value.set(1 / w, 1 / h);
-    this.de = 0;
-    this.para = 1;
-    this.k = 1;
-    this.pend = true;
-    this.passos = null;
-    this.modo = this.tem ? "pano" : "nada";
-    this.reOk = false;
-    this.itR = null;
-  }
-  _base(cam) {
-    const p = this.pn, t = cam.projectionMatrix.elements;
-    p.uM.value.setFromMatrix4(cam.matrixWorld);
-    p.uT.value.set(1 / t[0], 1 / t[5]);
-    p.tP.value = this.P[0].texture;
-    this.pVe.u.tD.value = this.D.texture;
-    this.pVe.u.tX.value = this.X.texture;
-    p.uO.value.setFromMatrixPosition(cam.matrixWorld).sub(this.C);
-    const d = p.uO.value.length();
-    p.uIt.value = d < 4e-3 ? 0 : d < 0.25 ? 2 : 4;
-  }
-  _passo(p, rt, face) {
-    const r = this.r;
-    r.setRenderTarget(rt, face);
-    r.render(p.c, p.cam);
-  }
-  _mistura(alvo) {
-    const u = this.pMix.u, F3 = this.F;
-    u.a.value = F3[this.de * 2].texture;
-    u.ax.value = F3[this.de * 2 + 1].texture;
-    u.b.value = F3[this.para * 2].texture;
-    u.bx.value = F3[this.para * 2 + 1].texture;
-    u.k.value = this.k * this.k * (3 - 2 * this.k);
-    this._passo(this.pMix, alvo);
-  }
-  _atual(alvo) {
-    if (this.modo === "real") this._mostra(alvo, 1);
-    else if (this.modo === "pano") {
-      this._base(this.rd.cam);
-      this._passo(this.pVe, alvo);
-    } else this._mistura(alvo);
-  }
-  // quanto a TV ilumina agora, comparado à luz de referência com que a imagem foi revelada
-  _luzTV() {
-    const g = this.rd.grupos[6], m = Math.max(...g) * G.uR6.value;
-    if (!(m > 1e-4)) return this.kA.set(0, 0, 0);
-    const r = this.rf;
-    if (m > Math.max(r.x, 1e-4) * 1.6 || r.x === 0) {
-      r.setScalar(m * 1.15);
-      this.tvNova = true;
-    }
-    const f = (c) => Math.min(1.25, Math.pow(Math.max(c, 0) * G.uR6.value / r.x, 0.72));
-    return this.kA.set(f(g[0]), f(g[1]), f(g[2]));
-  }
-  _tvs(itens, modo, alvo) {
-    const r = this.r, cam = this.rd.cam, u = this.mTV.uniforms;
-    if (modo === 3) {
-      const e = this.Re[this.iR];
-      u.VPr.value.copy(e.VP);
-      u.iVP.value.copy(e.iVP);
-      u.olho.value.copy(e.p);
-      u.tZ.value = e.cj.cor.depthTexture;
-    }
-    u.VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    if (modo === 3) u.VP.value.copy(this.vpM);
-    else if (!alvo) {
-      if (this.vpF) u.VP.value.copy(this.vpF);
-      else this.vpU = (this.vpU || M4()).copy(u.VP.value);
-    }
-    u.uMo.value = modo;
-    {
-      const f = this.F[this.para * 2];
-      u.tF.value = f && f !== alvo ? f.texture : this.F[(1 - this.para) * 2]?.texture;
-    }
-    for (const it of itens) for (const m of it.malhas) {
-      const s = m.material.uniforms;
-      if (s?.uTex?.value !== 4 || !m.visible || !it.g.visible) continue;
-      u.tEmi.value = s.tEmi.value;
-      u.k.value.copy(s.uEmi.value).multiplyScalar(s.uLig.value);
-      u.M.value.copy(m.matrixWorld);
-      this.qTV.geometry = m.geometry;
-      this.mTV.uniformsNeedUpdate = true;
-      const ac2 = r.autoClear;
-      r.autoClear = false;
-      r.setRenderTarget(alvo);
-      r.render(this.cTV, this.kTV);
-      r.autoClear = ac2;
-    }
-  }
-  // mede a claridade da sala em um desenho pequeno, de uma vez: sem isso o que a imagem guardada não viu sairia escuro no movimento
-  // a placa prepara cada tipo de material na primeira vez que o desenha: aqui isso é feito aos poucos, atrás da imagem pronta, para o primeiro passo não engasgar
-  *_aquece() {
-    const rd = this.rd, r = this.r, p = rd.pos, w = 320, h = Math.max(2, Math.round(320 * rd.rh / rd.rw));
-    const c = this.cM?.h === h ? this.cM : this.cM = (p._solta(this.cM), p._conj(w, h, 0));
-    const T2 = [], um = /* @__PURE__ */ new Map(), Q = this.quentes ||= /* @__PURE__ */ new Set();
-    rd.segura();
-    rd.cena.traverse((o) => {
-      if (!o.isMesh || !o.visible) return;
-      T2.push(o);
-      const m = o.material, k = JSON.stringify(m.defines || 0) + m.type + (m.isRawShaderMaterial || m.isShaderMaterial ? m.fragmentShader.length + "." + m.vertexShader.length : "") + m.side + m.transparent + m.blending + !!o.isInstancedMesh + m.depthWrite + m.depthTest + m.depthFunc + (m.customProgramCacheKey?.() || "") + Object.entries(o.geometry.attributes).map(([n, x]) => n + x.itemSize + (x.array || x.data?.array)?.constructor.name[0] + x.normalized).sort() + !!o.geometry.index + Object.keys(m.uniforms || 0).filter((n) => m.uniforms[n]?.value?.isTexture).map((n) => {
-        const x = m.uniforms[n].value;
-        return n + [x.format, x.type, x.minFilter, x.magFilter, x.wrapS, x.wrapT, x.anisotropy, x.colorSpace, x.internalFormat];
-      });
-      if (!Q.has(k) && !um.has(k)) um.set(k, o);
-    });
-    const L = [...um.values()], K = [...um.keys()].map((k) => [k]), R2 = T2.filter((o) => !L.includes(o));
-    const n0 = L.length;
-    for (let j = 0, z = Math.max(4, Math.ceil(R2.length / 20)); j < R2.length; j += z) {
-      L.push(R2.slice(j, j + z));
-      K.push([]);
-    }
-    for (let i = 0; i < L.length; i++) {
-      const S = new Set(i < n0 ? [L[i]] : L[i]), V = [];
-      for (const o of T2) if (o.visible && !S.has(o)) {
-        o.visible = false;
-        V.push(o);
-      }
-      const fc = [...S].map((o) => {
-        const f = o.frustumCulled;
-        o.frustumCulled = false;
-        return f;
-      });
-      const c0 = rd._c, at = p.at, g = {};
-      for (const n of ["uMip", "uQd", "uSSR", "uPan"]) g[n] = G[n].value;
-      const res = G.uRes.value.clone();
-      rd._c = c;
-      try {
-        for (const n in g) G[n].value = 0;
-        rd._principal(c, rd.cam.projectionMatrix.clone(), null);
-      } finally {
-        for (const o of V) o.visible = true;
-        [...S].forEach((o, j) => {
-          o.frustumCulled = fc[j];
-        });
-        rd._c = c0;
-        p.at = at;
-        for (const n in g) G[n].value = g[n];
-        G.uRes.value.copy(res);
-        r.setRenderTarget(null);
-      }
-      K[i].forEach((k) => Q.add(k));
-      rd.segura();
-      yield;
-    }
-    this._medeJa();
-  }
-  _medeJa() {
-    this.itA = null;
-    const rd = this.rd, r = this.r, p = rd.pos, w = 320, h = Math.max(2, Math.round(320 * rd.rh / rd.rw));
-    if (this.cM && this.cM.h !== h) {
-      p._solta(this.cM);
-      this.cM = null;
-    }
-    const c = this.cM ||= p._conj(w, h, 0);
-    const c0 = rd._c, at = p.at, g = {};
-    for (const n of ["uMip", "uQd", "uSSR", "uPan"]) g[n] = G[n].value;
-    const res = G.uRes.value.clone();
-    rd._c = c;
-    try {
-      for (const n in g) G[n].value = 0;
-      rd._principal(c, rd.cam.projectionMatrix.clone(), null);
-      this.pMede ||= new Passe(`out vec4 o;uniform sampler2D a,b;uniform float k;void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<12;x++){vec3 c=vec3(0.);for(int j=0;j<6;j++)for(int i=0;i<6;i++){vec2 u=(vec2(x,y)+(vec2(i,j)+.5)/6.)/vec2(12.,9.);c+=min(textureLod(a,u,0.).rgb+textureLod(b,u,0.).rgb*k,vec3(60.));}float l=dot(c/36.,vec3(.2126,.7152,.0722));vec2 q=(vec2(x,y)+.5)/vec2(12.,9.)-.5;float f=exp(-dot(q,q)*3.);s+=log2(clamp(l,.0012,30.))*f;w+=f;}o=vec4(s/w,0.,0.,1.);}`, { a: U(null), b: U(null), k: U(0) });
-      const u = this.pMede.u;
-      u.a.value = c.cor.textures[0];
-      u.b.value = c.cor.textures[1];
-      u.k.value = G.uR6.value > 0 ? this.rf.x : 0;
-      this._passo(this.pMede, p.E[1]);
-      p.E.reverse();
-      p.primeira = false;
-      p.pFim.u.tE.value = p.E[0].texture;
-      if (this.tem) {
-        this.pCal ||= new Passe(`out vec4 o;${UC}${COR}uniform sampler2D a,b,tZ;uniform float k;uniform highp samplerCube tP;uniform samplerCube tD,tCubo;uniform mat4 iVP;uniform vec3 C,O;void main(){float m0=texelFetch(tE,ivec2(0),0).r,S[17];for(int i=0;i<17;i++)S[i]=0.;float n=0.;for(int y=0;y<14;y++)for(int x=0;x<18;x++){vec2 u=(vec2(x,y)+.5)/vec2(18.,14.);float z=textureLod(tZ,u,0.).r;vec4 h=textureLod(a,u,0.);if(z>.99999)continue;vec4 w=iVP*vec4(vec3(u,z)*2.-1.,1.);vec3 q=w.xyz/w.w-C;float l=length(q),d=textureLod(tP,q,0.).a;if(abs(d-l)>.012+l*.01)continue;float g=lum(textureLod(tD,q,1.).rgb);if(g<.06||g>.93)continue;vec3 c=h.rgb+textureLod(b,u,0.).rgb*k;float lb=lum(textureLod(tCubo,q+C-O,4.).rgb);n+=1.;for(int i=0;i<17;i++){float v=lum(revelaE(c,lb,expoM(exp2(m0+(float(i)-8.)*.15))));S[i]+=min(abs(v-g)/(g+.08),.6);}}int j=8;for(int i=0;i<17;i++)if(S[i]<S[j])j=i;float f=0.;if(j>0&&j<16){float A=S[j-1],B=S[j],D=S[j+1];f=clamp(.5*(A-D)/max(A-2.*B+D,1e-5),-.5,.5);}o=vec4(m0+(n>24.?(float(j)-8.+f)*.15:0.),n,0.,1.);}`, { ...this.pn, ev: p.pFim.u.ev, uMeio: p.pFim.u.uMeio, uRef: p.pFim.u.uRef, uSom: p.pFim.u.uSom, uCtr: p.pFim.u.uCtr, uLk: p.pFim.u.uLk, uWB: p.pFim.u.uWB, tE: p.pFim.u.tE, a: U(null), b: U(null), tZ: U(null), k: U(0), tP: U(null), tD: U(null), tCubo: G.tCubo, iVP: U(M4()), C: U(this.C), O: U(V3()) });
-        const q = this.pCal.u, cam = rd.cam;
-        q.a.value = c.cor.textures[0];
-        q.b.value = c.cor.textures[1];
-        q.tZ.value = c.cor.depthTexture;
-        q.k.value = u.k.value;
-        q.tP.value = this.P[0].texture;
-        q.tD.value = this.D.texture;
-        q.O.value.setFromMatrixPosition(cam.matrixWorld);
-        q.iVP.value.copy(M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).invert();
-        this._passo(this.pCal, p.E[1]);
-        p.E.reverse();
-        p.pFim.u.tE.value = p.E[0].texture;
-      }
-      this.medida = true;
-    } finally {
-      rd._c = c0;
-      p.at = at;
-      for (const n in g) G[n].value = g[n];
-      G.uRes.value.copy(res);
-      r.setRenderTarget(null);
-    }
-  }
-  // imagem nova pronta: revela por trás, em partes, e entra por dissolução a partir do que está na tela
-  *_entra(itens, dur) {
-    const rd = this.rd, cam = rd.cam, p = rd.pos, J = p.pJunta.u, at = p.at, l = [0, 1, 2].find((i) => i !== this.de && i !== this.para), A = this.F[l * 2], B = this.F[l * 2 + 1];
-    const tv = this.rf.x > 0 && G.uR6.value > 0, med = J.uMed.value.clone(), tem = J.uTem.value, uA = J.uA.value;
-    const telas = rd._telas(itens, true);
-    const faz2 = function* (alvo, on, exp) {
-      const poe = () => {
-        J.uTem.value = on ? 1 : 0;
-        J.uA.value = 0;
-        if (on) J.uMed.value.setScalar(this.rf.x);
-      };
-      const volta = () => {
-        J.uTem.value = tem;
-        J.uA.value = uA;
-        J.uMed.value.copy(med);
-      };
-      for (const _ of p.passosMostra(cam, 30, { telas: on ? telas : null, alvo, exp, poe, volta })) yield;
-    }.bind(this);
-    if (tv) {
-      yield* faz2(B, true, true);
-      yield;
-    }
-    yield* faz2(A, false, !tv);
-    {
-      const m = this._mascara(at);
-      this._tvs(itens, 0, A);
-      m();
-    }
-    const s = [0, 1, 2].find((i) => i !== l && i !== this.para);
-    if (this.modo === "pano") {
-      this._base(cam);
-      const x = this.pTira.u;
-      x.uX.value = 0;
-      this._passo(this.pTira, this.F[s * 2]);
-      if (tv) {
-        x.uX.value = 1;
-        this._passo(this.pTira, this.F[s * 2 + 1]);
-      }
-    } else if (this.modo === "real") {
-      this._mostra(this.F[s * 2], 0);
-      if (tv) this._mostra(this.F[s * 2 + 1], 0);
-    } else if (this.modo === "foto" && this.k < 1) {
-      this.fila = null;
-      const k0 = this.kA.clone();
-      this.kA.set(0, 0, 0);
-      this.pn.uK.value.set(0, 0, 0);
-      this._mistura(this.F[s * 2]);
-      this.kA.copy(k0);
-    } else {
-      this.de = this.para;
-      this.para = l;
-      this.k = 0;
-      this.dur = this.modo === "nada" ? 0.01 : dur;
-      this.modo = "foto";
-      this.deCubo = false;
-      return;
-    }
-    this.de = s;
-    this.para = l;
-    this.k = 0;
-    this.dur = dur;
-    this.modo = "foto";
-    this.deCubo = false;
-  }
-  // o que se mexe agora (porta, persiana, ventilador, móvel arrastado): desenha só o retângulo dele, em resolução total, direto na imagem da tela
-  _vivos(L, itens) {
-    const rd = this.rd, r = this.r, p = rd.pos, cam = rd.cam, X = rd.rw, Y = rd.rh;
-    const Q = [];
-    for (const it of L) {
-      let q = rd._ret(it);
-      const a = it.rAnt;
-      it.rAnt = q;
-      if (a && q) {
-        const x = Math.min(a.x, q.x), y = Math.min(a.y, q.y);
-        q = { x, y, w: Math.max(a.x + a.w, q.x + q.w) - x, h: Math.max(a.y + a.h, q.y + q.h) - y };
-      } else q = q || a;
-      if (!q) continue;
-      q = { ...q };
-      for (let i = 0; i < Q.length; i++) {
-        const b = Q[i];
-        if (q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h) {
-          const x = Math.min(b.x, q.x), y = Math.min(b.y, q.y);
-          q = { x, y, w: Math.max(b.x + b.w, q.x + q.w) - x, h: Math.max(b.y + b.h, q.y + q.h) - y };
-          Q.splice(i, 1);
-          i = -1;
-        }
-      }
-      Q.push(q);
-    }
-    if (!Q.length) return false;
-    const gA = G.uG.value.map((x) => x.clone());
-    if (this.gFoto) G.uG.value.forEach((x, i) => x.copy(this.gFoto[i]));
-    const c0 = rd._c, at = p.at, g = {};
-    for (const k of ["uMip", "uQd", "uSSR", "tPla", "tEsp", "tEsp6", "tAnt", "tZa"]) g[k] = G[k].value;
-    const res = G.uRes.value.clone();
-    const c = rd._c = p.conjunto("viv", X, Y, 4), R2 = rd._planos("fix", X, Y), tv = this.rf.x > 0 && G.uR6.value > 0;
-    G.uMip.value = -0.3;
-    G.tPla.value = R2.P.texture;
-    G.tEsp.value = R2.E.textures[0];
-    G.tEsp6.value = R2.E.textures[1];
-    rd._ssr(c, true);
-    const sub = (rt, q, e, f) => {
-      const x = Math.floor(q.x * e), y = Math.floor(q.y * e), w = Math.ceil(q.w * e), h = Math.ceil(q.h * e);
-      rt.viewport.set(x, y, w, h);
-      rt.scissor.set(x, y, w, h);
-      rt.scissorTest = true;
-      f();
-      rt.viewport.set(0, 0, rt.width, rt.height);
-      rt.scissor.set(0, 0, rt.width, rt.height);
-      rt.scissorTest = false;
-    };
-    for (const q of Q) {
-      const gx = Math.max(0, q.x - 16 & ~1), gy = Math.max(0, q.y - 16 & ~1), qg = { x: gx, y: gy, w: Math.min(X, q.x + q.w + 16) - gx, h: Math.min(Y, q.y + q.h + 16) - gy };
-      rd._principal(c, cam.projectionMatrix.clone(), qg);
-      const ac2 = r.autoClear;
-      r.autoClear = false;
-      p._usa(c, cam, cam.projectionMatrix);
-      sub(c.ao, qg, 0.5, () => p.pAO.vai(r, c.ao));
-      p.pAB.u.px.value.set(2 / X, 2 / Y);
-      p.u.tA.value = c.ao.texture;
-      sub(c.ao2, qg, 0.5, () => p.pAB.vai(r, c.ao2));
-      const u = this.pJa.u, F3 = this.F;
-      u.tH.value = c.cor.textures[0];
-      u.tH1.value = c.cor.textures[1];
-      u.tA.value = c.ao2.texture;
-      u.tB.value = p.Bu[0].texture;
-      u.tL.value = p.B[3].texture;
-      const A = F3[this.para * 2], B = F3[this.para * 2 + 1];
-      u.uTv.value = 0;
-      sub(A, q, 1, () => this._passo(this.pJa, A));
-      if (tv) {
-        u.uTv.value = this.rf.x;
-        sub(B, q, 1, () => this._passo(this.pJa, B));
-      }
-      if (itens.length) {
-        const m = this._mascara(c);
-        A.scissor.set(q.x, q.y, q.w, q.h);
-        A.scissorTest = true;
-        this._tvs(itens, 0, A);
-        A.scissor.set(0, 0, X, Y);
-        A.scissorTest = false;
-        m();
-      }
-      r.autoClear = ac2;
-    }
-    for (const k in g) G[k].value = g[k];
-    G.uG.value.forEach((x, i) => x.copy(gA[i]));
-    G.uRes.value.copy(res);
-    rd._c = c0;
-    p.at = at;
-    if (at) p._usa(at, cam, cam.projectionMatrix);
-    return true;
-  }
-  // furo onde a TV aparece, com quem está na frente dela
-  _mascara(c) {
-    const u = this.mTV.uniforms, cam = this.rd.cam, m = this.mTV;
-    u.tZ.value = c.cor.depthTexture;
-    u.iVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert();
-    u.olho.value.copy(cam.position);
-    m.blendSrc = ZeroFactor;
-    m.blendDst = OneFactor;
-    m.blendSrcAlpha = ZeroFactor;
-    m.blendDstAlpha = OneMinusSrcAlphaFactor;
-    return () => {
-      m.blendSrc = OneFactor;
-      m.blendDst = OneMinusSrcAlphaFactor;
-      m.blendSrcAlpha = m.blendDstAlpha = null;
-    };
-  }
-  _face(f, C2 = this.C) {
-    const k = this.camK, d = this.rd.camC[f].dir;
-    k.up.set(d[3], d[4], d[5]);
-    k.position.copy(C2);
-    k.lookAt(C2.x + d[0], C2.y + d[1], C2.z + d[2]);
-    k.updateMatrixWorld(true);
-    k.matrixWorld.compose(k.position, k.quaternion, k.scale);
-    k.matrixWorldInverse.copy(k.matrixWorld).invert();
-    this.fc.uM.value.setFromMatrix4(k.matrixWorld);
-    return k;
-  }
-  _dir(t, a, b, v) {
-    const k = this._face(t.f);
-    return v.set((t.x + a) / this.K * 2 - 1, (t.y + b) / this.K * 2 - 1, -1).applyQuaternion(k.quaternion);
-  }
-  // desenha num pedaço de uma face do cubo
-  _em(p, rt, f, t) {
-    const n = rt.width;
-    this.fc.px.value.set(1 / n, 1 / n);
-    if (t) {
-      const q = n / this.K;
-      rt.viewport.set(t.x * q, t.y * q, q, q);
-      rt.scissor.set(t.x * q, t.y * q, q, q);
-      rt.scissorTest = true;
-    }
-    this._passo(p, rt, f);
-    if (t) {
-      rt.viewport.set(0, 0, n, n);
-      rt.scissor.set(0, 0, n, n);
-      rt.scissorTest = false;
-    }
-  }
-  _mips(rt) {
-    const g = this.r.getContext(), t = this.r.properties.get(rt.texture).__webglTexture;
-    if (!t) return;
-    this.r.state.bindTexture(g.TEXTURE_CUBE_MAP, t);
-    g.generateMipmap(g.TEXTURE_CUBE_MAP);
-    this.r.state.unbindTexture();
-  }
-  _revelaCubo(f, t) {
-    const u = this.pBanho.u;
-    u.tP.value = this.P[0].texture;
-    u.tT.value = this.T[0].texture;
-    u.uRf.value.copy(this.rf);
-    u.uX.value = 0;
-    if (this.eco) {
-      const m = this.pBanho.mat;
-      this._mescla(this.pBanho, "f");
-      m.blendSrc = m.blendSrcAlpha = OneMinusDstAlphaFactor;
-      m.blendDst = m.blendDstAlpha = OneFactor;
-    }
-    const ac2 = this.r.autoClear;
-    if (this.eco) this.r.autoClear = false;
-    this._em(this.pBanho, this.D, f, t);
-    this.r.autoClear = ac2;
-    if (this.eco) this._mescla(this.pBanho, null);
-    if (this.rf.x > 0 && G.uR6.value > 0) {
-      u.uX.value = 1;
-      this._em(this.pBanho, this.X, f, t);
-    }
-  }
-  _mescla(p, tipo, a) {
-    const m = p.mat;
-    if (!tipo) {
-      m.blending = NoBlending;
-      return;
-    }
-    m.transparent = true;
-    m.blending = CustomBlending;
-    m.blendEquation = AddEquation;
-    if (tipo === "k") {
-      m.blendSrc = m.blendSrcAlpha = ConstantAlphaFactor;
-      m.blendDst = m.blendDstAlpha = OneMinusConstantAlphaFactor;
-      m.blendAlpha = a;
-    } else {
-      m.blendSrc = OneFactor;
-      m.blendDst = OneMinusSrcAlphaFactor;
-      m.blendSrcAlpha = OneFactor;
-      m.blendDstAlpha = OneMinusSrcAlphaFactor;
-    }
-  }
-  // cola a imagem nítida da tela na imagem guardada; se a câmera andou, muda o centro antes
-  *_guarda() {
-    const rd = this.rd, cam = rd.cam, r = this.r, P = cam.position.clone(), at = rd.pos.at, VP = M4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), iVP = VP.clone().invert(), para = this.para, am = rd.am;
-    const cam0 = cam.matrixWorldInverse.clone(), P0 = cam.projectionMatrix.clone();
-    const anda = !this.tem || P.distanceTo(this.C) > 4e-3;
-    const i = anda ? 1 : 0, tv = this.rf.x > 0 && G.uR6.value > 0;
-    const semAc = (f) => {
-      const ac2 = r.autoClear;
-      r.autoClear = false;
-      f();
-      r.autoClear = ac2;
-    };
-    if (anda) {
-      const u2 = this.pMuda.u;
-      for (let f = 0; f < 6; f++) {
-        if (this.tem) {
-          this._face(f, P);
-          u2.tP.value = this.P[0].texture;
-          u2.uO.value.copy(P).sub(this.C);
-          u2.uIt.value = 5;
-          u2.uQual.value = 0;
-          this._em(this.pMuda, this.P[1], f);
-          yield;
-          if (tv) {
-            this._face(f, P);
-            u2.uO.value.copy(P).sub(this.C);
-            u2.uIt.value = 5;
-            u2.uQual.value = 1;
-            u2.tS.value = this.T[0].texture;
-            this._em(this.pMuda, this.T[1], f);
-          }
-          yield;
-          this._face(f, P);
-          u2.uO.value.copy(P).sub(this.C);
-          u2.uIt.value = 5;
-          u2.uQual.value = 1;
-          u2.tP.value = this.P[0].texture;
-          u2.tS.value = this.D.texture;
-          this._em(this.pMuda, this.D2, f);
-          if (tv) {
-            this._face(f, P);
-            u2.tS.value = this.X.texture;
-            this._em(this.pMuda, this.X2, f);
-          }
-        } else for (const c2 of [this.P[1], this.T[1], this.D2, this.X2]) {
-          r.setRenderTarget(c2, f);
-          r.clear();
-        }
-      }
-    }
-    const u = this.pCola.u, H = rd.pos.H[0];
-    const poe = () => {
-      u.tH.value = H.textures[0];
-      u.tH1.value = H.textures[1];
-      u.tZ.value = at.cor.depthTexture;
-      u.VP.value.copy(VP);
-      u.iVP.value.copy(iVP);
-      u.C.value.copy(P);
-      u.uAO.value = 0;
-    };
-    const v = V3();
-    const ve = (t) => {
-      for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) {
-        this._dir(t, a / 2, b / 2, v);
-        v.multiplyScalar(2).add(P).applyMatrix4(cam0);
-        if (v.z > 0) continue;
-        v.applyMatrix4(P0);
-        if (Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05) return true;
-      }
-      return false;
-    };
-    const vis = this.tiles.filter(ve);
-    this._mescla(this.pCola, null);
-    let c = 0;
-    for (const t of vis) {
-      poe();
-      this._face(t.f, P);
-      semAc(() => {
-        u.uQual.value = 0;
-        this._em(this.pCola, this.P[i], t.f, t);
-        if (tv) {
-          u.uQual.value = 1;
-          this._em(this.pCola, this.T[i], t.f, t);
-        }
-      });
-      if (++c % 6 === 0) yield;
-    }
-    this._mips(this.P[i]);
-    yield;
-    if (tv) {
-      this._mips(this.T[i]);
-      yield;
-    }
-    if (anda) {
-      this.P.reverse();
-      this.T.reverse();
-      [this.D, this.D2, this.X, this.X2] = [this.D2, this.D, this.X2, this.X];
-      this.C.copy(P);
-      this.tem = true;
-      for (const t of this.tiles) {
-        t.ver = -1;
-        t.n = 0;
-        t.ok = false;
-      }
-    }
-    c = 0;
-    for (const t of vis) {
-      this._face(t.f);
-      this._revelaCubo(t.f, t);
-      if (vis.includes(t)) {
-        const F3 = this.F;
-        poe();
-        u.tH.value = F3[para * 2].texture;
-        u.tH1.value = F3[para * 2 + 1].texture;
-        this._mescla(this.pCola, "f");
-        semAc(() => {
-          u.uQual.value = 2;
-          this._em(this.pCola, this.D, t.f, t);
-          if (tv) {
-            u.uQual.value = 3;
-            this._em(this.pCola, this.X, t.f, t);
-          }
-        });
-        this._mescla(this.pCola, null);
-      }
-      if (++c % 4 === 0) yield;
-    }
-    const n = am >= 16 ? this.Q : Math.min(4, am);
-    for (const t of vis) {
-      let ok = true;
-      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        this._dir(t, a, b, v).multiplyScalar(2).add(P).applyMatrix4(cam0);
-        if (v.z > 0) {
-          ok = false;
-          break;
-        }
-        v.applyMatrix4(P0);
-        if (Math.abs(v.x) > 0.9 || Math.abs(v.y) > 0.9) ok = false;
-      }
-      if (ok) {
-        t.ver = this.ver;
-        t.n = n;
-        t.ok = true;
-      }
-    }
-  }
-  // desenha um pedaço da sala fora da vista, somando desenhos até ficar tão nítido quanto a tela
-  *_pedaco(t, fino = false) {
-    const rd = this.rd, r = this.r, n0 = (fino ? this.Nd : this.N) / this.K, mg = Math.round(n0 * 0.05) * 2, n = n0 + mg * 2, cam = rd.cam, p = rd.pos, s = t.ver === this.ver ? t.n : 0;
-    const Nf = n0 * this.K, k = this._face(t.f), x0 = (t.x * n0 - mg) / Nf * 2 - 1, y0 = (t.y * n0 - mg) / Nf * 2 - 1, l = 2 * n / Nf, ne = 0.02, j = rd._jit(s + 1, n, n), jx = -j[0] * l / 2, jy = -j[1] * l / 2;
-    k.projectionMatrix.makePerspective((x0 + jx) * ne, (x0 + jx + l) * ne, (y0 + jy + l) * ne, (y0 + jy) * ne, ne, 40);
-    k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
-    const vp = rd._vp.clone(), es = rd.espAt, c0 = rd._c, at = p.at;
-    rd.cam = k;
-    rd._vp.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
-    try {
-      const c = rd._c = p.conjunto("pan", n, n, 0), R2 = rd._planos("pan", n, n);
-      G.uMip.value = s || fino ? -0.8 : -0.3;
-      G.uQd.value = s;
-      rd._piso(R2, k.projectionMatrix);
-      rd._espelho(R2, k.projectionMatrix);
-      G.uSSR.value = 0;
-      const PF = (this._pf ||= M4()).makePerspective((-1 + jx) * ne, (1 + jx) * ne, (1 + jy) * ne, (-1 + jy) * ne, ne, 40);
-      rd._principal(c, k.projectionMatrix, null, { P: PF, x: t.x * n0 - mg, y: t.y * n0 - mg, n: Nf });
-      const ac2 = r.autoClear;
-      r.autoClear = false;
-      p.f = (p.f + 1) % 4096;
-      p.u.fr.value = p.f % 64;
-      p._usa(c, k, k.projectionMatrix);
-      p.pAO.vai(r, c.ao);
-      p.pAB.u.px.value.set(2 / n, 2 / n);
-      p.u.tA.value = c.ao.texture;
-      p.pAB.vai(r, c.ao2);
-      const u = this.pCola.u;
-      u.tH.value = c.cor.textures[0];
-      u.tH1.value = c.cor.textures[1];
-      u.tZ.value = c.cor.depthTexture;
-      u.tA.value = c.ao2.texture;
-      u.uAO.value = 1;
-      k.projectionMatrix.makePerspective(x0 * ne, (x0 + l) * ne, (y0 + l) * ne, y0 * ne, ne, 40);
-      u.VP.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse);
-      u.iVP.value.copy(u.VP.value).invert();
-      u.C.value.copy(this.C);
-      if (fino) {
-        const q = this.pFino.u;
-        q.tH.value = c.cor.textures[0];
-        q.tA.value = c.ao2.texture;
-        q.tL.value = this.P[0].texture;
-        q.VP.value.copy(u.VP.value);
-        q.C.value.copy(this.C);
-        this._mescla(this.pFino, s ? "k" : null, 1 / (s + 1));
-        this._em(this.pFino, this.D, t.f, t);
-        this._mescla(this.pFino, null);
-        r.autoClear = ac2;
-        t.ver = this.ver;
-        t.n = s + 1;
-        t.ok = true;
-        return;
-      }
-      this._mescla(this.pCola, s ? "k" : null, 1 / (s + 1));
-      u.uQual.value = 0;
-      this._em(this.pCola, this.P[0], t.f, t);
-      if (this.rf.x > 0 && G.uR6.value > 0) {
-        u.uQual.value = 1;
-        this._em(this.pCola, this.T[0], t.f, t);
-      }
-      this._mescla(this.pCola, null);
-      r.autoClear = ac2;
-    } finally {
-      rd.cam = cam;
-      rd._vp.copy(vp);
-      rd.espAt = es;
-      rd._c = c0;
-      p.at = at;
-    }
-    t.ver = this.ver;
-    t.n = s + 1;
-  }
-  _proximo(ate) {
-    const d = V3();
-    this.rd.cam.getWorldDirection(d);
-    const v = V3();
-    let m = null, me = -99;
-    for (const t of this.tiles) {
-      const n = t.ver === this.ver ? t.n : 0;
-      if (n >= ate) continue;
-      const a = this._dir(t, 0.5, 0.5, v).normalize().dot(d) - n * 0.6 + (t.ver < 0 ? 1 : 0);
-      if (a > me) {
-        me = a;
-        m = t;
-      }
-    }
-    return m;
-  }
-  // versão econômica: primeiro a luz da sala inteira em rascunho, depois cada pedaço já na cor final e no tamanho grande
-  *_fundoEco(ate) {
-    if (this.base !== this.ver) {
-      for (const t of this.tiles) {
-        const v = t.ver, n = t.n, ok = t.ok;
-        t.ver = -1;
-        t.n = 0;
-        yield* this._pedaco(t);
-        t.ver = v;
-        t.n = n;
-        t.ok = ok;
-        yield;
-      }
-      this._mips(this.P[0]);
-      const tv = this.rf.x > 0 && G.uR6.value > 0;
-      if (tv) this._mips(this.T[0]);
-      yield;
-      for (const t of this.tiles) {
-        this._face(t.f);
-        this._revelaCubo(t.f, t);
-        t.ok = true;
-      }
-      this.base = this.ver;
-      yield;
-    }
-    while (1) {
-      const t = this._proximo(ate);
-      if (!t) break;
-      yield* this._pedaco(t, true);
-      yield;
-    }
-    this.completa = this.ver;
-    this.cheia = ate;
-  }
-  *_fundo(ate) {
-    if (this.eco) {
-      yield* this._fundoEco(ate);
-      return;
-    }
-    this.porRev ||= /* @__PURE__ */ new Set();
-    const L = this.porRev;
-    const ja = this.jaRev ||= /* @__PURE__ */ new Set();
-    const fecha = function* () {
-      if (!L.size) return;
-      const tv = this.rf.x > 0 && G.uR6.value > 0;
-      this._mips(this.P[0]);
-      if (tv) this._mips(this.T[0]);
-      yield;
-      let c = 0;
-      for (const t of [...L]) {
-        this._face(t.f);
-        this._revelaCubo(t.f, t);
-        t.ok = true;
-        L.delete(t);
-        ja.add(t);
-        if (++c % 4 === 0) yield;
-      }
-    }.bind(this);
-    while (1) {
-      const t = this._proximo(ate);
-      if (!t) break;
-      yield* this._pedaco(t);
-      L.add(t);
-      yield;
-      if (L.size >= 8) {
-        yield* fecha();
-        yield;
-      }
-    }
-    yield* fecha();
-    {
-      let c = 0;
-      for (const t of [...ja]) {
-        this._face(t.f);
-        this._revelaCubo(t.f, t);
-        ja.delete(t);
-        if (++c % 4 === 0) yield;
-      }
-    }
-    this.completa = this.ver;
-    this.cheia = ate;
-  }
-  // ---- sala já pronta que vem junto com o site: cor final, luz da TV e distância, no tamanho máximo
-  // desenha a sala inteira deste ponto com todos os passos (usado para preparar os arquivos)
-  async gera() {
-    const rd = this.rd, g = this.r.getContext(), W = (ms) => new Promise((k) => setTimeout(k, ms));
-    this.trava = true;
-    this.passos = null;
-    for (let i = 0; i < 2; i++) {
-      rd.luz.dur = 1e-3;
-      rd.mudou = true;
-      rd._comum(1);
-    }
-    this.C.copy(rd.cam.position);
-    this.tem = true;
-    this.porRev = /* @__PURE__ */ new Set();
-    for (const c of [this.P[0], this.T[0]]) for (let f = 0; f < 6; f++) {
-      this.r.setRenderTarget(c, f);
-      this.r.clear();
-    }
-    for (const t of this.tiles) {
-      t.ver = -1;
-      t.n = 0;
-    }
-    const px = new Uint8Array(4);
-    let n = 0;
-    for (const _ of this._fundo(this.Q)) {
-      this.r.setRenderTarget(null);
-      g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
-      this.feito = ++n;
-      await W(1);
-    }
-    for (let f = 0; f < 6; f++) {
-      this._face(f);
-      this._revelaCubo(f);
-    }
-    return this.exporta();
-  }
-  async exporta() {
-    const r = this.r, out = { p: this.C.toArray(), rf: this.rf.x, n: this.N, f: [] };
-    const canvas = (n) => {
-      const c = document.createElement("canvas");
-      c.width = c.height = n;
-      return c;
-    };
-    const webp = (c, q) => new Promise((k) => c.toBlob(async (b) => {
-      const a = new Uint8Array(await b.arrayBuffer());
-      let s = "";
-      for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768));
-      k(btoa(s));
-    }, "image/webp", q));
-    for (let f = 0; f < 6; f++) {
-      r.setRenderTarget(null);
-      const n = this.D.width, A = new Uint8Array(n * n * 4);
-      r.readRenderTargetPixels(this.D, 0, 0, n, n, A, f);
-      let c = canvas(n);
-      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(A.buffer), n, n), 0, 0);
-      const cor = await webp(c, 0.9), nP = this.N;
-      let tv = null;
-      if (this.rf.x > 0) {
-        const m2 = n / 2, B = new Uint8Array(m2 * m2 * 4);
-        r.readRenderTargetPixels(this.X, 0, 0, m2, m2, B, f);
-        for (let i = 3; i < B.length; i += 4) B[i] = 255;
-        c = canvas(m2);
-        c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(B.buffer), m2, m2), 0, 0);
-        const c2 = canvas(768);
-        c2.getContext("2d").drawImage(c, 0, 0, 768, 768);
-        tv = await webp(c2, 0.82);
-      }
-      const H = new Uint16Array(nP * nP * 4);
-      r.readRenderTargetPixels(this.P[0], 0, 0, nP, nP, H, f);
-      const m = 640, Z = new Uint8ClampedArray(m * m * 4);
-      for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) {
-        const h = DataUtils.fromHalfFloat(H[(((y + 0.5) * nP / m | 0) * nP + ((x + 0.5) * nP / m | 0)) * 4 + 3]);
-        const v = Math.max(0, Math.min(4095, Math.round(Math.log(Math.max(h, 0.03) / 0.03) / Math.log(500) * 4095))), i = (y * m + x) * 4;
-        Z[i] = v >> 4;
-        Z[i + 1] = (v & 15) * 16;
-        Z[i + 3] = 255;
-      }
-      c = canvas(m);
-      c.getContext("2d").putImageData(new ImageData(Z, m, m), 0, 0);
-      out.f.push([cor, tv, await webp(c, 1)]);
-    }
-    return out;
-  }
-  async importa(url, inf) {
-    const b = new Uint8Array(await (await fetch(url)).arrayBuffer()), v = new DataView(b.buffer);
-    let o = 0;
-    const I = [];
-    for (let i = 0; i < 18; i++) {
-      const n = v.getUint32(o, true);
-      o += 4;
-      I.push(n ? createImageBitmap(new Blob([b.subarray(o, o + n)], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }) : null);
-      o += n;
-    }
-    return { inf, im: await Promise.all(I) };
-  }
-  // entra com uma sala pronta; se já havia imagem na tela, dissolve de uma para a outra
-  // uma face por quadro: a tela segura a foto de agora e depois dissolve para a sala nova, sem engasgo
-  async usaPronta({ inf, im }, { suave: suave2 = false, vale = () => true } = {}) {
-    const cam = this.rd.cam, r = this.r;
-    cam.updateMatrixWorld();
-    this.passos = null;
-    const sai = suave2 && this.modo !== "nada";
-    let s = 0;
-    if (sai) {
-      s = [0, 1, 2].find((i) => i !== this.para && i !== this.de);
-      this.pn.uK.value.set(0, 0, 0);
-      if (this.modo === "pano") {
-        this._base(cam);
-        const x = this.pTira.u;
-        for (const q of [0, 1]) {
-          x.uX.value = q;
-          this._passo(this.pTira, this.F[s * 2 + q]);
-        }
-      } else if (this.modo === "real") {
-        this._mostra(this.F[s * 2], 0);
-        this._mostra(this.F[s * 2 + 1], 0);
-      } else {
-        this._mistura(this.F[s * 2]);
-        this._mistura(this.F[s * 2 + 1]);
-      }
-      this.de = this.para = s;
-      this.k = 1;
-      this.modo = "foto";
-      this.deCubo = false;
-      this.trocando = true;
-    }
-    const W = () => sai && suave2 !== "ja" ? new Promise((k) => {
-      let ja = false;
-      const f = () => {
-        if (!ja) {
-          ja = true;
-          k();
-        }
-      };
-      requestAnimationFrame(f);
-      setTimeout(f, 80);
-    }) : null;
-    this.pLe ||= new Passe(`out vec4 o;uniform sampler2D t,z;uniform vec2 px;uniform float q;float d(ivec2 p){vec4 c=texelFetch(z,clamp(p,ivec2(0),textureSize(z,0)-1),0);return .03*pow(500.,(floor(c.r*255.+.5)*16.+floor(c.g*255./16.+.5))/4095.);}void main(){vec2 u=gl_FragCoord.xy*px;vec3 c=texture(t,u).rgb;if(q<.5){o=vec4(c,1.);return;}vec2 s=u*vec2(textureSize(z,0))-.5,f=fract(s);ivec2 p=ivec2(floor(s));float a=d(p),b=d(p+ivec2(1,0)),e=d(p+ivec2(0,1)),g=d(p+1);float mi=min(min(a,b),min(e,g)),ma=max(max(a,b),max(e,g));float w=ma-mi<mi*.06?mix(mix(a,b,f.x),mix(e,g,f.x),f.y):d(ivec2(floor(s+.5)));o=vec4(pow(c,vec3(2.4))*.6,w);}`, { t: U(null), z: U(null), px: this.fc.px, q: U(0) });
-    const T2 = (x) => {
-      const t = new Texture(x);
-      t.flipY = false;
-      t.generateMipmaps = false;
-      t.minFilter = t.magFilter = LinearFilter;
-      t.colorSpace = NoColorSpace;
-      t.needsUpdate = true;
-      return t;
-    }, u = this.pLe.u;
-    for (let f = 0; f < 6; f++) {
-      await W();
-      const c = T2(im[f * 3]), x = im[f * 3 + 1] && T2(im[f * 3 + 1]), z = T2(im[f * 3 + 2]);
-      z.minFilter = z.magFilter = NearestFilter;
-      u.t.value = c;
-      u.z.value = z;
-      u.q.value = 0;
-      this._em(this.pLe, this.D, f);
-      u.q.value = 1;
-      this._em(this.pLe, this.P[0], f);
-      u.q.value = 0;
-      if (x) {
-        u.t.value = x;
-        this._em(this.pLe, this.X, f);
-      } else {
-        r.setRenderTarget(this.X, f);
-        r.clear();
-      }
-      for (const t of [c, x, z]) t && t.dispose();
-    }
-    for (const b of im) b?.close?.();
-    await W();
-    this._mips(this.P[0]);
-    this.rf.setScalar(inf.rf || 0);
-    this.C.fromArray(inf.p);
-    this.tem = true;
-    for (const t of this.tiles) {
-      t.ver = -1;
-      t.n = 0;
-      t.ok = true;
-    }
-    this.base = -1;
-    this.guardada = this.completa = null;
-    this.cheia = 0;
-    this.trocando = false;
-    this.medida = false;
-    this.itA = null;
-    if (sai) {
-      cam.updateMatrixWorld();
-      const l = [0, 1, 2].find((i) => i !== s);
-      this._base(cam);
-      const x = this.pTira.u;
-      for (const q of [0, 1]) {
-        x.uX.value = q;
-        this._passo(this.pTira, this.F[l * 2 + q]);
-      }
-      this.de = s;
-      this.para = l;
-      this.k = 0;
-      this.dur = 0.55;
-      this.modo = "foto";
-      this.deCubo = true;
-    } else this.modo = "pano";
-    this.vpF = null;
-    this.novaTela = true;
-    r.setRenderTarget(null);
-    return true;
-  }
-  // segura na tela o que se vê agora, sem copiar nada da placa: a troca de cômodo não trava e depois dissolve para o novo
-  seguraTela() {
-    if (this.modo === "nada" || !this.F.length) return false;
-    this.rd.cam.updateMatrixWorld();
-    this.passos = null;
-    this.fila = null;
-    const s = [0, 1, 2].find((i) => i !== this.para && i !== this.de);
-    if (this.modo === "pano") {
-      this._base(this.rd.cam);
-      const x = this.pTira.u;
-      for (const q of [0, 1]) {
-        x.uX.value = q;
-        this._passo(this.pTira, this.F[s * 2 + q]);
-      }
-    } else {
-      const k = this.pn.uK.value.clone();
-      this.pn.uK.value.set(0, 0, 0);
-      if (this.modo === "real") {
-        this._mostra(this.F[s * 2], 0);
-        this._mostra(this.F[s * 2 + 1], 0);
-      } else {
-        this._mistura(this.F[s * 2]);
-        this._mistura(this.F[s * 2 + 1]);
-      }
-      this.pn.uK.value.copy(k);
-    }
-    this.de = this.para = s;
-    this.k = 1;
-    this.modo = "foto";
-    this.deCubo = false;
-    this.vpF = null;
-    this.trocando = true;
-    this.r.setRenderTarget(null);
-    return true;
-  }
-  // muda de cômodo: a imagem do cômodo anterior não serve para o novo
-  larga() {
-    this.passos = null;
-    this.fila = null;
-    this.tem = false;
-    this.guardada = this.completa = null;
-    this.cheia = 0;
-    this.porRev = null;
-    this.reOk = false;
-    for (const e of this.Re) e.ok = false;
-    this.medida = false;
-    this.itR = this.itA = null;
-    for (const t of this.tiles) {
-      t.ver = -1;
-      t.n = 0;
-      t.ok = false;
-    }
-    this.rd.pos.primeira = true;
-    if (this.modo === "pano" || this.modo === "real") this.modo = "nada";
-  }
-  // ---- movimento de verdade
-  _mostra(alvo, v) {
-    const e = this.Re[this.iR], u = this.pMostra.u, cam = this.rd.cam;
-    this._base(cam);
-    u.tR.value = e.rt.texture;
-    u.tZ.value = e.cj.cor.depthTexture;
-    u.VPr.value.copy(e.VP);
-    u.iVPr.value.copy(e.iVP);
-    u.E.value.copy(e.p);
-    (this.vpM ||= M4()).copy(cam.matrixWorld).setPosition(u.E.value).invert().premultiply(cam.projectionMatrix);
-    u.Cr.value.copy(e.p);
-    {
-      const o = this.Re[1 - this.iR];
-      u.uR2.value = o.ok && o.p.distanceTo(e.p) < 4e-3 ? 1 : 0;
-      if (o.ok) {
-        u.tR2.value = o.rt.texture;
-        u.VPr2.value.copy(o.VP);
-      } else u.tR2.value = e.rt.texture;
-    }
-    u.pr.value.set(1 / e.rt.width, 1 / e.rt.height);
-    const V = this.rd._vp.elements;
-    u.uDir.value = e.VP.elements.every((x, i) => Math.abs(x - V[i]) < 1e-5) ? 1 : 0;
-    u.uV.value = v;
-    this._passo(this.pMostra, alvo);
-  }
-  // tudo que aparece agora já está na imagem guardada, vista deste mesmo ponto? então girar só lê a imagem
-  _panoServe() {
-    if (!this.tem) return false;
-    if (this.eco && this.h * this.rd.cam.projectionMatrix.elements[5] > this.Nd * 1.75 && this.medida) return false;
-    const cam = this.rd.cam, P = this._pp ||= V3(), v = this._pv ||= V3(), q = this._pq ||= V3();
-    P.setFromMatrixPosition(cam.matrixWorld);
-    if (P.distanceTo(this.C) > 4e-3) return false;
-    let falta = false;
-    for (const t of this.tiles) if (!t.ok) {
-      falta = true;
-      break;
-    }
-    if (!falta) return true;
-    const F3 = [1, 1];
-    void F3;
-    for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
-      v.set(x / 4 * 1.02, y / 4 * 1.02, 0.5).applyMatrix4(cam.projectionMatrixInverse).applyMatrix4(cam.matrixWorld).sub(P).normalize();
-      for (let f = 0; f < 6; f++) {
-        const k = this._quad(f);
-        q.copy(v).applyQuaternion(k);
-        if (q.z >= 0 || Math.abs(q.x) > -q.z || Math.abs(q.y) > -q.z) continue;
-        const a = Math.min(this.K - 1, (q.x / -q.z * 0.5 + 0.5) * this.K | 0), b = Math.min(this.K - 1, (q.y / -q.z * 0.5 + 0.5) * this.K | 0);
-        if (!this.tiles[f * this.K * this.K + b * this.K + a].ok) return false;
-        break;
-      }
-    }
-    return true;
-  }
-  _quad(f) {
-    this._qs ||= [];
-    if (!this._qs[f]) {
-      this._face(f);
-      this._qs[f] = this.camK.quaternion.clone().invert();
-    }
-    return this._qs[f];
-  }
-  // um desenho da sala inteira do ponto da câmera agora: em uma vez na placa rápida, em pedaços na lenta (com folga em volta, para girar sem borda vazia)
-  *_real() {
-    const t0 = performance.now(), rd = this.rd, r = this.r, cam0 = rd.cam, p = rd.pos, T2 = this.fatR, esc = T2 > 3 ? 1.42 : T2 > 1 ? 1.18 : 1, i = 1 - this.iR, e = this.Re[i], w = Math.max(2, Math.round(rd.rw * esc)), h = Math.max(2, Math.round(rd.rh * Math.min(esc, 1.18))), k = e.cam;
-    cam0.updateMatrixWorld();
-    if (!e.cj || e.cj.w !== w || e.cj.h !== h) {
-      p._solta(e.cj);
-      e.rt?.dispose();
-      e.cj = p._conj(w, h, 0);
-      e.rt = new WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
-      e.rt.texture.colorSpace = NoColorSpace;
-      e.ok = false;
-    }
-    k.layers.mask = cam0.layers.mask;
-    k.near = cam0.near;
-    k.far = cam0.far;
-    k.matrixWorld.copy(cam0.matrixWorld);
-    k.position.setFromMatrixPosition(k.matrixWorld);
-    k.quaternion.setFromRotationMatrix(k.matrixWorld);
-    if (T2 > 1 && this.giro && performance.now() - this.ultMov < 120) {
-      const q = this.giro, a = 2 * Math.acos(Math.min(1, Math.abs(q.w))), z = Math.min(0.62, a * (this.durR || 60) * 1.4);
-      if (a > 1e-6 && z > 2e-3) {
-        const s = Math.sign(q.w) || 1, v = V3().set(q.x * s, q.y * s, q.z * s).normalize();
-        k.quaternion.premultiply(new Quaternion().setFromAxisAngle(v, z));
-        k.matrixWorld.compose(k.position, k.quaternion, k.scale.set(1, 1, 1));
-      }
-    }
-    k.matrixWorldInverse.copy(k.matrixWorld).invert();
-    k.projectionMatrix.copy(cam0.projectionMatrix);
-    if (T2 > 1) {
-      k.projectionMatrix.elements[0] /= esc;
-      k.projectionMatrix.elements[5] /= Math.min(esc, 1.18);
-    }
-    k.projectionMatrixInverse.copy(k.projectionMatrix).invert();
-    const VP = M4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse), tq = G.uT.value;
-    const com = (f) => {
-      const c0 = rd._c, at = p.at, g = {};
-      for (const n of ["uMip", "uQd", "uSSR", "uPan", "uT", "tEsp", "tEsp6"]) g[n] = G[n].value;
-      const res = G.uRes.value.clone();
-      rd.cam = k;
-      rd._c = e.cj;
-      try {
-        G.uT.value = tq;
-        G.uMip.value = 0;
-        G.uQd.value = 0;
-        G.uSSR.value = 0;
-        G.uPan.value = this.tem ? this.medida ? 2 : 1 : 0;
-        G.uPanC.value.copy(this.C);
-        G.tPan.value = this.P[0].texture;
-        f();
-      } finally {
-        rd.cam = cam0;
-        rd._c = c0;
-        p.at = at;
-        for (const n in g) G[n].value = g[n];
-        G.uRes.value.copy(res);
-      }
-    };
-    const R2 = rd._planos("and", w, h), vp0 = rd._vp.clone(), es0 = rd.espAt;
-    let es = null;
-    com(() => {
-      G.uPan.value = 0;
-      rd._vp.copy(VP);
-      try {
-        rd._espelho(R2, k.projectionMatrix);
-        es = rd.espAt;
-      } finally {
-        rd._vp.copy(vp0);
-        rd.espAt = es0;
-      }
-    });
-    if (es && T2 > 1) yield;
-    const nx = Math.max(1, Math.round(Math.sqrt(T2 * w / h))), ny = Math.max(1, Math.ceil(T2 / nx));
-    for (let n = 0; n < nx * ny; n++) {
-      const a = n % nx, b = n / nx | 0, x = Math.floor(w * a / nx), y = Math.floor(h * b / ny);
-      com(() => {
-        G.tEsp.value = R2.E.textures[0];
-        G.tEsp6.value = R2.E.textures[1];
-        const ea = rd.espAt;
-        rd.espAt = es;
-        rd._principal(e.cj, k.projectionMatrix.clone(), nx * ny === 1 ? null : { x, y, w: Math.floor(w * (a + 1) / nx) - x, h: Math.floor(h * (b + 1) / ny) - y });
-        rd.espAt = ea;
-      });
-      if (n < nx * ny - 1) yield;
-    }
-    {
-      const ac2 = r.autoClear, at = p.at;
-      r.autoClear = false;
-      p._usa(e.cj, k, k.projectionMatrix);
-      p.pAO.vai(r, e.cj.ao);
-      p.pAB.u.px.value.set(2 / w, 2 / h);
-      p.u.tA.value = e.cj.ao.texture;
-      p.pAB.vai(r, e.cj.ao2);
-      r.autoClear = ac2;
-      p.at = at;
-      if (at) p._usa(at, cam0, cam0.projectionMatrix);
-    }
-    const u = this.pReal.u;
-    u.tA.value = e.cj.ao2.texture;
-    this._base(cam0);
-    u.tH.value = e.cj.cor.textures[0];
-    u.tH1.value = e.cj.cor.textures[1];
-    u.tZ.value = e.cj.cor.depthTexture;
-    u.iVP.value.copy(VP).invert();
-    u.pr.value.set(1 / w, 1 / h);
-    u.uO.value.copy(k.position).sub(this.C);
-    u.uSo.value = (this.segura || !this.medida) && this.tem ? 1 : 0;
-    this.rf0.copy(this.rf);
-    {
-      const a = Math.ceil(w / 16), b = Math.ceil(h / 16);
-      if (!this.Rz || this.Rz[0].width !== a || this.Rz[0].height !== b) {
-        this.Rz?.forEach((x) => x.dispose());
-        this.Rz = [0, 1].map(() => new WebGLRenderTarget(a, b, { depthBuffer: false, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }));
-      }
-      const v = this.pRg.u;
-      v.tH.value = u.tH.value;
-      v.tZ.value = u.tZ.value;
-      v.tA.value = u.tA.value;
-      this._passo(this.pRg, this.Rz[0]);
-      this.pRb.u.t.value = this.Rz[0].texture;
-      this._passo(this.pRb, this.Rz[1]);
-      u.tRz.value = this.Rz[1].texture;
-    }
-    this._passo(this.pReal, e.rt);
-    e.VP.copy(VP);
-    e.iVP.copy(u.iVP.value);
-    e.p.copy(k.position);
-    e.ok = true;
-    this.iR = i;
-    this.reOk = true;
-    this.durR = (this.durR || 60) * 0.6 + Math.min(900, performance.now() - t0) * 0.4;
-  }
-  // regula o tamanho da fatia pelo tempo que a placa leva
-  _anda() {
-    const g = this.r.getContext();
-    if (this.feR) {
-      const s = g.clientWaitSync(this.feR, 0, 0), ms = performance.now() - this.tR;
-      if (s === g.TIMEOUT_EXPIRED && ms < 4e3) return;
-      g.deleteSync(this.feR);
-      this.feR = null;
-      this.msR += (ms - this.msR) * 0.3;
-      if (++this.nR > 3) {
-        this.nR = 0;
-        if (this.msR > 42 && this.fatR < 16) {
-          this.fatR = Math.ceil(this.fatR * 1.5);
-          this.msR = 30;
-        } else if (this.msR < 20 && this.fatR > 1) {
-          this.fatR--;
-          this.msR = 30;
-        }
-      }
-    }
-    this.itR ||= this._real();
-    if (this.itR.next().done) this.itR = null;
-    this.r.setRenderTarget(null);
-    this.feR = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    g.flush();
-    this.tR = performance.now();
-  }
-  // nunca enfileira trabalho: só manda o próximo pedaço quando o anterior terminou, e regula o tamanho da fatia
-  _livre() {
-    const g = this.r.getContext();
-    if (!this.fe) return true;
-    const s = g.clientWaitSync(this.fe, 0, 0);
-    if (s === g.TIMEOUT_EXPIRED && performance.now() - this.tf < 4e3) return false;
-    if (s === g.TIMEOUT_EXPIRED) {
-      g.deleteSync(this.fe);
-      this.fe = null;
-      return true;
-    }
-    const ms = this.ms = performance.now() - this.tf;
-    g.deleteSync(this.fe);
-    this.fe = null;
-    if (this.eraFatia) {
-      const q = this.rd.q;
-      this.custo += (ms - this.custo) * 0.25;
-      if (++this.nf > 6) {
-        this.nf = 0;
-        if (this.custo > 60 && q.fatias < 24) q.fatias = Math.ceil(q.fatias * 1.35);
-        else if (this.custo < 30 && q.fatias > 1) q.fatias = Math.max(1, Math.floor(q.fatias * 0.75));
-      }
-    }
-    return true;
-  }
-  _trabalha() {
-    const g = this.r.getContext(), fim = this.passos.next().done;
-    this.r.setRenderTarget(null);
-    this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    g.flush();
-    this.tf = performance.now();
-    this.eraFatia = this.tipo === "am";
-    if (fim) this.passos = null;
-    return fim;
-  }
-  _poe(tipo, it) {
-    this.tipo = tipo;
-    this.passos = it;
-  }
-  quadro(dt, { animando = false, vivos: vivos2 = [], mini = [], telaNova = false, itens = [], sempre = false } = {}) {
-    const rd = this.rd, cam = rd.cam, ag = performance.now(), alvoAm = rd.q.amostras;
-    if (this.trava) return false;
-    if (this.quieta) {
-      rd.mudou = true;
-      return false;
-    }
-    this.tamanho(rd.rw, rd.rh);
-    if (this.trocando) {
-      this._atual(null);
-      this.r.setRenderTarget(null);
-      return false;
-    }
-    rd.luz.dur = 1e-3;
-    const lz = rd._comum(1), cm = rd._camMexeu(), kt = this._luzTV();
-    const as = rd.grupos.map((g, i) => i === 6 ? 0 : g.map((x) => x.toFixed(3)).join()).join("|");
-    const mexe = vivos2.length > 0 && this.modo === "foto" && this.k >= 1 && !cm;
-    if (mexe) {
-      this.depois = true;
-      rd.mudou = false;
-      animando = false;
-    } else if (this.depois && !vivos2.length) {
-      this.depois = false;
-      rd.mudou = true;
-    }
-    let muda2 = rd.mudou || animando || this.tvNova || as !== this.as;
-    this.as = as;
-    this.tvNova = false;
-    const ch = rd.luz.chegada;
-    if (ch && ch !== this.ch) {
-      this.ch = ch;
-      if (ch.i === 0 || ch.i === 2 || ch.fim) muda2 = true;
-    }
-    if (this.segura && (ch?.i >= 1 || ch?.fim) && !this.ocupada?.()) this.segura = false;
-    if (this.tem && !this.medida && !this.segura && !this.ocupada?.() && ch) {
-      this.itA ||= this._aquece();
-      if (!cm && ag - this.ultMov > 140 && this._livre() && !this.passos) {
-        const g = this.r.getContext();
-        this.itA?.next();
-        this.r.setRenderTarget(null);
-        this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        g.flush();
-        this.tf = ag;
-        this.eraFatia = false;
-      }
-    }
-    rd.mudou = rd.fraco = false;
-    if (muda2) {
-      this.pend = true;
-      rd.cuboSujo = 6;
-      rd.face = 0;
-    }
-    {
-      const q = this._qA ||= new Quaternion(), n = (this._qN ||= new Quaternion()).setFromRotationMatrix(cam.matrixWorld), d = Math.max(4, ag - (this._tA || ag - 16));
-      if (cm) {
-        const g = n.clone().multiply(q.clone().invert());
-        const a = 2 * Math.acos(Math.min(1, Math.abs(g.w))) / d, s = Math.sqrt(Math.max(1e-12, 1 - g.w * g.w)), e = Math.sign(g.w) || 1;
-        const h = Math.sin(a / 2);
-        this.giro = new Quaternion(g.x / s * h * e, g.y / s * h * e, g.z / s * h * e, Math.cos(a / 2));
-      }
-      q.copy(n);
-      this._tA = ag;
-    }
-    if (cm) {
-      this.ultMov = ag;
-      if (this.tipo !== "guarda") this.passos = null;
-      rd.am = 0;
-      this.refaz = true;
-      if (this.salto) {
-        this.salto = false;
-        if (this.modo === "foto" && this.vpU) this.vpF = this.vpU.clone();
-      } else {
-        const nasce = !this.ocupada?.() && this.r.info.programs?.length > 0;
-        if (this._panoServe() || !nasce) {
-          if (this.tem && this.modo !== "pano") {
-            this.vpF = null;
-            this.modo = "pano";
-            this.deCubo = this.segura;
-          }
-          this.reOk = false;
-          this.itR = null;
-        } else {
-          if (!this.medida && !this.segura && this.tem) this._medeJa();
-          if (this.modo !== "real") this.reOk = false;
-          this._anda();
-          if (this.reOk) {
-            this.modo = "real";
-            this.vpF = null;
-            this.deCubo = false;
-          } else if (this.tem && this.modo !== "pano") {
-            this.vpF = null;
-            this.modo = "pano";
-            this.deCubo = this.segura;
-          }
-        }
-      }
-    } else if (this.modo === "real" && (this.itR || this.Re[this.iR].VP.elements.some((x, i) => Math.abs(x - rd._vp.elements[i]) > 1e-5)) && !this.passos) {
-      this._anda();
-      this.novaTela = true;
-    } else if (this.itR && this.modo !== "real") this.itR = null;
-    const parado = ag - this.ultMov > 90;
-    rd.quietos = parado ? rd.quietos + 1 : 0;
-    let novo = cm || this.novaTela;
-    this.novaTela = false;
-    if (this.modo === "foto" && this.k < 1) {
-      this.k = Math.min(1, this.k + dt / this.dur);
-      novo = true;
-    }
-    const fm = this.miF ||= /* @__PURE__ */ new Set();
-    for (const i of mini) fm.add(i);
-    for (const i of fm) if (!i.g.parent) fm.delete(i);
-    const L = mexe ? vivos2 : !this.pend && fm.size && rd.am >= ([...fm].some((i) => !i.brisa) ? Math.min(4, alvoAm) : alvoAm) ? [...fm] : [];
-    if (L.length && this.modo === "foto" && this.k >= 1 && !cm && this.tipo !== "entra" && (this.vez = !this.vez || mexe) && this._livre()) {
-      if (mexe) this.passos = null;
-      else fm.clear();
-      if (this._vivos(L, itens)) {
-        const g = this.r.getContext();
-        this.r.setRenderTarget(null);
-        this.fe = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        g.flush();
-        this.tf = ag;
-        this.eraFatia = false;
-        novo = true;
-      }
-    } else if ((parado || !this.tem) && !mexe && !this.segura && !this.espera && (!this.itA || /* longe do ponto da imagem guardada ela estica: a certa vem primeiro */
-    cam.position.distanceTo(this.C) > 0.3) && this._livre()) {
-      if (this.pend && this.passos && this.tipo === "fundo") this.passos = null;
-      if (!this.passos) {
-        if (this.mostrar) {
-          const d = this.mostrar;
-          this.mostrar = 0;
-          this._poe("entra", this._entra(itens, d));
-        } else if (this.pend || this.refaz) {
-          if (this.pend) this.ver++;
-          this.pend = this.refaz = false;
-          rd.am = 0;
-          rd.pos.hist = 0;
-          this.gAm = G.uG.value.map((x) => x.clone());
-          this._poe("am", (function* () {
-            while (rd.cuboSujo > 0) {
-              rd._cubo(1);
-              yield;
-            }
-            yield* rd._amostra();
-          })());
-        } else if (rd.am >= 4 && this.guardada !== this.ver + "a" && this.guardada !== this.ver + "b" || cam.position.distanceTo(this.C) > 4e-3 && rd.am >= 1) {
-          this.guardada = this.ver + "a";
-          this._poe("guarda", this._guarda());
-        } else if (this.completa !== this.ver && rd.am >= 4) this._poe("fundo", this._fundo(1));
-        else if (rd.am < alvoAm) this._poe("am", rd._amostra());
-        else if (this.guardada !== this.ver + "b") {
-          this.guardada = this.ver + "b";
-          this._poe("guarda", this._guarda());
-        } else if (this.cheia !== this.Q || this.chV !== this.ver) {
-          this.chV = this.ver;
-          this._poe("fundo", this._fundo(this.Q));
-        }
-      }
-      if (this.passos) {
-        const t = this.tipo;
-        if (this._trabalha()) {
-          if (t === "am") {
-            const a = rd.am;
-            if (a === 1 && !this.deCubo || a === 4 && !this.deCubo || a === 12 || a === alvoAm) this.mostrar = a === 1 ? 0.45 : 0.25;
-          } else if (t === "entra") {
-            novo = true;
-            this.medida = !this.segura;
-            this.vpF = null;
-            this.gFoto = this.gAm;
-          }
-        }
-      }
-    }
-    this.pn.uK.value.copy(kt);
-    const mudaTV = kt.distanceToSquared(this.kV || (this.kV = V3())) > 1e-6;
-    if (novo || telaNova || mudaTV || sempre) {
-      this.kV.copy(kt);
-      this.pn.uK.value.copy(kt);
-      if (this.modo !== "nada") {
-        this._atual(null);
-        if (itens.length) this._tvs(itens, this.modo === "real" ? 3 : this.modo === "pano" || this.deCubo ? 2 : 1, null);
-      }
-    }
-    this.r.setRenderTarget(null);
-    return parado && !this.passos && rd.am >= alvoAm;
-  }
-};
-
-// v2/js/regras/luminarias.js
-var COR2 = /* @__PURE__ */ new Set(["hexagonos", "barra_led", "fita_led", "led_tv55", "led_tv65", "led_tv75", "rack_flutuante"]);
-var FIXA = { vela: "Vela não tem regulagem: só acende e apaga.", at_luzinhas: "Este cordão não tem regulagem: só liga e desliga.", nicho_led: "Esta fita é só de efeito, sem regulagem: liga e desliga.", prateleira_led: "Esta fita é só de efeito, sem regulagem: liga e desliga." };
-function regula(o, c) {
-  if (FIXA[o]) return { forca: false, cor: false, txt: FIXA[o] };
-  const luz = !!(c && (c.lm || c.classe === "ledtv"));
-  return { forca: luz, cor: luz && COR2.has(o), txt: null };
-}
-var CORES_LED = [["#ffd2a1", "Branco quente"], ["#ffffff", "Branco frio"], ["#ff2d2d", "Vermelho"], ["#ff7a1a", "Laranja"], ["#35e06a", "Verde"], ["#23b7ff", "Azul"], ["#7a4dff", "Roxo"], ["#ff3fb4", "Rosa"]];
-
-// v2/js/app/oficina.js
-var caixa = (c) => new Box3(new Vector3(c[0], c[1], c[2]), new Vector3(c[3], c[4], c[5]));
-function monta(g) {
-  const o = new BufferGeometry();
-  for (const n in g.at) {
-    const [a, s, z] = g.at[n];
-    o.setAttribute(n, new BufferAttribute(a, s, z));
-  }
-  if (g.ix) o.setIndex(new BufferAttribute(g.ix, 1));
-  o.boundingBox = caixa(g.cx);
-  o.boundingSphere = o.boundingBox.getBoundingSphere(new Sphere());
-  poeBlocos(o, g.bl ? g.bl.map(([ix, c]) => {
-    const b = new BufferGeometry();
-    for (const n in o.attributes) b.setAttribute(n, o.attributes[n]);
-    b.setIndex(new BufferAttribute(ix, 1));
-    b.boundingBox = caixa(c);
-    b.boundingSphere = b.boundingBox.getBoundingSphere(new Sphere());
-    return b;
-  }) : null);
-  return o;
-}
-var Oficina = class {
-  constructor() {
-    this.n = 0;
-    this.esp = /* @__PURE__ */ new Map();
-    this.vez = Promise.resolve();
-    this.viva = false;
-  }
-  liga(url, amb) {
-    try {
-      this.w = new Worker(url, { type: "module", name: "oficina" });
-      this.w.onerror = (e) => {
-        console.warn("oficina parada:", e.message || "");
-        this.viva = false;
-        for (const m of this.esp.values()) for (const f of m.values()) f(null);
-        this.esp.clear();
-        for (const p of this.lz?.values() || []) p.f(null);
-      };
-      this.w.onmessage = (e) => this._chega(e.data);
-      this.viva = true;
-      if (this.im) this.w.postMessage({ t: "imovel", im: this.im });
-      this.w.postMessage({ t: "aquece", amb });
-    } catch {
-      this.viva = false;
-    }
-  }
-  // o operário precisa da planta do imóvel aberto para erguer os mesmos cômodos
-  imovel(im) {
-    this.im = im;
-    if (this.viva) this.w.postMessage({ t: "imovel", im });
-  }
-  aquece(amb) {
-    if (this.viva) this.w.postMessage({ t: "aquece", amb });
-  }
-  // luz pronta de um projeto, lida e aberta fora da tela
-  luz(url) {
-    if (!this.viva) return null;
-    this.lz ||= /* @__PURE__ */ new Map();
-    if (!this.lz.has(url)) {
-      let f;
-      const p = new Promise((k) => f = k);
-      p.f = f;
-      this.lz.set(url, p);
-      this.w.postMessage({ t: "luz", url: new URL(url, location.href).href });
-    }
-    return this.lz.get(url);
-  }
-  _chega(m) {
-    if (m.luz) {
-      for (const [u, p] of this.lz || []) if (new URL(u, location.href).href === m.luz) {
-        this.lz.delete(u);
-        p.f(m.r);
-      }
-      return;
-    }
-    const E = this.esp.get(m.n);
-    if (!E) return;
-    if (m.fim || m.erro && !m.k) {
-      if (m.erro) console.warn("oficina:", m.erro);
-      for (const f of E.values()) f(null);
-      this.esp.delete(m.n);
-      return;
-    }
-    if (m.erro && m.erro !== "acervo") (this.falhas ||= /* @__PURE__ */ new Set()).add(m.k + ": " + m.erro);
-    E.get(m.k)?.(m.R);
-    E.delete(m.k);
-  }
-  // devolve chave -> promessa da malha pronta (ou null: montar aqui)
-  pede(amb, e, ks, larga = true) {
-    const P = /* @__PURE__ */ new Map();
-    if (!this.viva || !ks.length) return P;
-    const n = ++this.n, E = /* @__PURE__ */ new Map();
-    if (larga) {
-      for (const [k, m] of this.esp) if (m.larga) {
-        for (const f of m.values()) f(null);
-        this.esp.delete(k);
-      }
-    }
-    E.larga = larga;
-    this.esp.set(n, E);
-    for (const k of ks) P.set(k, new Promise((f) => E.set(k, f)));
-    this.w.postMessage({ n, amb, e: JSON.parse(JSON.stringify(e)), ks, larga });
-    return P;
-  }
-  // roda a receita da peça usando a malha que chegou. Uma por vez, para as receitas não se misturarem
-  faz(d, R2) {
-    const f = async () => {
-      if (!R2 || !R2.m.length && !R2.pa.length) return d.faz();
-      const banco = R2.m.map((r) => ({ ...r, partes: r.partes.map((p2) => {
-        const q = { mat: p2.mat, geo: monta(p2.geo) };
-        if (p2.no !== void 0) q.no = p2.no;
-        if (p2.lm != null) {
-          q.lm = p2.lm;
-          q.camada = p2.camada;
-        }
-        return q;
-      }) }));
-      for (const r of banco) if (r.pc?.P) r.pc.vT = r.pc.T;
-      Molde.banco = banco;
-      contas.banco = R2.pa;
-      try {
-        return await d.faz();
-      } catch (e) {
-        if (!/^oficina/.test(e.message)) throw e;
-        Molde.banco = contas.banco = null;
-        console.warn(e.message, d.k);
-        return await d.faz();
-      } finally {
-        Molde.banco = contas.banco = null;
-      }
-    };
-    const p = this.vez.then(f);
-    this.vez = p.catch(() => {
-    });
-    return p;
-  }
-};
-
-// v2/js/app/palco.js
-var lim2 = (x, a, b) => Math.max(a, Math.min(b, x));
-var suave = (x) => x * x * (3 - 2 * x);
-function kelvin(T2) {
-  const t = T2 / 100;
-  const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332), g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * Math.pow(t - 60, -0.0755), b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
-  const c = [r, g, b].map((x) => Math.pow(lim2(x, 0, 255) / 255, 2.2));
-  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  return c.map((x) => x / l);
-}
-var Palco = class {
-  // amb: um cômodo {proj,S,casca,vizinhos,aberturas,parAtual,lib}. lib: {CAT,PISOS,PAREDES,RODAPES,CORTINAS,PAINEIS,TETOS}
-  constructor(canvas, amb, { celular = false, quali = {} } = {}) {
-    this._amb(amb);
-    this.rd = new Render(canvas, { celular, quali });
-    this.cena = new Cena(this.rd);
-    this.cel = celular;
-    this.sig = /* @__PURE__ */ new Map();
-    this.vez = /* @__PURE__ */ new Map();
-    this.memo = /* @__PURE__ */ new Map();
-    this.grupos = Array.from({ length: 14 }, () => [0, 0, 0]);
-    this.luzV = Array.from({ length: 14 }, () => [0, 0, 0]);
-    this.pressa = 1;
-    this.erros = [];
-    this.of = new Oficina();
-    aviso.f = () => {
-      this.rd.mudou = true;
-    };
-  }
-  _amb(a) {
-    this.amb = a;
-    this.proj = a.proj;
-    this.lib = a.lib;
-    this.S = a.S;
-    const S = a.S, C2 = a.casca;
-    G.uCc.value.set(S.W / 2, 1.25, S.D / 2);
-    G.uCma.value.set(S.W, S.H, S.D);
-  }
-  // sai de um cômodo: tira tudo da cena e devolve a memória da luz
-  _esvazia() {
-    const c = this.cena;
-    for (const k of /* @__PURE__ */ new Set([...this.vez.keys(), ...this.sig.keys()])) this.vez.set(k, (this.vez.get(k) || 0) + 1);
-    this.sig.clear();
-    c.anims.clear();
-    c.mov.clear();
-    this.rd.luz.movendo([]);
-    for (const it of [...c.itens.values(), ...c.saindo]) c.remove(it);
-    c.itens.clear();
-    c.saindo.clear();
-    c.toques = null;
-    c.pend = null;
-    this.rd.luz.solta("__sondas");
-    c.sondas = null;
-    if (this.rd.luz.pecas.size) console.warn("luz: sobraram", [...this.rd.luz.pecas.keys()].slice(0, 5).join());
-    this.g_cortina = null;
-    this.estado = null;
-    this.ponto = null;
-    this.mTela = null;
-    this.rx = false;
-    this.rxV = 0;
-    this.vAb = (this.vAb || 0) + 1;
-    this.erros = [];
-    this.luzes1 = 0;
-  }
-  async muda(amb, estado, prog2, op) {
-    this._esvazia();
-    this._amb(amb);
-    await this.inicia(estado, prog2, op);
-  }
-  modoLeve(op) {
-    this.rd.leve = new Leve(this.rd, op);
-    this.rd.leve.ocupada = () => this.fazendo > 0 || this.cena.precisa || this.cena.segura;
-    this.pressa = 0.02;
-  }
-  async inicia(estado, prog2 = () => {
-  }, op = {}) {
-    const { rd, cena, S } = this;
-    const { casca: C2 } = this.amb;
-    if (!this.of.w && !/#semoficina/.test(globalThis.location?.hash || "")) this.of.liga(new URL("../oficina/operario.js", import.meta.url), this.amb.id);
-    cena.segura = true;
-    prog2(0.05, "Acendendo a luz");
-    if (!this.ligada) {
-      this.ligada = true;
-      await rd.luz.inicia(new URL("../luz/operario.js", import.meta.url));
-    }
-    rd.luz.aoLuz = (m, n) => {
-      cena.aoLuz(m, n);
-      this.luzes1 = (this.luzes1 || 0) + 1;
-      if (this.aoLuz) this.aoLuz(m);
-    };
-    const poe = (k, p, o) => cena.instala(k, p, p.mats || {}, o);
-    this.poe = poe;
-    poe("vaos", C2.vaos());
-    prog2(0.15, "Levantando as paredes");
-    for (const [k, f] of this.amb.vizinhos) {
-      poe("viz_" + k, f());
-      await 0;
-    }
-    {
-      const N = (x, q) => Math.max(4, Math.min(q, Math.round(x / 0.44)));
-      cena.sondas = rd.luz.criaSondas([0.12, 0.08, 0.12], [S.W - 0.12, S.H - 0.12, S.D - 0.12], [N(S.W, 7), 6, N(S.D, 8)]);
-    }
-    this.ab = this.amb.aberturas(cena);
-    prog2(0.25, "Pondo as portas e a janela");
-    await this.aplica(estado, { suave: false, luz: typeof op.luz === "function" ? op.luz() : op.luz, prog: (a, b) => prog2(0.25 + 0.65 * a / b, "Arrumando os objetos") });
-    this._canais();
-    for (let g = 0; g < 14; g++) this.luzV[g] = this.grupos[g].slice();
-    prog2(0.95, "Calculando a luz de verdade");
-  }
-  // ---------- o que cada pedaço do estado significa
-  _descreve(e) {
-    return descreve(this, e);
-  }
-  _erro(t) {
-    if (!this.erros.includes(t)) {
-      this.erros.push(t);
-      console.warn(t);
-    }
-  }
-  _cortina(ct, cs, abre3) {
-    return cortina(this.amb, ct, cs, abre3);
-  }
-  // ---------- aplicar com transição
-  async aplica(e, o) {
-    this.fazendo = (this.fazendo || 0) + 1;
-    try {
-      await this._aplica(e, o);
-    } finally {
-      this.fazendo--;
-    }
-  }
-  // espera um quadro quando o trabalho deste quadro já passou do tempo: a tela nunca congela
-  async _folga() {
-    const n = performance.now();
-    if (n - (this.tFol || 0) < 7) return;
-    await new Promise((k) => {
-      let ja = false;
-      const f = () => {
-        if (!ja) {
-          ja = true;
-          k();
-        }
-      };
-      requestAnimationFrame(() => setTimeout(f, 0));
-      setTimeout(f, 60);
-    });
-    this.tFol = performance.now();
-  }
-  async _aplica(e0, { suave: suave2 = true, prog: prog2 = null, luz = null } = {}) {
-    const e = comEnergia(e0, this.lib.CAT);
-    const vA = this.vApl = (this.vApl || 0) + 1, leve = this.rd.leve, ini = !this.estado;
-    let L = this._descreve(e), novas = new Set(L.map((d) => d.k));
-    const dif = () => L.filter((d) => this.sig.get(d.k) !== d.s), mudam = dif();
-    const grande = mudam.length + [...this.sig.keys()].filter((k) => !novas.has(k)).length > 3;
-    const bl = grande && suave2 && leve ? this.bloco = (this.bloco || 0) + 1 : 0;
-    const pr = this.of.pede(this.amb.id, e, mudam.map((d) => d.k), grande);
-    for (const d of mudam) d.pr = pr.get(d.k);
-    if (bl) {
-      suave2 = false;
-      leve.espera = true;
-    }
-    if (grande && !ini) {
-      this.montando = true;
-      const lz = luz ? await Promise.all([luz, ...pr.values()]).then((r) => r[0]) : (await Promise.all(pr.values()), null);
-      if (this.vApl !== vA) return;
-      luz = lz;
-    } else if (luz) luz = await luz;
-    this.estado = e;
-    const esp = [];
-    let n = 0;
-    if (grande) {
-      this.cena.segura = true;
-      this.tFol = performance.now();
-    }
-    for (const k of [...this.sig.keys()]) if (!novas.has(k)) {
-      this.sig.delete(k);
-      this.vez.set(k, (this.vez.get(k) || 0) + 1);
-      const it = this.cena.itens.get(k);
-      if (it) esp.push(this._sai(it, suave2));
-    }
-    for (const d of L) {
-      prog2 && prog2(n++, L.length);
-      if (grande) {
-        await this._folga();
-        if (this.vApl !== vA) return;
-      }
-      const it = this.cena.itens.get(d.k);
-      if (this.sig.get(d.k) !== d.s) {
-        this.sig.set(d.k, d.s);
-        const p = this._tenta(d, suave2).catch((x) => {
-          console.error(d.k, x);
-          this._erro("não consegui montar: " + d.k);
-        });
-        if (!suave2) await p;
-        esp.push(p);
-      } else if (d.item && it && !(this.segurando === d.k)) this._move(it, d, suave2);
-      if (d.item) this._liga(this.cena.itens.get(d.k), d.item);
-    }
-    this.cena.itens.get("quadro")?.peca.poe?.({ ...e, quadro: e.quadro || this.rx ? 1 : 0 });
-    for (const [k, r] of Object.entries(this.amb.registros || {})) {
-      const ab = r[0] === "*" ? e.itens.some((i) => lib_(this.lib, i)?.classe === r.slice(1) && i.on !== false) : e.reg?.[r] !== 0;
-      this.cena.itens.get(k)?.peca.abrir?.(ab ? 0 : 1);
-    }
-    if (!suave2 && !bl) this.ab.ja(e.portas);
-    else this._abre(e);
-    this.luz(e.luz);
-    if (grande || ini) {
-      if (suave2) await this.of.vez;
-      await texturasProntas(ini ? 9e3 : 2500);
-      if (this.vApl !== vA) return;
-      while (chegou.length) {
-        const x = chegou.pop();
-        this.rd.r.initTexture(x);
-        if (!ini) await this._folga();
-      }
-      await this.rd.prepara(ini ? 6e3 : 2500);
-      if (this.vApl !== vA) return;
-      const ok = luz && this.cena.luzPronta(luz);
-      this.cena.segura = false;
-      this.montando = false;
-      if (ok) this.cena.precisa = false;
-      else this.cena.pede("alta");
-    } else if (!suave2) this.cena.pede("alta");
-    await Promise.all(esp);
-    if (bl && bl === this.bloco) {
-      leve.espera = false;
-      this.rd.mudou = true;
-    }
-  }
-  // persiana ou cortina na frente: ela sobe antes, a porta abre depois; na volta, a porta fecha primeiro
-  _tapa() {
-    return [...this.cena.itens.values()].some((i) => i.chave.startsWith("cort") && i.peca.abre && (i.peca.limpo != null ? !i.peca.limpo : (i.peca.aberto ?? 1) < 0.86) && (i.g.updateMatrixWorld(true), true));
-  }
-  _abre(e) {
-    const v = this.vAb = (this.vAb || 0) + 1, FR = this.amb.atrasCortina || [];
-    const passo = () => {
-      let falta = false;
-      for (const k in e.portas) {
-        const x = e.portas[k];
-        if (this.ab.t[k] === x) continue;
-        if (FR.includes(k) && x > this.ab.t[k] && this._tapa() && e.cortina.abre >= 0.86) {
-          falta = true;
-          continue;
-        }
-        this.ab.vai(k, x);
-      }
-      for (const [k, it] of this.cena.itens) {
-        if (!k.startsWith("cort") || !it.peca.abre || it.peca.alvo === e.cortina.abre) continue;
-        if (e.cortina.abre < (it.peca.aberto ?? 0) && FR.some((q) => this.ab.v[q] > 0.04 && e.portas[q] < 0.04)) {
-          falta = true;
-          continue;
-        }
-        it.peca.abre(e.cortina.abre);
-      }
-      return falta;
-    };
-    if (passo()) this.cena.anims.add(() => this.vAb === v && passo());
-  }
-  luz(l) {
-    l.g.forEach((g, i) => {
-      const c = g.cor ? (() => {
-        const q = linear(g.cor), y = Math.max(0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2], 0.04);
-        return q.map((x) => x / y);
-      })() : kelvin(g.k);
-      const f = i === 3 && g.cor ? 0.12 : 1;
-      this.grupos[i] = c.map((x) => g.on ? x * g.int * f : 0);
-    });
-    this.exp = l.exp || 0;
-    this.grupos[13] = l.fora === false ? [0, 0, 0] : kelvin(6e3);
-    const T2 = this.cena.itens.get("interruptor")?.peca;
-    if (T2?.teclas) {
-      T2.teclas[0] = l.g[0].on ? 1 : 0;
-      if (T2.teclas.length > 2) {
-        T2.teclas[1] = l.g[2].on ? 1 : 0;
-        T2.teclas[2] = l.fora === false ? 0 : 1;
-      }
-    }
-  }
-  // força e cor próprias de cada luminária
-  _tom(it, item) {
-    if (it.peca.tela || !it.luzes.length) return;
-    this.cena._canal(it);
-    const r = regula(item.o, this.lib.CAT[item.o]), f = r.forca ? item.br ?? 1 : 1, cor = r.cor && item.luzc ? corLed(item.luzc) : null, s = f + "|" + (cor ? item.luzc : "");
-    if ((it.sTom ?? "1|") === s) return;
-    it.sTom = s;
-    it.tom = { f, cor };
-    if (it.canal) {
-      this.rd.acorda();
-      return;
-    }
-    const U2 = it.malhas.map((m) => m.material.uniforms).filter((u) => u && u.uEmi && u.uEg && u.uEg.value === 5);
-    for (const u of U2) {
-      u.e0 ??= u.uEmi.value.clone();
-      const m = Math.max(u.e0.x, u.e0.y, u.e0.z);
-      u.eA = cor ? new Vector3(...cor).multiplyScalar(m / Math.max(...cor)) : u.e0.clone();
-      u.eA.multiplyScalar(Math.pow(f, 0.8));
-    }
-    const v = it.vTom = (it.vTom || 0) + 1;
-    this.cena.anims.add((dt) => {
-      if (it.vTom !== v || it.foi) return false;
-      let fim = true;
-      for (const u of U2) {
-        u.uEmi.value.lerp(u.eA, Math.min(1, dt * 9));
-        if (u.uEmi.value.distanceTo(u.eA) > 4e-3) fim = false;
-        else u.uEmi.value.copy(u.eA);
-      }
-      this.rd.mudou = true;
-      return !fim;
-    });
-    if (!it.apagada) {
-      clearTimeout(this.tTom);
-      const falta = 300 - (performance.now() - (this.uTom || 0));
-      const vai3 = () => {
-        this.uTom = performance.now();
-        this.cena.pede("alta");
-      };
-      if (falta <= 0) vai3();
-      else this.tTom = setTimeout(vai3, falta);
-    }
-  }
-  _liga(it, item) {
-    if (!it) return;
-    this._tom(it, item);
-    const p = it.peca;
-    const on = item.on !== false;
-    p.abrir?.(item.ab ? 1 : 0);
-    if ("bits" in p) p.bits = item.pt ?? this.lib.CAT[item.o]?.pt0 ?? 1;
-    if ("on" in p && p.on !== on) p.on = on;
-    if ("assado" in p) {
-      p.assado = item.as || null;
-      p.fl = !!item.fl;
-      this._forno = 0;
-    }
-    if ("incl" in p) {
-      p.incl = item.ti || 0;
-      p.osc = !!item.osc;
-    }
-    if (p.sozinha && (it.canal || !it.luzes.length)) {
-      this.rd.acorda();
-      return;
-    }
-    const c = this.lib.CAT[item.o], luz = c && c.lm && /vent/.test(c.classe || "") ? item.luz !== false : on, ap = !luz;
-    if (!p.tela && !!it.apagada !== ap) {
-      it.apagada = ap;
-      if (it.luzes.length && !it.canal) this.cena.pede("alta");
-      this._acende(it, ap ? 0 : 1);
-    }
-    if (p.tela) {
-      const lt = on && this.estado.luz.g[6].on;
-      p.tela.on = lt ? 1 : 0;
-      if (!!it.apagada === lt) {
-        it.apagada = !lt;
-        this.cena.pede("alta");
-      }
-      if (item.prog && p.tela.p !== item.prog) p.tela.p = item.prog;
-    }
-  }
-  _acende(it, al) {
-    it.alvoL = al;
-    const U2 = it.malhas.map((m) => m.material.uniforms).filter((u) => u && u.uLig);
-    if (!U2.length) return;
-    this.cena.anims.add((dt) => {
-      if (it.alvoL !== al) return false;
-      let fim = true;
-      for (const u of U2) {
-        const v = u.uLig.value, n = v + (al - v) * Math.min(1, dt * 7);
-        u.uLig.value = Math.abs(al - n) < 4e-3 ? al : n;
-        if (u.uLig.value !== al) fim = false;
-      }
-      this.rd.mudou = true;
-      return !fim;
-    });
-  }
-  // onde a peça 3D fica quando o centro do item está em (x,y,z)
-  lugar(i) {
-    return lugar(this.lib, i);
-  }
-  // brilho das telas ligadas agora: a sala recebe a cor do que está passando
-  _telas(dt) {
-    let a = 0;
-    const s = [0, 0, 0];
-    for (const it of this.cena.itens.values()) {
-      const t = it.peca.tela;
-      if (!t) continue;
-      const l = it.luzes.reduce((x, l2) => x + (l2.area || 0), 0);
-      if (it.apagada && t.br < 0.02) continue;
-      a += l;
-      for (let i = 0; i < 3; i++) s[i] += t.media[i] * l;
-    }
-    const m = this.mTela ||= [0, 0, 0], k = 1 - Math.exp(-dt / 0.09);
-    for (let i = 0; i < 3; i++) m[i] += ((a ? s[i] / a : 0) - m[i]) * k;
-    this._zonas(m, k);
-    return m;
-  }
-  // a maior tela acesa ilumina por zonas: a cor que vai para cada parede é a daquele lado da imagem
-  _zonas(m, k) {
-    let b = null, bA = 0;
-    for (const it of this.cena.itens.values()) {
-      const t2 = it.peca.tela;
-      if (!t2 || !t2.ret || t2.br < 0.02) continue;
-      const A = t2.ret.u[0] * t2.ret.v[1];
-      if (A > bA) {
-        bA = A;
-        b = it;
-      }
-    }
-    const v = this.luzV[6];
-    const seg = Math.max(0.2, Math.min(1, Math.pow(Math.max(this.rd.luz.mediaE(), 1e-3) / (this.eTela || 1.2), 0.7)));
-    this.seg = (this.seg ?? seg) + (seg - (this.seg ?? seg)) * Math.min(1, k * 0.12);
-    for (const it of this.cena.itens.values()) if (it.peca.tela) for (const q of it.malhas) {
-      const u2 = q.material.uniforms;
-      if (u2?.uTex?.value === 4 && u2.uLig) u2.uLig.value = Math.max(0.04, Math.min(1.6, this.estado.luz.g[6].int)) * this.seg;
-    }
-    const J = this.rd.pos.pJunta.u;
-    if (!b) {
-      G.uTvA.value = 0;
-      J.uA.value = 0;
-      return;
-    }
-    const t = b.peca.tela, M = (b.malhas.find((q) => q.material.uniforms?.uTex?.value === 4) || b.g).matrixWorld, o = new Vector3(...t.ret.o).applyMatrix4(M), u = new Vector3(...t.ret.u).transformDirection(M).multiplyScalar(t.ret.u[0]), w = new Vector3(...t.ret.v).transformDirection(M).multiplyScalar(t.ret.v[1]);
-    G.uTvA.value = bA / 8;
-    G.uTvO.value.copy(o);
-    G.uTvU.value.copy(u);
-    G.uTvV.value.copy(w);
-    G.uTvN.value.set(0, 0, 1).transformDirection(M);
-    J.uA.value = bA / 8;
-    J.uO.value = G.uTvO.value;
-    J.uU.value = G.uTvU.value;
-    J.uV.value = G.uTvV.value;
-    J.uN.value = G.uTvN.value;
-    for (let i = 0; i < 8; i++) {
-      const c = J.uC.value[i], z = t.zonas, f = (j) => z[i * 3 + j] * v[j] * 2.6;
-      c.set(c.x + (f(0) - c.x) * k, c.y + (f(1) - c.y) * k, c.z + (f(2) - c.z) * k);
-    }
-  }
-  // sem espaço para a luz: espera as peças antigas saírem e tenta de novo
-  async _tenta(d, suave2) {
-    for (let i = 0; ; i++) try {
-      return await this._troca(d, suave2);
-    } catch (e) {
-      if (!/atlas cheio/.test(e.message) || i > 24) throw e;
-      const v = this.vez.get(d.k);
-      await new Promise((r) => setTimeout(r, 250));
-      if (this.vez.get(d.k) !== v) return;
-    }
-  }
-  async _troca(d, suave2) {
-    const v = (this.vez.get(d.k) || 0) + 1;
-    this.vez.set(d.k, v);
-    let p = await this.of.faz(d, d.pr ? await d.pr : null);
-    d.pr = null;
-    if (this.vez.get(d.k) !== v) return;
-    if (!d.grupo) p.cena = this.cena;
-    if (d.grupo) {
-      const velhas = (this["g_" + d.k] || []).map((k) => this.cena.itens.get(k)).filter(Boolean);
-      const nomes = [];
-      const lista = Array.isArray(p) ? p : [[d.k, p]];
-      const ch = [];
-      lista.forEach((q, i) => {
-        const [k, pe] = Array.isArray(q) ? q : [d.k + i, q];
-        nomes.push(k);
-        ch.push([k, pe]);
-      });
-      for (const [k, pe] of ch) {
-        const a2 = this.cena.itens.get(k);
-        if (a2) this.cena.itens.delete(k);
-        const it = this.cena.instala(k, pe, pe.mats || {}, { pos: pe.pos || [0, 0, 0], rot: pe.rot || 0 });
-        pe.cena = this.cena;
-        if (suave2) this._corta(it, d.modo, 1);
-      }
-      this["g_" + d.k] = nomes;
-      await Promise.all(velhas.map((a2) => this._sai(a2, suave2, d.modo, true)));
-      this.cena.pede("alta");
-      return;
-    }
-    const a = this.cena.itens.get(d.k);
-    if (!a) {
-      const it = this.cena.instala(d.k, p, p.mats || {}, { pos: d.pos || [0, 0, 0], rot: d.rot || 0 });
-      it.estado = d.item;
-      if (d.porta) this.ab.posiciona();
-      if (d.k === "quadro") p.poe?.(this.estado);
-      if (d.item) this._liga(it, this.estado.itens.find((i) => i.id === d.k) || d.item);
-      this.cena.pede("alta");
-      if (suave2) await this._corta(it, d.modo, 1);
-      return;
-    }
-    const [n] = this.cena.substitui(d.k, p, p.mats || {});
-    if (d.pos) {
-      n.g.position.set(...d.pos);
-      n.g.rotation.set(0, d.rot || 0, 0);
-    }
-    if (d.porta) this.ab.posiciona();
-    n.estado = d.item;
-    if (d.item) this._liga(n, this.estado.itens.find((i) => i.id === d.k) || d.item);
-    if (!suave2) {
-      this.cena.remove(a);
-      this.cena.pede("alta");
-      return;
-    }
-    const espera = !n.herda && n.malhas.some((m) => m.parte.lm != null);
-    a.exato = n.herda ? a.exato : false;
-    this.cena.saindo.add(a);
-    if (espera) {
-      n.g.visible = false;
-      this.cena.pede("alta");
-      await new Promise((ok) => {
-        n.aoNascer = ok;
-        setTimeout(ok, 2500);
-      });
-      n.g.visible = true;
-    } else this.cena.pede("alta");
-    await Promise.all([this._corta(n, d.modo, 1), this._corta(a, d.modo, -1)]);
-    this.cena.remove(a);
-  }
-  async _sai(it, suave2, modo = 2, ja = false) {
-    if (!ja && this.cena.itens.get(it.chave) === it) this.cena.itens.delete(it.chave);
-    this.cena.mov.delete(it.chave);
-    if (suave2) {
-      it.exato = false;
-      this.cena.saindo.add(it);
-      this.cena.pede("alta");
-      await this._corta(it, modo, -1, modo === 2);
-    }
-    this.cena.remove(it);
-    if (!suave2) this.cena.pede("alta");
-  }
-  // a frente de troca varre a peça: 1 aparece atrás dela, -1 some à frente dela. inv: some de cima para baixo
-  _corta(it, modo, sinal, inv = false) {
-    const b = new Box3();
-    it.g.updateMatrixWorld(true);
-    for (const m of it.malhas) {
-      m.geometry.boundingBox || m.geometry.computeBoundingBox();
-      b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
-    }
-    const c = this.ponto || b.getCenter(new Vector3());
-    let a0, a1;
-    const ce = modo === 6 || modo === 1 ? c.clone() : new Vector3();
-    if (modo === 2) {
-      a0 = b.min.y - 0.06;
-      a1 = b.max.y + 0.06;
-    } else if (modo === 3) {
-      a0 = -b.max.y - 0.06;
-      a1 = -b.min.y + 0.06;
-    } else {
-      a0 = -0.05;
-      a1 = 0;
-      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) a1 = Math.max(a1, modo === 6 ? Math.hypot(x - ce.x, z - ce.z) : Math.hypot(x - ce.x, y - ce.y, z - ce.z));
-      a1 += 0.06;
-    }
-    const U2 = it.malhas.map((m) => m.material.uniforms).filter(Boolean), bo = modo === 2 || modo === 3 ? 0.03 : 0.07, dur = (modo === 6 || modo === 1 ? 1.25 : 0.95) * this.pressa;
-    const poe = (k) => {
-      for (const u of U2) {
-        u.uCorte.value.set(modo, inv ? a1 + (a0 - a1) * k : a0 + (a1 - a0) * k, bo, inv ? 1 : sinal);
-        u.uCorteP.value.copy(ce);
-      }
-      this.rd.mudou = true;
-    };
-    poe(0);
-    let t = 0;
-    return new Promise((ok) => {
-      this.cena.anims.add((dt) => {
-        t += Math.min(dt, 0.05);
-        const k = lim2(t / dur, 0, 1);
-        poe(suave_(k));
-        if (k >= 1) {
-          if (sinal > 0 && !inv) for (const u of U2) u.uCorte.value.x = 0;
-          ok();
-          return false;
-        }
-      });
-    });
-  }
-  // desliza até o lugar novo com mola, com sombra acompanhando
-  _move(it, d, suave2) {
-    const g = it.g, al = new Vector3(...d.pos);
-    let dr = d.rot - g.rotation.y;
-    while (dr > Math.PI) dr -= 2 * Math.PI;
-    while (dr < -Math.PI) dr += 2 * Math.PI;
-    if (g.position.distanceTo(al) < 1e-4 && Math.abs(dr) < 1e-4) return;
-    it.estado = d.item;
-    if (!suave2) {
-      g.position.copy(al);
-      g.rotation.y = d.rot;
-      it.exato = false;
-      this.cena.pede("alta");
-      return;
-    }
-    const M = materialDe(d.item && this.lib.CAT[d.item.o]), k = d.k, r1 = g.rotation.y + dr;
-    if (it.indo) {
-      it.indo.al = al;
-      it.indo.r = r1;
-      return;
-    }
-    const m = it.indo = { al, r: r1, v: new Vector3(), w: 0 };
-    this.cena.comecaMov(k);
-    this.cena.anims.add((dt) => {
-      dt = Math.min(dt, 0.033);
-      const K = M.K, Z = M.Z;
-      const a = m.al.clone().sub(g.position).multiplyScalar(K).addScaledVector(m.v, -Z);
-      m.v.addScaledVector(a, dt);
-      g.position.addScaledVector(m.v, dt);
-      m.w += ((m.r - g.rotation.y) * K - m.w * Z) * dt;
-      g.rotation.y += m.w * dt;
-      if (g.position.distanceTo(m.al) < 8e-4 && m.v.length() < 0.01 && Math.abs(m.r - g.rotation.y) < 2e-3) {
-        g.position.copy(m.al);
-        g.rotation.y = m.r;
-        it.indo = null;
-        this.cena.fimMov(k);
-        this.assenta(k);
-        return false;
-      }
-    });
-  }
-  // ao encostar, cada material reage do seu jeito: pano amassa e volta mole, estofado cede, plástico dá um pulinho, metal vibra, madeira para firme
-  assenta(k) {
-    const it = this.cena.itens.get(k);
-    if (!it || it.assentando) return;
-    const M = materialDe(this.lib.CAT[it.estado?.o]);
-    encosta(M.som);
-    if (!(M.mole || M === MATERIAL.metal || M === MATERIAL.plastico) || it.estado && ["parede", "teto"].includes(this.lib.CAT[it.estado.o]?.apoio)) return;
-    it.assentando = true;
-    const g = it.g, y0 = g.position.y, r0 = g.rotation.z, w = Math.sqrt(M.K) * 1.25, am = M.Z * 0.42;
-    let t = 0;
-    this.cena.comecaMov(k);
-    this.cena.anims.add((dt) => {
-      t += Math.min(dt, 0.04);
-      const s = Math.exp(-t * am);
-      if (s < 0.02 || this.cena.itens.get(k) !== it) {
-        g.scale.set(1, 1, 1);
-        g.rotation.z = r0;
-        if (M === MATERIAL.plastico) g.position.y = y0;
-        it.assentando = false;
-        this.cena.fimMov(k);
-        return false;
-      }
-      if (M.mole) {
-        const q = M.mole * s * Math.sin(t * w + 0.5);
-        g.scale.set(1 + q * 0.32, 1 - q, 1 + q * 0.32);
-      } else if (M === MATERIAL.metal) g.rotation.z = r0 + 35e-4 * s * Math.sin(t * 70);
-      if (M === MATERIAL.plastico) g.position.y = y0 + 7e-3 * s * Math.abs(Math.sin(t * 17));
-    });
-  }
-  // ---------- toque
-  bate(nx, ny, { so = null } = {}) {
-    const rc = this.rc ||= new Raycaster();
-    rc.layers.enableAll();
-    rc.setFromCamera(new Vector2(nx, ny), this.rd.cam);
-    const o = rc.ray.origin, d = rc.ray.direction;
-    const cand = [];
-    const inv = new Matrix4(), r2 = new Ray(), bx = new Box3(), pt = new Vector3();
-    for (const it of this.cena.itens.values()) {
-      if (!it.g.visible || so && !so(it)) continue;
-      it.g.updateMatrixWorld(true);
-      let me = 1e9;
-      for (const m of it.malhas) {
-        m.geometry.boundingBox || m.geometry.computeBoundingBox();
-        bx.copy(m.geometry.boundingBox);
-        inv.copy(m.matrixWorld).invert();
-        r2.copy(rc.ray).applyMatrix4(inv);
-        const h = bx.containsPoint(r2.origin) ? r2.origin.clone() : r2.intersectBox(bx, pt) ? pt.clone() : null;
-        if (h) me = Math.min(me, h.applyMatrix4(m.matrixWorld).distanceTo(o));
-      }
-      if (me < 1e9) cand.push({ it, me });
-    }
-    cand.sort((a, b) => a.me - b.me);
-    let best = null;
-    for (const c of cand) {
-      if (best && c.me > best.distance) break;
-      for (const m of c.it.malhas.flatMap((m2) => m2.pedacos || [m2])) {
-        const h = rc.intersectObject(m, false)[0];
-        if (h && (!best || h.distance < best.distance)) best = { distance: h.distance, p: h.point, n: h.face ? h.face.normal.clone().transformDirection(m.matrixWorld) : null, it: c.it, chave: c.it.chave };
-      }
-    }
-    return best;
-  }
-  raio(nx, ny) {
-    const rc = this.rc ||= new Raycaster();
-    rc.setFromCamera(new Vector2(nx, ny), this.rd.cam);
-    return rc.ray;
-  }
-  brilha(chave) {
-    for (const it of this.cena.itens.values()) {
-      const a = it.chave === chave || chave === "cortina" && /^(cort|varao)/.test(it.chave) ? 1 : 0;
-      if ((it.sel || 0) === a) continue;
-      it.sel = a;
-      let t = 0;
-      const s0 = it.malhas.find((m) => m.material.uniforms)?.material.uniforms.uSel.value || 0, al = a;
-      this.cena.anims.add((dt) => {
-        if (it.sel !== al) return false;
-        t += dt;
-        const k = Math.min(1, t / 0.25);
-        for (const m of it.malhas) if (m.material.uniforms) m.material.uniforms.uSel.value = s0 + (al * 0.32 - s0) * k;
-        if (this.rd.leve) (this.cena.toques ||= []).push(it);
-        else this.rd.mudou = true;
-        return k < 1;
-      });
-    }
-  }
-  // paredes translúcidas para ver por dentro
-  raioX(v) {
-    this.rx = v;
-    this.cena.itens.get("quadro")?.peca.poe?.({ ...this.estado, quadro: this.estado.quadro || v ? 1 : 0 });
-    let t = 0;
-    const its = ["fun", "dir", "tras", "esq", "teto", "piso", "painel"].map((k) => this.cena.itens.get(k)).filter(Boolean);
-    const a0 = this.rxV || 0;
-    this.cena.anims.add((dt) => {
-      if (this.rx !== v) return false;
-      t += dt;
-      const k = Math.min(1, t / 0.6);
-      this.rxV = a0 + ((v ? 0.72 : 0) - a0) * suave(k);
-      for (const it of its) for (const m of it.malhas) {
-        translucida(m.material, this.rxV);
-        m.ordem0 ??= m.renderOrder;
-        const q = this.rxV > 0 ? 8 : m.ordem0;
-        m.renderOrder = q;
-        for (const x of m.pedacos || []) x.renderOrder = q;
-      }
-      this.rd.mudou = true;
-      return k < 1;
-    });
-  }
-  centro(chave) {
-    const it = this.cena.itens.get(chave);
-    if (!it) return null;
-    const b = new Box3();
-    it.g.updateMatrixWorld(true);
-    for (const m of it.malhas) {
-      m.geometry.boundingBox || m.geometry.computeBoundingBox();
-      b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
-    }
-    return { c: b.getCenter(new Vector3()), t: b.getSize(new Vector3()), b };
-  }
-  // ---------- vento: ventiladores e janelas mexem na cortina
-  _vento() {
-    const F3 = [];
-    for (const it of this.cena.itens.values()) {
-      const A = it.peca.ar;
-      if (A && A.vel > 0.03) {
-        const r = it.g.rotation.y, p = it.g.position, k = Math.max(0.1, A.incl || 0);
-        F3.push([p.x, p.y - 0.12, p.z, Math.sin(r) * Math.cos(k), Math.cos(r) * Math.cos(k), -Math.sin(k), A.vel * 1.5, A.larg * 0.42]);
-        continue;
-      }
-      const V = it.peca.vento;
-      if (V && V.alt) {
-        if (it.peca.vel > 0.02) {
-          const c2 = it.nos.cabeca, r = it.g.rotation.y + (c2?.rotation.y || 0), k = (V.incl || 0) + (c2?.rotation.x || 0);
-          F3.push([it.g.position.x, it.g.position.y + V.alt, it.g.position.z, Math.sin(r) * Math.cos(k), Math.cos(r) * Math.cos(k), -Math.sin(k), it.peca.vel * 3.6 * Math.min(1.15, V.R / 0.2), V.R * 0.9]);
-        }
-        continue;
-      }
-      const c = it.estado && this.lib.CAT[it.estado.o];
-      if (c && /ventilador/.test(c.cat + c.nome.toLowerCase()) && it.estado.on !== false) {
-        const r = it.g.rotation.y;
-        F3.push([it.g.position.x, (c.dim?.[1] || 0.6) * 0.7, it.g.position.z, Math.sin(r), Math.cos(r), 0, 1.7, 0.22]);
-      }
-    }
-    const ab = this.ab.vento;
-    this._sopra(F3);
-    if (!F3.length && ab < 0.02) return null;
-    return (x, y, z, t) => {
-      let vx = 0, vy = 0, vz2 = -ab * 1.1 * (0.5 + 0.5 * Math.sin(t * 0.7 + x * 1.3)) * (0.7 + 0.3 * Math.sin(t * 2.3 + y * 2));
-      for (const f of F3) {
-        const dx = x - f[0], dy = y - f[1], dz = z - f[2], a = dx * f[3] + dz * f[4] + dy * f[5];
-        if (a <= 0) continue;
-        const r2 = dx * dx + dy * dy + dz * dz - a * a, s = f[7] + a * 0.2;
-        const v = f[6] / (1 + a * 0.45) * Math.exp(-r2 / (s * s)) * (0.62 + 0.2 * Math.sin(t * 2.3 + x * 3.1 - y * 2.2) + 0.13 * Math.sin(t * 5.7 + x * 7.3 + y * 4.1) + 0.1 * Math.sin(t * 1.1 - x * 1.7));
-        vx += f[3] * v;
-        vy += f[5] * v;
-        vz2 += f[4] * v;
-      }
-      return [vx, vy, vz2];
-    };
-  }
-  // o mesmo vento vai para a placa de vídeo: pelos do tapete, roupas penduradas e plantas dobram para o lado certo
-  // panela em cima de boca acesa: esquenta, ferve e solta vapor
-  _cozinha() {
-    const F3 = [];
-    let pan = 0;
-    for (const it of this.cena.itens.values()) {
-      if ("quente" in it.peca) pan = 1;
-    }
-    if (!pan) return;
-    for (const it of this.cena.itens.values()) {
-      const p = it.peca;
-      if (!p.fogos?.length || !p.on) continue;
-      const n = p.fogos.length;
-      p.fogos.forEach((b, i) => {
-        if ("bits" in p && n > 1 && !(p.bits >> i & 1)) return;
-        const v = it.g.localToWorld(new Vector3(b[0], b[2], b[1]));
-        F3.push(v);
-      });
-    }
-    for (const it of this.cena.itens.values()) if ("quente" in it.peca) {
-      const q = it.g.position;
-      it.peca.quente = F3.some((v) => Math.hypot(v.x - q.x, v.z - q.z) < 0.085 && Math.abs(v.y - q.y) < 0.05);
-    }
-  }
-  _sopra(F3) {
-    const L = [...F3].sort((a, b) => b[6] - a[6]).slice(0, 3);
-    for (let i = 0; i < 3; i++) {
-      const f = L[i];
-      G.uVp.value[i].set(...f ? [f[0], f[1], f[2], f[6]] : [0, 0, 0, 0]);
-      if (f) G.uVd.value[i].set(f[3], f[5], f[4], f[7]);
-    }
-    for (const it of this.cena.itens.values()) {
-      it.temSopro ??= it.malhas.some((m) => m.material.defines?.SOPRO || m.material.defines?.VENTO);
-      if (!it.temSopro) continue;
-      let v = 0;
-      if (L.length) {
-        const b = it.cxS && it.cxS.p.equals(it.g.position) ? it.cxS.b : (it.cxS = { p: it.g.position.clone(), b: this.centro(it.chave).b }).b, q = new Vector3();
-        for (const f of L) {
-          const n = new Vector3(f[3], f[5], f[4]), o = new Vector3(f[0], f[1], f[2]);
-          for (let k = 0; k <= 10; k++) {
-            const t = k * 0.35, P = o.clone().addScaledVector(n, t);
-            if (P.y < 0) {
-              v = Math.max(v, f[6] / (1 + t * 0.45) * (b.min.y < 0.1 && b.distanceToPoint(P.setY(b.min.y)) < 0.6 ? 1 : 0));
-              break;
-            }
-            const d = b.distanceToPoint(P);
-            v = Math.max(v, f[6] / (1 + t * 0.45) * Math.exp(-d * d / (f[7] + t * 0.2) ** 2));
-          }
-        }
-      }
-      it.forcaV = v;
-      if (!it.aoVivo0) {
-        it.aoVivo0 = it.aoVivo || (() => false);
-        it.aoVivo = (dt, q) => {
-          const r = it.aoVivo0(dt, q);
-          it.brisa = false;
-          if (r !== false && r !== void 0 && r !== "mini") return r;
-          if (it.forcaV > 0.06) {
-            it.estV = 1;
-            it.brisa = r !== "mini";
-            return "mini";
-          }
-          if (it.estV) {
-            it.estV = 0;
-            this.rd.mudou = true;
-          }
-          return r;
-        };
-      }
-    }
-  }
-  // cada luminária solta segue o seu grupo (temperatura e força gerais) vezes o ajuste dela
-  _canais() {
-    const P = this.rd.pesoG ||= {};
-    for (let i = 8; i < 13; i++) this.grupos[i] = [0, 0, 0];
-    for (const it of this.cena.itens.values()) {
-      if (!it.canal) continue;
-      P[it.canal] = it.g0 === 1;
-      if (it.apagada) continue;
-      const q = this.cena.ganho(it);
-      this.grupos[it.canal] = this.grupos[it.g0].map((x, i) => x * q[i]);
-    }
-  }
-  // a câmera entrou num móvel: em vez de tela escura, ele fica transparente até ela sair
-  altos() {
-    const I = this.cena.itens, k = [...I.keys()].join();
-    if (this.kAl === k) return this.lAl;
-    this.kAl = k;
-    const L = this.lAl = [];
-    for (const it of I.values()) {
-      if (!it.malhas || it.peca?.dim || /^(vaos|viz_|v_|p.f$|fp\d|box|chuv|janela|cort|painel|teto|piso|luz|sanca)/.test(it.chave)) continue;
-      const B = { x0: 9, x1: -9, y0: 9, y1: -9, z0: 9, z1: -9 };
-      for (const m of it.malhas) {
-        m.geometry.boundingBox || m.geometry.computeBoundingBox();
-        m.updateWorldMatrix(true, false);
-        const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
-        if (b.max.y < 1.35 || b.min.y > 1.95) continue;
-        for (const [a, q] of [["x", "x"], ["y", "y"], ["z", "z"]]) {
-          B[a + 0] = Math.min(B[a + 0], b.min[q]);
-          B[a + 1] = Math.max(B[a + 1], b.max[q]);
-        }
-      }
-      if (Math.min(B.x1 - B.x0, B.z1 - B.z0) > 0.3 && Math.min(B.x1 - B.x0, B.z1 - B.z0) < 0.8) L.push(B);
-    }
-    return L;
-  }
-  _dentro(dt) {
-    const p = this.rd.cam.position;
-    if (!this.pD || this.pD.distanceToSquared(p) > 1e-6) {
-      (this.pD ||= p.clone()).copy(p);
-      for (const it of this.cena.itens.values()) {
-        if (it.peca?.dim || it.peca?.tela || !it.malhas) continue;
-        for (const m of it.malhas) if (m.userData.cx === void 0) {
-          m.geometry.boundingBox || m.geometry.computeBoundingBox();
-          m.updateWorldMatrix(true, false);
-          const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld), q = b.max.clone().sub(b.min);
-          m.userData.cx = Math.max(q.x, q.y, q.z) > 1.1 || Math.min(q.x, q.y, q.z) < 0.05 ? null : b;
-        }
-        const den = it.malhas.some((m) => m.userData.cx && m.userData.cx.distanceToPoint(p) < 0.07);
-        for (const m of it.malhas) {
-          const b = m.userData.cx;
-          if (!b) continue;
-          const d = den && b.distanceToPoint(p) < 0.38;
-          if (d && m.visible) {
-            m.visible = false;
-            m.userData.sumiu = true;
-            this.rd.mudou = true;
-          } else if (!d && m.userData.sumiu) {
-            m.visible = true;
-            m.userData.sumiu = false;
-            this.rd.mudou = true;
-          }
-        }
-      }
-    }
-    for (const it of this.cena.itens.values()) {
-      const D2 = it.peca?.dim;
-      if (!D2 || !it.estado || it.peca.tela) continue;
-      const g = it.g, dx = p.x - g.position.x, dz = p.z - g.position.z, R2 = Math.max(D2[0], D2[2]) * 0.72 + 0.12;
-      let den = false;
-      if (dx * dx + dz * dz < R2 * R2 * (it.transp ? 1.1 : 1)) {
-        const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y), x = dx * c - dz * s, z = dx * s + dz * c, ap = this.lib.CAT[it.estado.o]?.apoio, y = p.y - g.position.y, f = it.transp ? 0.07 : 0.035, y0 = ap === "parede" ? -D2[1] / 2 : ap === "teto" ? -D2[1] : 0, z0 = ap === "parede" ? 0 : -D2[2] / 2;
-        den = Math.abs(x) < D2[0] / 2 + f && z > z0 - f && z < z0 + D2[2] + f && y > y0 - f && y < y0 + D2[1] + f;
-      }
-      const al = den ? 0.86 : 0, v = it.transp || 0;
-      if (v === al) continue;
-      const n = Math.abs(al - v) < 0.02 ? al : v + (al - v) * Math.min(1, dt * 9);
-      it.transp = n;
-      for (const m of it.malhas) translucida(m.material, n);
-      this.rd.mudou = true;
-      this.rd.acorda?.();
-    }
-  }
-  quadro(dt) {
-    this._canais();
-    const g = this.rd.grupos;
-    const k = this.rd.leve ? 1 : 1 - Math.exp(-dt / 0.16);
-    for (let i = 0; i < 14; i++) for (let c = 0; c < 3; c++) {
-      const v = this.luzV[i], a = this.grupos[i][c];
-      const s = Math.sqrt(v[c]), d = Math.sqrt(a) - s;
-      v[c] = Math.abs(d) < 15e-4 ? a : (s + d * k) ** 2;
-    }
-    for (let i = 0; i < 14; i++) g[i] = this.luzV[i];
-    {
-      const m = this._telas(dt), v = this.luzV[6];
-      g[6] = [v[0] * m[0] * 2.6, v[1] * m[1] * 2.6, v[2] * m[2] * 2.6];
-    }
-    const ev = this.rd.pos.pFim.u.ev;
-    if (Math.abs(ev.value - (this.exp || 0)) > 2e-3) {
-      ev.value += ((this.exp || 0) - ev.value) * k;
-      this.rd.acorda();
-    }
-    this._dentro(dt);
-    this.tv = (this.tv || 0) - dt;
-    if (this.tv <= 0) {
-      this.tv = 0.12;
-      this._cozinha();
-      {
-        const ag = performance.now();
-        (this.umi ||= new Umidade(this)).passo(Math.min(1.5, (ag - (this.umiT || ag)) / 1e3));
-        this.umiT = ag;
-      }
-      const V = this._vento();
-      for (const [q, it] of this.cena.itens) if (q.startsWith("cort")) it.peca.vento = V;
-    }
-    const vivo = this.cena.quadro(dt);
-    return this.rd.quadro(dt, { animando: vivo, vivos: this.rd.leve?.espera ? [] : this.cena.vivos, mini: this.rd.leve?.espera ? [] : this.cena.mini, telaNova: this.cena.telaNova, itens: this.telasV = this.montando && this.rd.leve?.segura ? [] : [...this.cena.itens.values()].filter((i) => i.peca.tela).concat([...this.cena.saindo].filter((i) => i.peca.tela)), sempre: this.foto > 0 });
-  }
-};
-var suave_ = suave;
-var lib_ = (l, i) => l.CAT[i.o];
 
 // v2/js/app/camera.js
 var { PI } = Math;
@@ -4031,6 +4423,37 @@ var Camera2 = class {
   tamanho(w, h) {
     this.w = w;
     this.h = h;
+  }
+  // passou pela porta: a pessoa continua no mesmo ponto e olhando para o mesmo lado, só que contado a partir do cômodo novo
+  mudaSala(M, sala, corpo) {
+    const R2 = new Matrix3().setFromMatrix4(M), d = new Vector3(Math.sin(this.yv), 0, -Math.cos(this.yv)).applyMatrix3(R2);
+    let g = Math.atan2(d.x, -d.z) - this.yv;
+    g -= Math.round(g / (2 * PI)) * 2 * PI;
+    if (Math.abs(g) > 1e-6) {
+      this.yv += g;
+      this.yaw += g;
+    }
+    for (const v of [this.p, this.pv, this.foco]) v?.applyMatrix4(M);
+    this.vel?.applyMatrix3(R2);
+    this.zp = null;
+    this.sala = sala;
+    this.corpo = corpo;
+    const r = this.rumo;
+    if (r) {
+      const q = new Vector3(r.x, 0, r.z).applyMatrix4(M), v = (sala.vaos || []).map((v2) => {
+        const lat = v2.parede === "fun" || v2.parede === "tras", fim = v2.parede === "tras" || v2.parede === "dir", l = fim ? (lat ? sala.D : sala.W) - (v2.rec || 0) : v2.rec || 0, u = (v2.a + v2.b) / 2, k = fim ? -0.32 : 0.32;
+        return lat ? [u, l + k] : [l + k, u];
+      }).sort((a, b) => Math.hypot(a[0] - this.pv.x, a[1] - this.pv.z) - Math.hypot(b[0] - this.pv.x, b[1] - this.pv.z))[0];
+      this.vaiAte(q.x, q.z);
+      if (this.rumo) {
+        this.rumo.v = r.v;
+        if (v) this.rumo.L.unshift(v);
+      }
+    }
+    const c = this.rd.cam;
+    c.position.copy(this.p);
+    c.lookAt(this.p.clone().add(this._dir()));
+    c.updateMatrixWorld();
   }
   // ângulo de visão pela proporção da tela: horizontal confortável, sem grande-angular exagerada
   _vfov() {
@@ -4332,7 +4755,7 @@ var Camera2 = class {
     this.travado = 0;
     this.inercia = null;
     const s = this.sala, p = [this.pv.x, this.pv.z];
-    let L, vao = null;
+    let L, vao2 = null;
     if ((s.anexo && x < 0.07 ? false : x < 0 || z < 0 || x > s.W || z > s.D) || (s.blocos || []).some((b) => !b.canto && !(b.h < 1.4) && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) {
       let m = null;
       for (const v of s.vaos || []) {
@@ -4340,13 +4763,13 @@ var Camera2 = class {
         if (!m || d < m.d) m = { d, v, a: q(-0.3), b: q(0.3) };
       }
       if (m && m.d < 9) {
-        vao = m.v;
-        if (vao.porta && !this.ao.aberta(vao.porta)) {
-          this.ao.abre(vao.porta);
+        vao2 = m.v;
+        if (vao2.porta && !this.ao.aberta(vao2.porta)) {
+          this.ao.abre(vao2.porta);
           this.aguarda = 2.5;
         }
       }
-      L = vao ? [...this.corpo?.caminho(p, m.a) || [m.a], m.b] : [[lim3(x, 0.1, s.W - 0.1), lim3(z, 0.1, s.D - 0.1)]];
+      L = vao2 ? [...this.corpo?.caminho(p, m.a) || [m.a], m.b] : [[lim3(x, 0.1, s.W - 0.1), lim3(z, 0.1, s.D - 0.1)]];
     } else L = this.corpo?.caminho(p, [x, z]) || [[x, z]];
     this.rumo = { L, v: 0, preso: 0, x, z, n: 0 };
   }
@@ -4393,7 +4816,7 @@ var Camera2 = class {
     const T2 = this.tec, J = this.joy;
     dt = Math.min(dt, 0.05);
     this.corpo?.passo(dt);
-    const V = this.vel ||= new Vector3(), tem = (k2) => T2.has(k2) ? 1 : 0;
+    const V2 = this.vel ||= new Vector3(), tem = (k2) => T2.has(k2) ? 1 : 0;
     {
       const fr = tem("w") + tem("arrowup") - tem("s") - tem("arrowdown"), la = tem("d") - tem("a"), so = tem("e") - tem("q");
       let qf = fr + (J ? J[1] : 0), ql = la + (J ? J[0] : 0);
@@ -4405,14 +4828,14 @@ var Camera2 = class {
         this.travado = 0;
         this.inercia = null;
       }
-      V.lerp(quer, this.reduz ? 1 : 1 - Math.exp(-dt * (quero ? 9 : 11)));
-      if (!quero && V.lengthSq() < 4e-4) V.set(0, 0, 0);
+      V2.lerp(quer, this.reduz ? 1 : 1 - Math.exp(-dt * (quero ? 9 : 11)));
+      if (!quero && V2.lengthSq() < 4e-4) V2.set(0, 0, 0);
       if (tem("arrowleft") || tem("arrowright")) {
         this.vy = (this.vy || 0) + ((tem("arrowright") - tem("arrowleft")) * 1.5 - (this.vy || 0)) * Math.min(1, dt * 9);
       } else this.vy = Math.abs(this.vy || 0) < 0.01 ? 0 : this.vy * Math.exp(-dt * 11);
       if (this.vy) this.yv += this.vy * dt;
-      if (V.lengthSq() > 0) {
-        const p0 = this.pv.clone(), q = V.clone().multiplyScalar(dt);
+      if (V2.lengthSq() > 0) {
+        const p0 = this.pv.clone(), q = V2.clone().multiplyScalar(dt);
         this.pv.add(q);
         q.y = 0;
         this.andando = q.lengthSq() > 1e-10 ? q.clone().normalize() : null;
@@ -4420,9 +4843,9 @@ var Camera2 = class {
         this._corpo(p0);
         this.andando = null;
         const ex = (this.pv.x - p0.x) / dt, ez = (this.pv.z - p0.z) / dt;
-        if (Math.hypot(ex - V.x, ez - V.z) > 0.05) {
-          V.x += (ex - V.x) * 0.5;
-          V.z += (ez - V.z) * 0.5;
+        if (Math.hypot(ex - V2.x, ez - V2.z) > 0.05) {
+          V2.x += (ex - V2.x) * 0.5;
+          V2.z += (ez - V2.z) * 0.5;
         }
         if (!this.livre && quero) this._recua(p0, q);
       }
@@ -4441,7 +4864,7 @@ var Camera2 = class {
       this.pt += (-0.1 - this.pt) * Math.min(1, dt);
     }
     this._rumo(dt);
-    const solto = this.reduz || this.inercia || this.vy, mao = P2(this) && this.dono === "cam" && this.mexeu && !this.travado, anda = V.lengthSq() > 0 || this.rumo, k = this.reduz ? 1 : 1 - Math.exp(-dt * (P2(this) ? 16 : 7.5)), kg = solto ? 1 : mao ? 1 - Math.exp(-dt * 45) : k, kp = this.reduz ? 1 : anda ? 1 - Math.exp(-dt * 22) : k;
+    const solto = this.reduz || this.inercia || this.vy, mao = P2(this) && this.dono === "cam" && this.mexeu && !this.travado, anda = V2.lengthSq() > 0 || this.rumo, k = this.reduz ? 1 : 1 - Math.exp(-dt * (P2(this) ? 16 : 7.5)), kg = solto ? 1 : mao ? 1 - Math.exp(-dt * 45) : k, kp = this.reduz ? 1 : anda ? 1 - Math.exp(-dt * 22) : k;
     this.p.lerp(this.pv, kp);
     this.yaw += (this.yv - this.yaw) * kg;
     this.pit += (this.pt - this.pit) * kg;
@@ -4863,9 +5286,46 @@ async function comeca(foto) {
   };
   let mem = memDe(amb);
   if (foto?.e?.v === 3) mem.e = foto.e;
-  const cv = $("tela"), palco = new Palco(cv, amb, { celular: cel });
+  const cv = $("tela");
+  const quartos = /* @__PURE__ */ new Map(), poeQuarto = (a, m, p) => {
+    const R2 = { id: a.id, amb: a, mem: m, palco: p, rd: p.rd, sala: { W: a.proj.W, D: a.proj.D, H: a.proj.H, blocos: a.proj.blocos || [], vaos: passagens(a), anexo: a.anexo }, corpo: new Corpo(p.cena) };
+    R2.corpo.sala(R2.sala);
+    R2.rd.casa.copy(lugarNaCasa(a) || new Matrix4());
+    quartos.set(a.id, R2);
+    return R2;
+  };
+  let at = poeQuarto(amb, mem, new Palco(cv, amb, { celular: cel }));
+  const base = at.rd.base, preso = /* @__PURE__ */ new WeakMap(), palco = new Proxy({}, { get: (_, k) => {
+    const p = at.palco, v = p[k];
+    if (typeof v !== "function") return v;
+    let m = preso.get(p);
+    if (!m) preso.set(p, m = /* @__PURE__ */ new Map());
+    if (!m.has(k) || m.get(k)[0] !== v) m.set(k, [v, v.bind(p)]);
+    return m.get(k)[1];
+  }, set: (_, k, v) => {
+    at.palco[k] = v;
+    return true;
+  }, has: (_, k) => k in at.palco });
   if (ABERTO.im) palco.of.imovel(ABERTO.im);
-  const rd = palco.rd;
+  const rd = base;
+  cv.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    const vai3 = () => {
+      if (document.hidden) {
+        document.addEventListener("visibilitychange", vai3, { once: true });
+        return;
+      }
+      let L2 = [];
+      try {
+        L2 = JSON.parse(sessionStorage.getItem("perdeu") || "[]").filter((t) => Date.now() - t < 6e4);
+        if (L2.length >= 2) return;
+        sessionStorage.setItem("perdeu", JSON.stringify([...L2, Date.now()]));
+      } catch {
+      }
+      location.reload();
+    };
+    setTimeout(vai3, 300);
+  });
   const nomeGPU = (() => {
     try {
       const g = rd.gl, x = g.getExtension("WEBGL_debug_renderer_info");
@@ -4909,11 +5369,17 @@ async function comeca(foto) {
     }
     return guard.get(h);
   };
+  const semMudar = (R2) => {
+    const a = R2.mem.e, b = R2.mem.inicial;
+    if (a === R2.igualA) return R2.igual;
+    R2.igualA = a;
+    return R2.igual = ["piso", "paredes", "teto", "rodape", "painel", "luz", "itens", "cortina"].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  };
   const pronta = async (e, suave2) => {
     if (!L) return false;
     const h = pronta.h = marca(e), inf = prontas[h];
     L.segura = false;
-    if (!inf || rd.cam.position.distanceTo(new Vector3(...inf.p)) > 1.4) {
+    if (!inf || rd.cam.position.distanceTo(new Vector3(...inf.p)) > 0.6 || [...quartos.values()].some((R2) => R2 !== at && R2.rd.alc && !semMudar(R2))) {
       L.deCubo = false;
       return false;
     }
@@ -4929,7 +5395,10 @@ async function comeca(foto) {
   };
   const luzes = await fetch("luz/indice.json").then((r) => r.ok ? r.json() : {}).catch(() => ({})), luzDe = (e) => {
     const h = marca(e, 1);
-    return luzes[h] ? palco.of.luz("luz/" + h + ".bin") : null;
+    return luzes[h] ? Promise.resolve(palco.of.luz("luz/" + h + ".bin")).then((x) => {
+      if (x) x.viz = luzes[h].viz || "";
+      return x;
+    }) : null;
   };
   const Q = { esc: semPlaca ? 0.5 : fraca ? 0.65 : cel ? 0.8 : 1, ms: 16, n: 0, fms: 16, fn: 0 };
   rd.q.fatias = semPlaca ? 24 : fraca ? 8 : cel ? 3 : 1;
@@ -4983,10 +5452,11 @@ async function comeca(foto) {
       if (!((mem.e.portas?.[k] ?? 0) > 0.95)) vaiPorta(k, 1);
     },
     cruza: (v) => {
-      if (!indo) vaiPara(v.para, { passo: { p: cam.p.toArray(), d: cam._dir().toArray() } });
+      passa = v.para;
     },
     toque: (x, y) => {
       const b = palco.bate(...cam._nd(x, y));
+      if (!rx && toqueAlem(b, x, y)) return;
       if (b?.chave === "quadro" && (rx || mem.e.quadro)) {
         const i = b.it.peca.qual(b.it.g.worldToLocal(b.p.clone()));
         if (i >= 0) return disj(i);
@@ -5100,6 +5570,22 @@ async function comeca(foto) {
       });
     }
   });
+  function toqueAlem(b, x, y) {
+    const ray = palco.raio(...cam._nd(x, y)), m = tocaAlem(at, ray);
+    if (!m || b && b.distance < m.d + 0.02) return false;
+    const Q2 = m.p.R, T2 = at.rd.base.salas.has(Q2.rd) ? entre(at.rd, Q2.rd, new Matrix4()) : null;
+    if (!T2) return false;
+    const r2 = ray.clone().applyMatrix4(T2);
+    const q = Q2.palco.bate(0, 0, { ray: r2, so: (it) => !it.chave.startsWith("viz_") });
+    if (b && q && q.distance > b.distance) return false;
+    escolhe(null);
+    if (q && (q.chave === "piso" || q.chave === "rodape")) {
+      const p = q.p.clone().applyMatrix4(entre(Q2.rd, at.rd, new Matrix4()));
+      if (tel?.on) tel.anda(p, x, y);
+      else cam.vaiAte(p.x, p.z);
+    } else ofereceIr(Q2.id);
+    return true;
+  }
   cam.reduz = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const muda2 = (f, o) => {
     if (hoje) {
@@ -5170,11 +5656,11 @@ async function comeca(foto) {
         }) : null,
         c && ehSom(c, i.o.split("@")[0]) ? chave(soando(k) ? "Desligar o som" : "Ligar o som", soando(k), () => somCaixa(k)) : c && temChave(c) && c.classe !== "geladeira" ? chave((c.classe === "fogao" || c.classe === "cooktop" ? [i.on === false ? "Acender o fogo" : "Apagar o fogo"] : c.monta && i.pose !== c.montado ? [c.txtMonta] : c.liga ? [c.liga[i.on === false ? 0 : 1]] : [i.on === false ? "Ligar" : "Desligar"])[0], i.on !== false, () => liga_(k)) : null,
         c?.partes && i.on !== false ? el("span", { class: "partes", role: "group", "aria-label": "O que está ligado" }, ...c.partes.map((t, j) => {
-          const at = i.pt ?? c.pt0 ?? 1, on = !!(at >> j & 1);
+          const at2 = i.pt ?? c.pt0 ?? 1, on = !!(at2 >> j & 1);
           return el("button", { "aria-pressed": String(on), textContent: t, onclick: () => {
             toca(c.classe, !on);
             mexe((q) => {
-              const n = at ^ 1 << j;
+              const n = at2 ^ 1 << j;
               if (n) q.pt = n;
               else {
                 q.on = false;
@@ -5202,10 +5688,10 @@ async function comeca(foto) {
           escolhe(k);
         }) : null,
         ...Object.keys(c?.poses || {}).filter((p) => {
-          const at = i.pose || c.pose0 || "";
-          if (p === at) return false;
+          const at2 = i.pose || c.pose0 || "";
+          if (p === at2) return false;
           if (!c.duplas) return true;
-          const [a, b = ""] = p.split("_"), [x, y = ""] = at.split("_");
+          const [a, b = ""] = p.split("_"), [x, y = ""] = at2.split("_");
           return a === x || b === y;
         }).map((p) => A(c.duplas && (p.split("_")[0] === (i.pose || c.pose0).split("_")[0] ? c.duplas[p.split("_")[1] || ""] : c.poses[p.split("_")[0]].nome) || c.poses[p].nome || p[0].toUpperCase() + p.slice(1), () => {
           const P = planta(), n = { ...item(k), pose: p };
@@ -5287,8 +5773,8 @@ async function comeca(foto) {
           const f = e.itens.find((z) => z.id === k), novo = f.on === false;
           f.on = true;
           if (B.length > 1) {
-            const at = novo ? 0 : f.pt ?? lib.CAT[f.o].pt0 ?? 0;
-            f.pt = at & (lib.CAT[f.o].pt0 === 4 && false ? 0 : 31) | 1 << b.n;
+            const at2 = novo ? 0 : f.pt ?? lib.CAT[f.o].pt0 ?? 0;
+            f.pt = at2 & (lib.CAT[f.o].pt0 === 4 && false ? 0 : 31) | 1 << b.n;
           }
         });
       }
@@ -5301,15 +5787,15 @@ async function comeca(foto) {
       return el("button", { "aria-pressed": String(on), textContent: c.nome.replace(/^(Panela de |Caldeirão de |Frigideira com )/, "").replace(/^./, (x) => x.toUpperCase()), onclick: () => poe(o) });
     })), ...fo ? [el("p", { class: "fixa", textContent: "No forno" }), el("div", { class: "acoes" }, ...Object.entries({ frango: "Frango", lasanha: "Lasanha", pizza: "Pizza", bolo: "Bolo" }).map(([a, t]) => el("button", { "aria-pressed": String(i.as === a), textContent: t, onclick: () => {
       muda2((e) => {
-        const f = e.itens.find((z) => z.id === k), at = f.on === false ? 0 : f.pt ?? lib.CAT[f.o].pt0 ?? 0;
+        const f = e.itens.find((z) => z.id === k), at2 = f.on === false ? 0 : f.pt ?? lib.CAT[f.o].pt0 ?? 0;
         if (f.as === a) {
           delete f.as;
-          const n = at & ~(1 << nB);
+          const n = at2 & ~(1 << nB);
           if (n) f.pt = n;
           else f.on = false;
         } else {
           f.as = a;
-          f.pt = at | 1 << nB;
+          f.pt = at2 | 1 << nB;
           f.on = true;
         }
       });
@@ -5344,7 +5830,7 @@ async function comeca(foto) {
     })));
   }
   const cine = new Cinema(), telas = () => comEnergia(hoje ? mem.inicial : mem.e, lib.CAT).itens.filter((i) => lib.CAT[i.o]?.pol && i.on !== false && !/^(corrida)$/.test(i.prog || (lib.CAT[i.o].classe === "monitor" ? "corrida" : "videos")));
-  const caixaDe = (k) => caixas(mem.e, lib.CAT).find((q) => q.id === k), nomeCx = (q, L2) => {
+  const caixaDe = (k) => caixas2(mem.e, lib.CAT).find((q) => q.id === k), nomeCx = (q, L2) => {
     const n = L2.filter((z) => z.nome === q.nome);
     return q.nome + (n.length > 1 ? " " + (n.indexOf(q) + 1) : "");
   };
@@ -5355,14 +5841,14 @@ async function comeca(foto) {
     };
     let L2 = [];
     if (tv) {
-      const C2 = caixas(e, lib.CAT), q = [].concat(tv.saida || []).map((k) => C2.find((c) => c.id === k)).filter(Boolean);
+      const C2 = caixas2(e, lib.CAT), q = [].concat(tv.saida || []).map((k) => C2.find((c) => c.id === k)).filter(Boolean);
       L2 = (q.length ? q.map((c) => ({ id: c.id, tipo: c.classe, p: onde2(c.id) })) : [{ id: tv.id, tipo: "tv", p: onde2(tv.id) }]).filter((l) => l.p);
     }
     cine.poe(L2, { sala: { W: proj.W, D: proj.D, H: proj.H }, t60: eco(proj, mem.e.itens, lib.CAT, mem.e), vol: tv?.vol ?? 0.7, ligado: tocador.som && !semSom() && !!tv && !indo });
     musicaSom(e);
   }
   function caixasMusica(e = comEnergia(mem.e, lib.CAT)) {
-    const C2 = caixas(e, lib.CAT), q = C2.filter((c) => c.i.mus);
+    const C2 = caixas2(e, lib.CAT), q = C2.filter((c) => c.i.mus);
     return q.length ? q : C2.slice(0, 1);
   }
   function musicaSom(e) {
@@ -5416,11 +5902,11 @@ async function comeca(foto) {
         if (sel === k) escolhe(k);
       }
     });
-    const i = item(k), L2 = musica.lista, at = L2[musica.i], C2 = caixas(mem.e, lib.CAT), aqui = caixasMusica().some((c) => c.id === k), o = el("output", { textContent: Math.round((i.vol ?? 0.7) * 100) + "%" }), B = (t, n, f) => el("button", { "aria-label": n, title: n, textContent: t, onclick: f });
+    const i = item(k), L2 = musica.lista, at2 = L2[musica.i], C2 = caixas2(mem.e, lib.CAT), aqui = caixasMusica().some((c) => c.id === k), o = el("output", { textContent: Math.round((i.vol ?? 0.7) * 100) + "%" }), B = (t, n, f) => el("button", { "aria-label": n, title: n, textContent: t, onclick: f });
     return el(
       "div",
       { class: "saida musica" },
-      el("p", { class: "fixa", textContent: musica.tocando && aqui ? "Tocando: " + at.nome : "Próxima: " + at.nome }),
+      el("p", { class: "fixa", textContent: musica.tocando && aqui ? "Tocando: " + at2.nome : "Próxima: " + at2.nome }),
       el("div", { class: "acoes" }, L2.length ? B("⏮", "Música anterior", () => musica.proxima(-1)) : null, L2.length ? B("⏭", "Próxima música", () => musica.proxima(1)) : null, el("button", { textContent: "Pôr minhas músicas", onclick: escolheMusicas }), C2.length > 1 ? el("button", { class: "chave", "data-on": String(aqui), textContent: aqui ? "Tocando nesta caixa" : "Tocar também nesta", onclick: () => {
         const era = new Set(caixasMusica().map((c) => c.id));
         if (aqui && era.size < 2) return avisa("Escolha outra caixa antes de tirar o som desta.");
@@ -5526,7 +6012,7 @@ async function comeca(foto) {
     cineSom();
   };
   function saidaSom(k, i) {
-    const L2 = caixas(mem.e, lib.CAT), S = [].concat(i.saida || []).filter((s) => L2.some((q) => q.id === s)), o = el("output", { textContent: Math.round((i.vol ?? 0.7) * 100) + "%" });
+    const L2 = caixas2(mem.e, lib.CAT), S = [].concat(i.saida || []).filter((s) => L2.some((q) => q.id === s)), o = el("output", { textContent: Math.round((i.vol ?? 0.7) * 100) + "%" });
     return el("div", { class: "saida" }, el("p", { class: "fixa", textContent: L2.length ? "Por onde sai o som" : "O som sai da TV. Ponha uma caixa de som no cômodo para mandar o som para ela." }), L2.length ? el("div", { class: "acoes", role: "group", "aria-label": "Por onde sai o som" }, el("button", { textContent: "Da TV", "aria-pressed": String(!S.length), onclick: () => {
       poeSaida(k, () => []);
       escolhe(k);
@@ -5597,10 +6083,10 @@ async function comeca(foto) {
     const i = item(k);
     return !!i && i.on !== false && (telas().some((t) => [].concat(t.saida || []).includes(k)) && tocador.som || musica.tocando && caixasMusica().some((c) => c.id === k));
   };
-  function somCaixa(k, quer = !soando(k)) {
+  function somCaixa(k, quer2 = !soando(k)) {
     muda2((e) => {
       const q = e.itens.find((z) => z.id === k);
-      if (quer) {
+      if (quer2) {
         q.on = true;
         q.mus = true;
       } else {
@@ -5608,7 +6094,7 @@ async function comeca(foto) {
         delete q.mus;
       }
     });
-    if (quer) {
+    if (quer2) {
       if (semSom()) muda(false);
       if (!musica.tocando) musica.inicia().then(() => musica.toca());
     } else if (musica.tocando && !mem.e.itens.some((q) => q.mus && q.on !== false)) musica.para();
@@ -5706,8 +6192,8 @@ async function comeca(foto) {
   function onde(k, i, mexe) {
     const P = planta();
     if (!P) return null;
-    const at = P.parede(i), N = amb.paredes, L2 = par0(P, i);
-    return el("div", {}, el("div", { class: "acoes", "aria-label": "Em qual parede" }, Object.entries(N).map(([p, t]) => el("button", { textContent: t, "aria-pressed": String(p === at), onclick: () => {
+    const at2 = P.parede(i), N = amb.paredes, L2 = par0(P, i);
+    return el("div", {}, el("div", { class: "acoes", "aria-label": "Em qual parede" }, Object.entries(N).map(([p, t]) => el("button", { textContent: t, "aria-pressed": String(p === at2), onclick: () => {
       const R2 = naParedeEscolhida(planta(), limpa(item(k)), p);
       if (!R2.item) return avisa(`Nessa parede não dá: ${R2.motivo}`);
       mexe((q) => {
@@ -5888,6 +6374,7 @@ async function comeca(foto) {
     disj: (i) => disj(i),
     raioX: () => raioX(),
     mapa: () => mapaCasa(),
+    agua: () => mapaAgua(),
     cortinaAbre: (x, o) => {
       let f = false;
       muda2((e) => {
@@ -5979,8 +6466,8 @@ async function comeca(foto) {
       guardaCasa();
       avisa("Pronto: este piso foi para todos os cômodos da casa.");
     },
-    casaToda: (at) => {
-      const im = ABERTO.im, id = /(sg_\w+)/.exec(String(at).split("~").slice(0, 2).join(" "))?.[1];
+    casaToda: (at2) => {
+      const im = ABERTO.im, id = /(sg_\w+)/.exec(String(at2).split("~").slice(0, 2).join(" "))?.[1];
       if (!im?.reforma || !id || im.reforma.acab === id) return null;
       return async () => {
         avisa("Vestindo a casa inteira com este projeto.");
@@ -6045,6 +6532,7 @@ async function comeca(foto) {
     funciona();
     cineSom();
     botoes();
+    espelha(e);
     if (!painel.quieto) painel.pinta();
     if (q !== "muda") {
       if (sel) escolhe(item(sel) ? sel : null);
@@ -6154,52 +6642,307 @@ async function comeca(foto) {
     ficha = null;
     d.replaceChildren(el("div", { class: "nome" }, el("div", {}, el("b", { textContent: c.nome }), el("small", { textContent: "Esse é outro cômodo da casa." })), el("button", { class: "fecha", "aria-label": "Fechar", textContent: "✕", onclick: () => escolhe(null) })), el("div", { class: "acoes" }, el("button", { textContent: "Entrar", onclick: () => vaiPara(id) })));
   }
-  async function vaiPara(id, { novo = false, passo = null } = {}) {
-    if (indo || id === amb.id && !novo) return;
-    indo = true;
-    if (rx) await raioX();
-    escolhe(null);
-    hoje = false;
-    $("b-antes").setAttribute("aria-pressed", "false");
-    const saida = novo || passo ? null : amb.saidas?.[id] || amb.saidas?.["*"];
-    const nv = carrega(id);
-    if (saida) {
-      cam.olha(saida.p, saida.a);
-      await new Promise((k) => setTimeout(k, rd.leve ? 250 : 900));
+  let passa = null, uiVelha = 0;
+  function juntaPortas(de, e, R2, m) {
+    let n = null;
+    const poe = () => n ||= copia(m);
+    for (const p of de.rd.portas) {
+      if (p.R !== R2 || !p.kA || !p.kB) continue;
+      const v = e.portas?.[p.kA];
+      if (v != null && m.portas?.[p.kB] !== v) (poe().portas ||= {})[p.kB] = v;
+      const a = e.modelos?.[p.kA], b = m.modelos?.[p.kB];
+      if (a && b && (a.o !== b.o || a.c !== b.c) && R2.lib_(p.kB)?.[a.o]) (poe().modelos ||= {})[p.kB] = { ...a };
+      if (v > 0.04 && (R2.amb.atrasCortina || []).includes(p.kB) && m.cortina && m.cortina.o !== "sem" && m.cortina.abre < 0.86) poe().cortina = { ...m.cortina, abre: 1 };
     }
+    return n;
+  }
+  function espelha(e) {
+    for (const R2 of quartos.values()) {
+      if (R2 === at || !R2.palco.estado) continue;
+      const m0 = R2.mem.e;
+      let m = m0, so2 = true;
+      const p = juntaPortas(at, e, R2, m);
+      if (p) {
+        so2 = JSON.stringify(p.modelos) === JSON.stringify(m.modelos) && p.cortina?.abre === m.cortina?.abre;
+        m = p;
+      }
+      if (e.disj && m.disj?.length === e.disj.length && e.disj.some((v, i) => v !== m.disj[i])) {
+        m = { ...m, disj: [...e.disj] };
+        so2 = false;
+      }
+      if (e.reg && JSON.stringify(e.reg) !== JSON.stringify(m.reg)) {
+        m = { ...m, reg: { ...e.reg } };
+        so2 = false;
+      }
+      if (casa.piso[R2.id]) {
+        m = { ...m, piso: casa.piso[R2.id] };
+        delete casa.piso[R2.id];
+        guardaCasa();
+        so2 = false;
+      }
+      if (m === m0) continue;
+      R2.mem.e = m;
+      R2.mem.guarda?.();
+      if (so2) R2.palco.portaJunto(m);
+      else R2.palco.aplica(m).then(() => escondeFalsos(R2, quartos)).catch(console.error);
+    }
+    clearTimeout(espelha.t);
+    espelha.t = setTimeout(() => {
+      for (const R2 of quartos.values()) if (R2 !== at && R2.rd.pronta) luzDoVizinho(R2, quartos);
+    }, 350);
+  }
+  const respiro = () => new Promise((k) => {
+    let ja2 = false;
+    const f = () => {
+      if (!ja2) {
+        ja2 = true;
+        k();
+      }
+    };
+    requestAnimationFrame(() => setTimeout(f, 0));
+    setTimeout(f, 90);
+  });
+  const comPressa = /* @__PURE__ */ new Set();
+  let urge = null;
+  const ergue = (id, prog_) => {
+    const era = versaoCasa;
+    let R2 = quartos.get(id);
+    if (R2?.vem) return R2.vem;
+    const vem = (async () => {
+      const a = await carrega(id);
+      if (era !== versaoCasa) return null;
+      R2 = quartos.get(id) || poeQuarto(a, memDe(a), new Palco(null, a, { irmao: at.palco, celular: cel }));
+      R2.vem = vem;
+      R2.lib_ = (k) => a.lib[a.portas[k]?.cat || a.portas[k]?.T] || null;
+      adianta(R2.mem.e);
+      const e0 = R2.mem.e;
+      await R2.palco.inicia(R2.mem.e, prog_ || (() => {
+      }), { luz: () => luzDe(e0) });
+      if (era !== versaoCasa) return null;
+      const jaLuz = !!R2.rd.luz.chegada?.pronta;
+      for (const Q2 of quartos.values()) if (Q2 !== R2 && Q2.rd.pronta) ligaVaos(R2, Q2);
+      {
+        const p = juntaPortas(at, at.mem.e, R2, R2.mem.e);
+        if (p) {
+          R2.mem.e = p;
+          R2.palco.portaJunto(p);
+          R2.palco.ab.ja?.(p.portas);
+          R2.palco.cena.pede("alta");
+          await respiro();
+          await respiro();
+        }
+      }
+      const t02 = performance.now();
+      while (era === versaoCasa && !prog_ && !jaLuz && (comPressa.has(id) ? !R2.rd.luz.chegada && performance.now() - t02 < 2e4 : (R2.rd.luz.ocupado || !R2.rd.luz.chegada?.fim) && performance.now() - t02 < 12e4)) await respiro();
+      if (era !== versaoCasa) return null;
+      return R2;
+    })();
+    if (R2) R2.vem = vem;
+    return vem;
+  };
+  async function mostraQuarto(R2) {
+    if (!R2 || R2.rd.pronta) return;
+    const era = versaoCasa, apressado = () => urge === R2.amb.id, calmo = async () => {
+      while (era === versaoCasa && !apressado() && (urge || cam.andando || performance.now() - (L?.ultMov || -1e9) < 250 || L?.passos && rd.am < 4)) await respiro();
+    };
+    if (L) {
+      const pula = () => quer === R2.amb.id, g = L._aquece(R2.rd, pula);
+      while (!g.next().done) {
+        await respiro();
+        await calmo();
+        if (era !== versaoCasa) return;
+      }
+      if (pula()) R2.rd.crua = true;
+      else while (R2.rd.cuboSujo > 0) {
+        rd._cubo(1, R2.rd);
+        rd.r.setRenderTarget(null);
+        await respiro();
+        if (era !== versaoCasa) return;
+      }
+    }
+    R2.rd.pronta = true;
+    for (const Q2 of quartos.values()) if (Q2 !== R2 && Q2.rd.pronta && !R2.rd.portas.some((p) => p.para === Q2.rd)) ligaVaos(R2, Q2);
+    {
+      const p = juntaPortas(at, at.mem.e, R2, R2.mem.e);
+      if (p) {
+        R2.mem.e = p;
+        R2.palco.portaJunto(p);
+      }
+    }
+    for (const Q2 of quartos.values()) if (Q2.rd.pronta) {
+      escondeFalsos(Q2, quartos);
+      luzDoVizinho(Q2, quartos);
+    }
+    rd.situa();
+    rd.mudou = true;
+    marcaC();
+  }
+  function assume(R2) {
+    const de = at;
+    de.rd.crua = false;
+    if (rx) {
+      raioX();
+      voltaRx = true;
+    }
+    escolhe(null);
+    peg = null;
+    if (hoje) {
+      hoje = false;
+      $("b-antes").setAttribute("aria-pressed", "false");
+      de.palco.aplica(de.mem.e);
+    }
+    rd.ativa(R2.rd);
+    rd.palcoAt = R2.palco;
+    at = R2;
+    amb = R2.amb;
+    ({ proj, lib } = amb);
+    ex = exDe(lib);
+    Object.assign(NOMEP, amb.nomesP);
+    mem = R2.mem;
+    an = null;
+    troca = null;
+    saidaDe = amb.id;
+    funciona.v = 0;
+  }
+  let voltaRx = false;
+  const telaNova = () => {
+    clearTimeout(uiVelha);
+    uiVelha = 0;
+    painel.entra(amb, mem);
+    vistas();
+    marcaC();
+    botoes();
+    bAntes();
+    funciona();
+    cineSom();
+    tel?.entrou?.();
+    if (voltaRx) {
+      voltaRx = false;
+      if (!rx) raioX();
+    }
+  };
+  function atravessa(id) {
+    const R2 = quartos.get(id);
+    if (!R2?.rd.pronta) {
+      comPressa.add(id);
+      urge = id;
+      avisaIndo(id);
+      ergue(id).then(mostraQuarto).catch((e) => {
+        console.error(e);
+        avisa("Não consegui abrir esse cômodo agora.");
+      }).then(() => {
+        if (urge === id) urge = null;
+        $("indo").hidden = true;
+      });
+      return;
+    }
+    const M = entre(at.rd, R2.rd, new Matrix4());
+    assume(R2);
+    cam.mudaSala(M, R2.sala, R2.corpo);
+    if (L) L.mudaSala(M);
+    else {
+      rd.mudou = true;
+      rd.am = 0;
+      rd.pos.hist = 0;
+    }
+    const t02 = performance.now(), ui = () => {
+      if ((cam.rumo || cam.vel?.lengthSq() > 0) && performance.now() - t02 < 1500) uiVelha = setTimeout(ui, 120);
+      else telaNova();
+    };
+    clearTimeout(uiVelha);
+    uiVelha = setTimeout(ui, 160);
+    antecipa();
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (uiVelha && e.target !== cv) telaNova();
+  }, true);
+  const avisaIndo = (id) => {
+    let d = $("indo");
+    if (!d) {
+      d = el("div", { id: "indo", role: "status" });
+      $("palco").append(d);
+    }
+    d.textContent = "Abrindo: " + COMODOS.find((c) => c.id === id).nome;
+    d.hidden = false;
+  };
+  let quer = null;
+  async function vaiPara(id, { novo = false } = {}) {
+    if (novo) return abreCasa(id);
+    if (indo || id === amb.id) return;
+    quer = id;
+    let R2 = quartos.get(id);
+    if (!R2?.rd.pronta) {
+      comPressa.add(id);
+      urge = id;
+      avisaIndo(id);
+      try {
+        R2 = await ergue(id);
+        await mostraQuarto(R2);
+      } catch (e) {
+        console.error(e);
+        avisa("Não consegui abrir esse cômodo agora.");
+      }
+      if (urge === id) urge = null;
+      $("indo").hidden = true;
+      if (!R2?.rd.pronta || quer !== id || id === amb.id) return;
+    }
+    quer = null;
+    const de = at, v = R2.amb.entradas?.[de.id] || R2.amb.proj.vistas[0], M = entre(at.rd, R2.rd, new Matrix4());
+    assume(R2);
+    cam.rumo = null;
+    cam.vel?.set(0, 0, 0);
+    cam.mudaSala(M, R2.sala, R2.corpo);
+    if (L) {
+      L.seguraTela();
+      L.trocando = false;
+      L.mudaSala(M);
+      L.larga();
+      L.k = 1;
+      L.modo = "foto";
+      L.salto = true;
+      rd.mudou = true;
+    } else {
+      rd.mudou = true;
+      rd.am = 0;
+      rd.pos.hist = 0;
+    }
+    cam.olha(v.p, v.a, { ja: true });
+    if (L) pronta(mem.e, "ja").then((ok) => {
+      L.trocando = false;
+    }).catch(() => {
+      L.trocando = false;
+    });
+    telaNova();
+    antecipa();
+  }
+  let versaoCasa = 0;
+  async function abreCasa(id) {
+    if (indo) return;
+    indo = true;
+    versaoCasa++;
+    escolhe(null);
     const seg = L?.seguraTela();
     if (!seg) await quadroJa();
-    const veu = $("veu"), de = amb;
+    const veu = $("veu");
     veu.classList.toggle("vivo", !!seg);
-    veu.classList.toggle("passo", !!passo);
-    veu.classList.remove("sai");
+    veu.classList.remove("sai", "passo");
     veu.hidden = false;
-    $("veu-t").textContent = "Entrando: " + COMODOS.find((c) => c.id === id).nome;
+    $("veu-t").textContent = "Abrindo: " + COMODOS.find((c) => c.id === id).nome;
+    const velhos = [...quartos.values()];
+    quartos.clear();
     try {
-      amb = await nv;
-      ({ proj, lib } = amb);
-      ex = exDe(lib);
-      Object.assign(NOMEP, amb.nomesP);
-      mem = memDe(amb);
-      an = null;
-      troca = null;
-      sel = null;
-      cam.sala = { W: proj.W, D: proj.D, H: proj.H, blocos: proj.blocos || [], vaos: passagens(amb), anexo: amb.anexo };
-      cam.corpo.sala(cam.sala);
-      let v = amb.entradas?.[saidaDe] || proj.vistas[0];
-      if (passo) {
-        const q = leva(de, amb, passo.p, passo.d);
-        if (q) v = q;
-        const pt = cam.sala.vaos.find((k) => k.para === de.id && k.porta);
-        if (pt && mem.e.portas?.[pt.porta] < 0.9) mem.e = { ...mem.e, portas: { ...mem.e.portas, [pt.porta]: 1 } };
-      }
-      if (L) L.larga?.();
+      const a = await carrega(id), R2 = poeQuarto(a, memDe(a), new Palco(null, a, { irmao: at.palco, celular: cel }));
+      R2.lib_ = (k) => a.lib[a.portas[k]?.cat || a.portas[k]?.T] || null;
+      assume(R2);
+      cam.sala = R2.sala;
+      cam.corpo = R2.corpo;
+      for (const q of velhos) q.palco.fecha();
+      L?.larga();
+      const v = a.proj.vistas[0];
+      cam.rumo = null;
       cam.olha(v.p, v.a, { ja: true });
       cam.quadro(1e-3);
-      painel.entra(amb, mem);
-      vistas();
-      marcaC();
-      botoes();
+      telaNova();
       $("menu").hidden = true;
       let ja2 = false;
       const abre3 = () => {
@@ -6208,9 +6951,10 @@ async function comeca(foto) {
       };
       if (L) L.quieta = !prontas[marca(mem.e)];
       adianta(mem.e);
-      const pm = palco.muda(amb, mem.e, (q, t) => {
+      const pm = R2.palco.inicia(mem.e, (q, t) => {
         $("veu-b").style.width = Math.round(q * 100) + "%";
-      }, { luz: luzDe(mem.e) });
+      }, { luz: () => luzDe(mem.e) });
+      R2.vem = pm.then(() => R2);
       if (L) pronta(mem.e, seg ? "ja" : false).then((ok) => {
         L.trocando = false;
         if (ok) abre3();
@@ -6220,6 +6964,7 @@ async function comeca(foto) {
       } finally {
         if (L) L.quieta = false;
       }
+      R2.rd.pronta = true;
       const t02 = performance.now();
       await new Promise((ok) => {
         const e = () => ja2 || (L ? L.completa > 0 || !rd.luz.ocupado && rd.am >= 1 && !L.pend && L.modo === "foto" && L.k >= 1 && palco.luzes1 >= 1 : palco.luzes1 >= 1) || performance.now() - t02 > (L ? 25e3 : 9e3) ? ok() : setTimeout(e, 50);
@@ -6232,7 +6977,6 @@ async function comeca(foto) {
     }
     funciona.v = 0;
     funciona();
-    saidaDe = amb.id;
     veu.classList.add("sai");
     setTimeout(() => {
       if (veu.classList.contains("sai")) veu.hidden = true;
@@ -6241,19 +6985,79 @@ async function comeca(foto) {
     cineSom();
     antecipa();
   }
-  let ant = 0;
-  function antecipa() {
+  let ant = 0, montando = false;
+  function antecipa(espera = 600) {
     clearTimeout(ant);
-    ant = setTimeout(() => {
-      for (const v of cam.sala.vaos || []) if (v.para) carrega(v.para).catch(() => {
-      });
-    }, 2500);
+    ant = setTimeout(montaCasa, espera);
   }
-  cam.corpo = new Corpo(palco.cena);
-  cam.sala.vaos = passagens(amb);
-  cam.sala.anexo = amb.anexo;
-  cam.corpo.sala(cam.sala);
-  antecipa();
+  const LIM = limite(cel), pesos = /* @__PURE__ */ new Map();
+  const valor = (id, perto_) => {
+    if (id === at.id) return 3;
+    const R2 = quartos.get(id);
+    if (R2?.rd.pronta && at.rd.portas.some((p) => p.para === R2.rd && !p.tapada())) return 2;
+    if (!perto_.has(id)) return 0;
+    const v = (at.sala.vaos || []).find((v2) => v2.para === id);
+    return v && (!v.porta || (mem.e.portas?.[v.porta] ?? 1) > 0.04) ? 2 : 1;
+  };
+  const naVista = (id) => {
+    const v = (at.sala.vaos || []).find((v2) => v2.para === id);
+    if (!v) return -2;
+    const { W, D: D2 } = proj, u = (v.a + v.b) / 2, q = v.parede === "fun" ? [u, 0] : v.parede === "tras" ? [u, D2] : v.parede === "esq" ? [0, u] : [W, u], d = cam._dir(), x = q[0] - cam.pv.x, z = q[1] - cam.pv.z;
+    return (d.x * x + d.z * z) / (Math.hypot(x, z) || 1);
+  };
+  function cabe(id, perto_) {
+    if (LIM === Infinity) return true;
+    const P = pesa(quartos);
+    for (const [k, v] of P.por) pesos.set(k, v);
+    let falta = P.total + (pesos.get(id) || 150) - LIM;
+    if (falta <= 0) return true;
+    const V2 = valor(id, perto_), S = [...quartos.values()].filter((R2) => R2 !== at && R2.rd.pronta && valor(R2.id, perto_) < V2).sort((a, b) => valor(a.id, perto_) - valor(b.id, perto_));
+    if (S.reduce((s, R2) => s + (pesos.get(R2.id) || 0), 0) < falta && V2 < 2) return false;
+    for (const R2 of S) {
+      if (falta <= 0) break;
+      falta -= pesos.get(R2.id) || 0;
+      quartos.delete(R2.id);
+      R2.palco.fecha();
+    }
+    for (const Q2 of quartos.values()) if (Q2.rd.pronta) escondeFalsos(Q2, quartos);
+    rd.mudou = true;
+    while (faxina(quartos)) ;
+    return falta <= 0 || V2 === 2 && !quartos.has(id) && falta < LIM * 0.15;
+  }
+  setInterval(() => {
+    if (!montando && !indo && !cam.andando) faxina(quartos);
+  }, 2e4);
+  async function montaCasa() {
+    if (montando) return;
+    montando = true;
+    const era = versaoCasa, nao = /* @__PURE__ */ new Set();
+    try {
+      for (; ; ) {
+        const perto_ = new Set((at.sala.vaos || []).map((v) => v.para).filter(Boolean));
+        const L_ = [...perto_, ...LIM < Infinity ? [] : COMODOS.map((c) => c.id)].filter((i) => !quartos.get(i)?.rd.pronta && !falhou.has(i) && !nao.has(i)), id = L_.sort((a, b) => valor(b, perto_) - valor(a, perto_) || naVista(b) - naVista(a))[0];
+        if (!id || era !== versaoCasa) break;
+        if (!quartos.has(id) && !comPressa.has(id) && !cabe(id, perto_)) {
+          nao.add(id);
+          continue;
+        }
+        while (rd.am < 2 && L && !L.completa && era === versaoCasa) await respiro();
+        try {
+          await mostraQuarto(await ergue(id));
+          if (!quartos.get(id)?.rd.pronta && era === versaoCasa) falhou.add(id);
+        } catch (e) {
+          console.error(id, e);
+          falhou.add(id);
+        }
+      }
+    } finally {
+      montando = false;
+    }
+    if (era !== versaoCasa) antecipa();
+  }
+  const falhou = /* @__PURE__ */ new Set();
+  at.lib_ = /* @__PURE__ */ ((a) => (k) => a.lib[a.portas[k]?.cat || a.portas[k]?.T] || null)(amb);
+  cam.sala = at.sala;
+  cam.corpo = at.corpo;
   direcional(cam, $("comodos").parentNode);
   let saidaDe = amb.id;
   marcaC();
@@ -6291,7 +7095,7 @@ async function comeca(foto) {
     mems.clear();
     poeImovel(im);
     palco.of.imovel(im);
-    saidaDe = "";
+    falhou.clear();
     const id = qual && COMODOS.some((c) => c.id === qual) ? qual : COMODOS[0].id;
     try {
       await vaiPara(id, { novo: true });
@@ -6399,14 +7203,24 @@ async function comeca(foto) {
     const d = el("div", { id: "nova", role: "status" }, el("span", { textContent: "Chegou uma atualização." }), el("button", { textContent: "Usar agora", onclick: () => window.programa.atualiza() }), el("button", { textContent: "Depois", onclick: () => d.remove() }));
     document.body.append(d);
   });
+  const comoEsta = (id, a) => {
+    const m = mems.get(id);
+    if (m) return comEnergia(m.e, a.lib.CAT);
+    const s = verDe(id);
+    return s?.itens ? mescla(a.proj.inicial, s) : a.gerado ? mescla(a.proj.inicial, a.proj.primeiro()) : a.proj.inicial;
+  };
+  const mapaAgua = async () => {
+    const [{ abreAgua }, { CASA: CASA2 }] = await Promise.all([import("./mapa_agua.js"), import("./planta.js")]);
+    const A = new Map(await Promise.all(CASA2.map(async (c) => [c.id, c.id === amb.id ? amb : await carrega(c.id)])));
+    return abreAgua({ estado: (id) => comoEsta(id, A.get(id)), cat: (id) => A.get(id)?.lib.CAT, aqui: () => amb.id, meu: !ABERTO.im, energia: () => mapaCasa(), usa: (c, k, v) => {
+      if (c === amb.id && mem.e.itens.some((i) => i.id === k && i.on != null)) muda2((e) => {
+        e.itens.find((i) => i.id === k).on = v;
+      });
+    } });
+  };
   const plantaCasa = async () => {
     const { abreFolha } = await import("./folha.js");
-    return abreFolha({ estado: (id, a) => {
-      const m = mems.get(id);
-      if (m) return comEnergia(m.e, a.lib.CAT);
-      const s = verDe(id);
-      return s?.itens ? mescla(a.proj.inicial, s) : a.gerado ? mescla(a.proj.inicial, a.proj.primeiro()) : a.proj.inicial;
-    }, nome: ABERTO.im?.nome || "Minha casa", tensao: proj.tensao || 127, salvar, avisa, oficina: palco.of, vai: (id) => {
+    return abreFolha({ estado: comoEsta, nome: ABERTO.im?.nome || "Minha casa", tensao: proj.tensao || 127, salvar, avisa, oficina: palco.of, vai: (id) => {
       if (id !== amb.id) vaiPara(id);
     } });
   };
@@ -6425,11 +7239,12 @@ async function comeca(foto) {
       somas.ult = S;
       return S;
     };
-    abreMapa({ tensao: proj.tensao || 127, meu: !ABERTO.im, disj: (i) => disj(i), estado: () => mem.e.disj, cargas: somas, aqui: () => amb.id, ouvem });
+    abreMapa({ tensao: proj.tensao || 127, meu: !ABERTO.im, disj: (i) => disj(i), estado: () => mem.e.disj, cargas: somas, aqui: () => amb.id, ouvem, agua: () => mapaAgua() });
   };
   let rx = null, cor = null;
   const medeC = () => {
     if (!cor) return;
+    cor.agua(mem.e, lib.CAT);
     cor.carga(rx.disj ? cargasDe(comEnergia(mem.e, lib.CAT), lib.CAT, rx.disj, proj.tensao || 127) : cargas(comEnergia(mem.e, lib.CAT), lib.CAT, rx.caixas, proj.tensao || 127));
     const L2 = $("rx-c");
     if (L2) L2.replaceChildren(...cor.texto().map((q) => el("li", { "data-g": q.A > q.In ? "ruim" : q.W < 0.5 ? "zero" : "ok" }, el("span", { textContent: q.nome }), el("b", { textContent: q.txt }))));
@@ -6471,7 +7286,7 @@ async function comeca(foto) {
       b.parentNode.before(guiaFios());
       b.setAttribute("aria-expanded", "true");
       b.textContent = "Voltar à corrente";
-    } }), el("button", { textContent: "Fechar o raio-X", onclick: raioX })));
+    } }), el("button", { textContent: "Água da casa toda", onclick: () => mapaAgua() }), el("button", { textContent: "Fechar o raio-X", onclick: raioX })));
     $("palco").append(cx);
     medeC();
   };
@@ -6524,6 +7339,8 @@ async function comeca(foto) {
     }
   }
   await palco.inicia(mem.e, prog, { luz: () => luzDe(mem.e) });
+  at.rd.pronta = true;
+  at.vem = Promise.resolve(at);
   funciona();
   const boa = document.createElement("canvas"), mini_ = document.createElement("canvas");
   let boaT = 0, boaV = 0;
@@ -6543,11 +7360,11 @@ async function comeca(foto) {
   };
   try {
     if (localStorage.getItem("casa-toca") === "1") addEventListener("pointerdown", () => setTimeout(() => {
-      if (!musica.tocando && caixas(mem.e, lib.CAT).some((c) => c.i.mus)) musica.inicia().then(() => musica.toca());
+      if (!musica.tocando && caixas2(mem.e, lib.CAT).some((c) => c.i.mus)) musica.inicia().then(() => musica.toca());
     }, 200), { once: true });
   } catch {
   }
-  let t0 = 0, ps = 0;
+  let t0 = 0, ps = 0, nQ = 0;
   const laco = (t) => {
     if (palco.parado_) return;
     requestAnimationFrame(laco);
@@ -6559,7 +7376,21 @@ async function comeca(foto) {
     musica.quadro(rd.cam.position, rd.cam.quaternion);
     vap?.quadro(dt);
     palco.foto = foto_;
-    const par = palco.quadro(dt);
+    if (passa) {
+      const v = passa;
+      passa = null;
+      if (!indo) atravessa(v);
+    }
+    rd.mira();
+    const viz = [];
+    nQ++;
+    let iQ = 0;
+    for (const R2 of quartos.values()) {
+      if (R2 === at) continue;
+      viz.push(R2.palco.fundo(dt, R2.rd.pronta && !!R2.rd.tela));
+      if (R2.rd.pronta && nQ % Math.max(1, quartos.size - 1) === iQ++) R2.corpo.passo(dt * (quartos.size - 1));
+    }
+    const par = palco.quadro(dt, viz);
     cor?.quadro(dt);
     if (cam.andando && !indo && t - boaT > 700) {
       boaT = t;
@@ -6622,6 +7453,7 @@ async function comeca(foto) {
     setTimeout(() => $("carga").remove(), 900);
     window.pronto = true;
     painel.pinta();
+    antecipa(900);
   };
   const ini = performance.now();
   const esp = () => ja && (L.medida || performance.now() - ini > 1500) || !ja && (L ? L.completa > 0 : palco.luzes1 >= 2) || performance.now() - ini > (rd.leve ? 25e3 : 12e3) || rd.luz.erro ? pronto() : setTimeout(esp, 60);
@@ -6630,7 +7462,9 @@ async function comeca(foto) {
     if (N.length) avisa("Casa nova em Meus projetos: " + N.join(", "));
   }).catch(() => {
   }), 2500);
-  window.sala3d = { reforma, rf: () => import("./reforma.js"), get planta() {
+  window.sala3d = { quartos, peso: () => pesa(quartos), get at() {
+    return at;
+  }, base, reforma, rf: () => import("./reforma.js"), get planta() {
     return plantaCasa;
   }, marca, THREE: three_module_exports, palco, cam, get mem() {
     return mem;

@@ -89,7 +89,7 @@ var Corrente = class {
     tela.after(c);
     this.tela = tela;
     this.x = c.getContext("2d");
-    this.S = { fase: bola(255, 120, 40), neutro: bola(80, 190, 255), retorno: bola(255, 225, 120), ruim: bola(255, 30, 30) };
+    this.S = { fase: bola(255, 120, 40), neutro: bola(80, 190, 255), retorno: bola(255, 225, 120), ruim: bola(255, 30, 30), agua: bola(70, 170, 255), esgoto: bola(214, 160, 96) };
     this.f = {};
     this.q = {};
     this.t = 0;
@@ -102,6 +102,16 @@ var Corrente = class {
   }
   carga(q) {
     this.q = q;
+  }
+  // canos: a água corre só no caminho da peça que está aberta
+  agua(e, CAT) {
+    const on = new Set(e.itens.filter((i) => i.on === true).map((i) => CAT[i.o]?.classe));
+    this.canos ||= (this.rx.canos || []).filter((c) => c.tipo !== "gas").map((c) => {
+      const L = [0];
+      for (let i = 1; i < c.pts.length; i++) L.push(L[i - 1] + Math.hypot(...c.pts[i].map((v, k) => v - c.pts[i - 1][k])));
+      return { ...c, L };
+    });
+    for (const c of this.canos) c.on = c.de.some((k) => on.has(k));
   }
   solta() {
     this.c.remove();
@@ -145,6 +155,20 @@ var Corrente = class {
           x.drawImage(s, px - R, py - R, R * 2, R * 2);
           n++;
         }
+      }
+    }
+    for (const f of this.canos || []) {
+      if (!f.on) continue;
+      const C = f.L.at(-1), S = this.S[f.tipo === "esgoto" ? "esgoto" : "agua"];
+      let i = 1;
+      for (let d = this.t * 0.55 % 0.05; d < C; d += 0.05) {
+        while (i < f.L.length - 1 && f.L[i] < d) i++;
+        const a = f.pts[i - 1], b = f.pts[i], u = (d - f.L[i - 1]) / Math.max(1e-5, f.L[i] - f.L[i - 1]), X = a[0] + (b[0] - a[0]) * u, Y = a[1] + (b[1] - a[1]) * u, Z = a[2] + (b[2] - a[2]) * u, W = E[3] * X + E[7] * Y + E[11] * Z + E[15];
+        if (W < 0.08) continue;
+        const px = ((E[0] * X + E[4] * Y + E[8] * Z + E[12]) / W * 0.5 + 0.5) * c.width, py = (0.5 - (E[1] * X + E[5] * Y + E[9] * Z + E[13]) / W * 0.5) * c.height, R = Math.max(3 * r, 0.03 * esc / W);
+        x.globalAlpha = 0.55 + 0.45 * Math.sin(d * 40 - this.t * 9);
+        x.drawImage(S, px - R, py - R, R * 2, R * 2);
+        n++;
       }
     }
     x.globalAlpha = 1;

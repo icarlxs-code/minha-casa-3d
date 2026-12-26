@@ -265,7 +265,9 @@ var Tocador = class {
   }
   quadro() {
     const v = this.els[this.a];
-    return v && v.readyState >= 2 && v.videoWidth ? v : null;
+    if (v && v.readyState >= 2 && v.videoWidth) return v;
+    const w = this.els[1 - this.a];
+    return w && w.readyState >= 2 && w.videoWidth ? w : null;
   }
   atual() {
     return LISTA[this.i];

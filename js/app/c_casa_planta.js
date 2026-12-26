@@ -56,6 +56,7 @@ function caminhos() {
 
 export {
   QUADRO,
+  LAJE,
   CENTRO,
   CASA,
   CORES_CIRC,

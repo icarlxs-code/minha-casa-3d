@@ -8,14 +8,16 @@ import {
   AberturasLivre,
   basculante,
   comMedida,
-  criaCasca,
   criaTeto,
   criaTetos,
   emprestadas,
-  fechaCom,
   pecaPorta
 } from "./c_js_catalogo.js";
 import "./c_banco_receitas.js";
+import {
+  criaCasca,
+  fechaCom
+} from "./c_comodo_casca.js";
 import {
   PAREDES,
   PISOS,
@@ -23,14 +25,14 @@ import {
   RODAPES
 } from "./c_js_superficies.js";
 import {
-  analisa,
-  arruma
-} from "./c_regras_arquiteto.js";
-import {
   P3M,
   S,
   janelaM
 } from "./c_sala_casca.js";
+import {
+  analisa,
+  arruma
+} from "./c_regras_arquiteto.js";
 import {
   vazio
 } from "./c_app_estado.js";

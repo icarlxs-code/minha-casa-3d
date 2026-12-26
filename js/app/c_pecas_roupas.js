@@ -33,7 +33,15 @@ var Armario = class {
     return k;
   }
 };
-function manta(m, mat, path, W, t, { x = 0, s = 1, on = 16e-4, nu = 84, nv = 40, giro = false, cx = 0 } = {}) {
+function vinco(a, b, s, { comp = 0.24 } = {}) {
+  let t = 0;
+  for (let i = 0; i < 3; i++) {
+    const g = [0.35, -0.62, 1.25][i], c = cos(g), n = sin(g), f = [1, 1.45, 0.8][i], x = (a * c + b * n) * f + 0.55 * ruido(a * 0.7 + i * 5, b * 0.7, s + i), y = (b * c - a * n) * f * comp, q = 1 - min(1, abs(ruido(x + s * 2.3 + i * 9, y, s * 1.7 + i * 3)) * 1.85), m = lim(0.5 + 1.6 * ruido(a * 0.45 + i * 7, b * 0.45 + s, s * 3 + i));
+    t += q * q * (3 - 2 * q) * m * [1, 0.75, 0.6][i];
+  }
+  return t - 0.6;
+}
+function manta(m, mat, path, W, t, { x = 0, s = 1, s0 = 1, on = 16e-4, nu = 84, nv = 40, giro = false, cx = 0 } = {}) {
   const C = new CatmullRomCurve3(path.map((p) => new Vector3(0, p[1], p[0])), false, "centripetal"), N = 160, P = [], D = [];
   for (let i = 0; i <= N; i++) {
     const p = C.getPointAt(i / N), d = C.getTangentAt(i / N);
@@ -71,8 +79,8 @@ function manta(m, mat, path, W, t, { x = 0, s = 1, on = 16e-4, nu = 84, nv = 40,
       nz = nz * c + dz * q2;
       ny = ny * c + dy * q2;
     }
-    const px = X * W / 2, on1 = ruido(px * 9 + s * 3.1, k * comp * 7, s * 1.7) * on + ruido(px * 26 + s, k * comp * 18, s * 4.1) * on * 0.4 + on * 1.1 * (1 - X * X), T_ = t * e + on1 * e * (lado > 0 && ny > 0 ? 1 : 0.5), be = 45e-4 * ruido(k * comp * 9, s * 2.3 + (X > 0 ? 5 : 0), s) * pow(abs(X), 6);
-    return [x + cx + px + be, max(4e-4, y + ny * T_), z + nz * T_];
+    const px = X * W / 2, on1 = (ruido(px * 7, z * 7, s0 * 1.7) * 1.6 + vinco(px * 22, z * 22, s0) * 1.7 + 1.1 * (1 - X * X)) * on, T_ = t * e, be = 45e-4 * ruido(k * comp * 9, s * 2.3 + (X > 0 ? 5 : 0), s) * pow(abs(X), 6);
+    return [x + cx + px + be, max(4e-4, y + ny * T_ + on1 * e), z + nz * T_];
   }, { nu, nv, gi: false, ciclo: true, esc: [comp * 2, W], giro: !giro });
 }
 function voltas(n, d, t, { folga = 6e-4, y = 0, rec = 0 } = {}) {
@@ -98,13 +106,13 @@ var botao = (m, p, r = 56e-4, rot = [0, 0, 0], mat = "botao") => m.em(p[0], p[1]
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.em(a * 12e-4, 95e-5, b * 12e-4, () => m.cilindro("tinta", 5e-4, 3e-4, { seg: 6, gi: false }));
 }, rot);
 function etiqueta(m, p, marca, tam = "M", w = 0.034, h = 0.018, rot = [0, 0, 0]) {
-  m.em(p[0], p[1], p[2], () => {
+  m.em(p[0], p[1] + (rot[0] ? 0 : 9e-4), p[2], () => {
     m.superficie("etiq", (u, v) => [(u - 0.5) * w, 4e-4 + 9e-4 * sin(v * PI) + 4e-4 * sin(u * PI), (0.5 - v) * h], { nu: 8, nv: 6, gi: false, dupla: true });
     m.em(0, 16e-4, -15e-4, () => escreve(m, "tinta", marca, 5e-3, [0, 0, 0], { alto: 1e-4 }), [-E, 0, 0]);
     m.em(0, 15e-4, 58e-4, () => escreve(m, "tinta", tam, 26e-4, [0, 0, 0], { alto: 1e-4 }), [-E, 0, 0]);
   }, rot);
 }
-var G = { fina: { nu: 96, nv: 46 }, media: { nu: 60, nv: 26 } };
+var G = { fina: { nu: 150, nv: 72 }, media: { nu: 60, nv: 26 } };
 function base(m, mat, w, d, t, n, y, s, det) {
   const q = det ? G.fina : G.media;
   manta(m, mat, voltas(n, d, t, { y }), w, t, { s, on: t * (det ? 0.13 : 0.34), ...q });
@@ -322,18 +330,18 @@ function corpo(m, mat, x, s, { l = 0.7, w = 0.46, e = 0.034, dob = 1, gom = 0, c
     return w / 2 * (v < 0.11 ? mix(0.165, 1, pow(sin(o * E), 0.85)) : 1 + 0.035 * (v - 0.11) * dob);
   }, yv = (v) => -0.07 - (v < 0.11 ? 0.052 * pow(lim(v / 0.11), 1.4) + v * 0.05 : 0.0575 + (v - 0.11) * (l - 0.058) / 0.89);
   m.superficie(mat, (u, v) => {
-    const a = u * PI * 2, c = cos(a), n = sin(a), k = pow(abs(c), 0.75) * Math.sign(c), q = k * W(v), am = dob * (4e-3 + 0.017 * pow(v, 1.3)) * (1 - pow(abs(k), 6) * 0.6), on = sin(q * 38 * f1 / 2.6 + s * 2 + v * 1.2) * am + sin(q * 83 + s * 5) * am * 0.3 + ruido(q * 7, v * 3, s) * 7e-3 * v, g = gom ? 0.012 * pow(abs(sin(v * l / gom * PI)), 0.55) * (v > 0.05 ? 1 : 0.3) : 0, bar = cos_ && v > 1 - cos_ / l ? -4e-3 : 0, t = (e * (0.3 + 0.7 * liso(v * 3.2)) + g + bar) * (1 - 0 * v);
+    const a = u * PI * 2, c = cos(a), n = sin(a), k = pow(abs(c), 0.75) * Math.sign(c), q = k * W(v), am = dob * (4e-3 + 0.017 * pow(v, 1.3)) * (1 - pow(abs(k), 6) * 0.6), on = sin(q * 38 * f1 / 2.6 + s * 2 + v * 1.2) * am + sin(q * 83 + s * 5) * am * 0.3 + ruido(q * 7, v * 3, s) * 7e-3 * v + vinco(v * l * 16, q * 16, s + n * 0.35) * 34e-4 * dob * (0.35 + 0.65 * lim(v * 5)), g = gom ? 0.012 * pow(abs(sin(v * l / gom * PI)), 0.55) * (v > 0.05 ? 1 : 0.3) : 0, bar = cos_ && v > 1 - cos_ / l ? -4e-3 : 0, t = (e * (0.3 + 0.7 * liso(v * 3.2)) + g + bar) * (1 - 0 * v);
     return [x + on + Math.sign(n) * pow(abs(n), 0.7) * t * (1 + 0.1 * n), yv(v) + (v > 0.96 ? 6e-3 * sin(q * 24 + s) : 0), q];
-  }, { nu: 104, nv: 56, gu: 16, gv: 6, ciclo: true, inv: true, esc: [w * 2.1, l] });
+  }, { nu: 136, nv: 84, gu: 16, gv: 6, ciclo: true, inv: true, esc: [w * 2.1, l] });
   return { W, yv, on: (q, v) => sin(q * 38 * f1 / 2.6 + s * 2 + v * 1.2) * dob * (4e-3 + 0.017 * pow(v, 1.3)) };
 }
 function manga(m, mat, x, s, lado, { l = 0.58, w = 0.46, r0 = 0.062, r1 = 0.04, e = 0.55, punho = null, gom = 0 } = {}) {
   const y0 = -0.1, cv = (v) => [x + 6e-3 * sin(s * 1.7 + lado) * v + 3e-3 * sin(v * 4 + s), y0 - (l + 0.028) * v, lado * (w / 2 - 0.034 + 0.046 * pow(sin(min(1, v * 2.2) * E), 1) * (1 - 0.45 * v) + 4e-3 * sin(v * 4 + s))];
   const env = (v) => 0.3 + 0.9 * Math.exp(-(((v - 0.47) / 0.13) ** 2)) + (l > 0.4 ? 1 * Math.exp(-(((v - 0.92) / 0.09) ** 2)) : 0.2);
   m.superficie(mat, (u, v) => {
-    const a = u * PI * 2, p = cv(v), R = mix(r0, r1, pow(v, 0.7)), c = cos(a), n = sin(a), am = (ruido(v * l * 24 + c * 1.3 + s * 3, c * 1.6 + n * 0.8, s * 2 + lado) * 58e-4 + ruido(v * l * 48 + n * 2, c * 3, s * 5 + lado) * 24e-4) * env(v) * liso(v * 6), g = gom ? 8e-3 * pow(abs(sin(v * l / gom * PI)), 0.55) : 0, k = min(1, v / 0.13), h = v < 0.13 ? sqrt(max(0, 1 - (1 - k) * (1 - k))) : 1;
+    const a = u * PI * 2, p = cv(v), R = mix(r0, r1, pow(v, 0.7)), c = cos(a), n = sin(a), am = (vinco(v * l * 25 + c * 0.5, c * 1.1 + n * 0.8, s * 2 + lado, { comp: 0.5 }) * 6e-3 + ruido(v * l * 9 + s * 3, c * 0.8, s + lado) * 4e-3) * env(v) * liso(v * 6), g = gom ? 8e-3 * pow(abs(sin(v * l / gom * PI)), 0.55) : 0, k = min(1, v / 0.13), h = v < 0.13 ? sqrt(max(0, 1 - (1 - k) * (1 - k))) : 1;
     return [p[0] + c * (R * e + g) * h + c * am, p[1], p[2] + n * (R * 0.62 + g) * h * (v < 0.13 && n * lado < 0 ? 0.6 : 1) + n * am * 0.8];
-  }, { nu: 48, nv: 76, gu: 8, gv: 6, ciclo: true, esc: [r0 * 5, l] });
+  }, { nu: 60, nv: 120, gu: 8, gv: 6, ciclo: true, esc: [r0 * 5, l] });
   if (punho) {
     const p = cv(1), h = punho.h || 0.055;
     m.superficie(punho.mat, (u, v) => {

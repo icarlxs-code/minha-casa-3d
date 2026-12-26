@@ -632,7 +632,7 @@ var Molde = class _Molde {
         }
       }
       const U = i / nu * esc[0] + uv0[0], W = j / nv * esc[1] + uv0[1];
-      const q = uvp && uvp(d.P[k]);
+      const q = uvp && uvp(d.P[k], i / nu, j / nv);
       D.push(this._vd(g, d.P[k], d.N[k], q ? q[0] : giro ? W : U, q ? q[1] : giro ? U : W, rr, ww));
     }
     const w = nu + 1;
@@ -795,6 +795,28 @@ var Molde = class _Molde {
     this.grades.push({ o: O, u: U, v: W, nu, nv, tri: Float32Array.from(tri), mat, cor: [0.5, 0.5, 0.5], ...vaz.length ? { vaz } : {} });
     return this;
   }
+  // objeto escaneado (acervo): entra com a malha bonita e, com gi, também com a sua malha de luz: recebe e faz sombra de verdade
+  real(mat, a, { gi = true } = {}) {
+    if (this.oco) return this;
+    this._ini();
+    const g = this.grupo(mat), q = a.geo.attributes, P = q.position, N = q.normal, U = q.uv, G = q.gi, W = q.gw;
+    let R = null;
+    if (gi) {
+      R = [];
+      const L = a.luz;
+      for (let i = 0; i < L.P.length; i += 3) {
+        const p = [L.P[i], L.P[i + 1], L.P[i + 2]];
+        R.push(this._rec(p, p, [L.N[i], L.N[i + 1], L.N[i + 2]]));
+      }
+      for (let i = 0; i < L.T.length; i += 3) this._tri(R[L.T[i]], R[L.T[i + 1]], R[L.T[i + 2]], mat);
+    }
+    const b = g.P.n / 3;
+    for (let i = 0; i < P.count; i++) this._vd(g, [P.getX(i), P.getY(i), P.getZ(i)], [N.getX(i), N.getY(i), N.getZ(i)], U.getX(i), U.getY(i), R ? [R[G.getX(i)], R[G.getY(i)], R[G.getZ(i)]] : null, R ? [W.getX(i), W.getY(i), W.getZ(i)] : null);
+    const I = a.geo.index;
+    g.I.cabe(I.count);
+    for (let i = 0; i < I.count; i++) g.I.a[g.I.n++] = b + I.getX(i);
+    return this;
+  }
   // caixa que só existe para a luz (substitui detalhes)
   sombra(cor, dim, pos, o = {}) {
     this.caixa("__", dim, pos, { ...o, r: 0, s: 0 });
@@ -944,7 +966,7 @@ var Busca = class {
     const { P, N } = this;
     let w0 = -1, w1 = -1, w2 = -1, i0 = -1, i1 = -1, i2 = -1;
     for (let q = 0; q < L.length; q++) {
-      const i = L[q], j = i * 3, dx = P[j] - x, dy = P[j + 1] - y, dz = P[j + 2] - z, t = Math.max(0.02, (N[j] * nx + N[j + 1] * ny + N[j + 2] * nz) * 0.5 + 0.5), w = t * t * t / (dx * dx + dy * dy + dz * dz + 2e-4);
+      const i = L[q], j = i * 3, dx = P[j] - x, dy = P[j + 1] - y, dz = P[j + 2] - z, t = Math.max(0.02, (N[j] * nx + N[j + 1] * ny + N[j + 2] * nz) * 0.5 + 0.5), fu = dx * nx + dy * ny + dz * nz, w = t * t * t / (dx * dx + dy * dy + dz * dz + (fu < 0 ? 24 * fu * fu : 0) + 2e-4);
       if (w > w2) {
         if (w > w0) {
           w2 = w1;
