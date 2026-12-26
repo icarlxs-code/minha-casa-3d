@@ -2,6 +2,9 @@ import {
   el
 } from "./c_app_ui.js";
 import {
+  MINHA_
+} from "./c_casa_planta.js";
+import {
   MINHA,
   MODELOS,
   OPOSTA,
@@ -31,9 +34,6 @@ import {
   vaosDe,
   vizinho
 } from "./c_casa_imovel.js";
-import {
-  MINHA_
-} from "./c_casa_planta.js";
 
 // v2/js/casa/leitura.js
 var lim = (x, a, b) => Math.max(a, Math.min(b, x));

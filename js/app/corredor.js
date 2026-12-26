@@ -1,4 +1,8 @@
 import {
+  analisa,
+  arruma
+} from "./c_regras_arquiteto.js";
+import {
   frios,
   montaHoje
 } from "./c_comodo_hoje.js";
@@ -30,10 +34,6 @@ import {
   janelaM
 } from "./c_sala_casca.js";
 import {
-  analisa,
-  arruma
-} from "./c_regras_arquiteto.js";
-import {
   vazio
 } from "./c_app_estado.js";
 import "./c_regras_encaixe.js";
@@ -54,15 +54,6 @@ import {
   chamas,
   comFogo
 } from "./c_pecas_vida.js";
-import "./c_regras_energia.js";
-import {
-  CAM
-} from "./c_luz_motor.js";
-import {
-  MEDIA
-} from "./c_nucleo_shader.js";
-import "./c_luz_wasm.js";
-import "./c_luz_vizinhas.js";
 import {
   Molde,
   alea,
@@ -70,9 +61,18 @@ import {
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
+import "./c_regras_energia.js";
+import {
+  CAM
+} from "./c_luz_motor.js";
+import {
+  MEDIA
+} from "./c_nucleo_shader.js";
 import {
   Shape
 } from "./c_build_three.module.js";
+import "./c_luz_wasm.js";
+import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/banco/meus/corredor.js

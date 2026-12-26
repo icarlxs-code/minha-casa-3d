@@ -19,15 +19,15 @@ import {
   comMats
 } from "./c_pecas_vida.js";
 import {
-  corLuz,
-  linear
-} from "./c_nucleo_shader.js";
-import {
   Molde,
   furo,
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
+import {
+  corLuz,
+  linear
+} from "./c_nucleo_shader.js";
 import {
   Box3,
   BufferAttribute,

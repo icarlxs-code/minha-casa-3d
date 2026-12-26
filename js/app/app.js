@@ -14,11 +14,6 @@ import {
   usaImovel
 } from "./c_ambientes_indice.js";
 import {
-  gPonto,
-  pega,
-  vaosDe
-} from "./c_casa_imovel.js";
-import {
   Memoria,
   casa,
   copia,
@@ -40,6 +35,11 @@ import {
   pulso
 } from "./c_app_pulso.js";
 import {
+  corLed,
+  tocador
+} from "./c_pecas_moderno.js";
+import "./c_pecas_fotos.js";
+import {
   cortina,
   descreve,
   lugar
@@ -48,16 +48,14 @@ import {
   cargas,
   cargasDe
 } from "./c_app_corrente.js";
-import {
-  corLed,
-  tocador
-} from "./c_pecas_moderno.js";
-import "./c_pecas_fotos.js";
 import "./c_pecas_marcas.js";
 import {
   contas
 } from "./c_nucleo_tecido.js";
 import "./c_pecas_vida.js";
+import {
+  Molde
+} from "./c_nucleo_malha.js";
 import {
   CASA,
   usaPlanta
@@ -74,6 +72,11 @@ import {
   temAgua
 } from "./c_regras_energia.js";
 import {
+  gPonto,
+  pega,
+  vaosDe
+} from "./c_casa_imovel.js";
+import {
   Cena,
   adianta,
   poeBlocos
@@ -89,14 +92,10 @@ import {
   chegou,
   limpaTexturas,
   linear,
+  releTexturas,
   texturasProntas,
   translucida
 } from "./c_nucleo_shader.js";
-import "./c_luz_wasm.js";
-import "./c_luz_vizinhas.js";
-import {
-  Molde
-} from "./c_nucleo_malha.js";
 import {
   AddEquation,
   Box3,
@@ -139,6 +138,8 @@ import {
   ZeroFactor,
   three_module_exports
 } from "./c_build_three.module.js";
+import "./c_luz_wasm.js";
+import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/app/tel.js
@@ -344,14 +345,14 @@ function pesa(quartos) {
 }
 function limite(cel) {
   const R2 = navigator.deviceMemory || (cel && !(devicePixelRatio >= 3 && Math.max(screen.width, screen.height) >= 840) ? 4 : 8);
-  let m = cel ? R2 <= 4 ? 600 : 950 : R2 <= 4 ? 900 : Infinity;
+  let m = cel ? R2 <= 4 ? 600 : 950 : R2 <= 4 ? 900 : 2600;
   try {
     const c = +localStorage.getItem("casa-mem") || 0;
-    if (sessionStorage.getItem("casa-viva") === "1" && (cel || m < Infinity)) {
-      const n = Math.max(260, (c || m) * 0.6);
+    if (sessionStorage.getItem("casa-viva") === "1") {
+      const n = Math.max(cel ? 260 : 500, (c || m) * 0.6);
       localStorage.setItem("casa-mem", Math.round(n));
       m = n;
-    } else if (c && m < Infinity) m = c;
+    } else if (c) m = Math.min(m, c * 1.15);
     sessionStorage.setItem("casa-viva", "1");
     addEventListener("pagehide", () => sessionStorage.removeItem("casa-viva"));
     addEventListener("pageshow", () => sessionStorage.setItem("casa-viva", "1"));
@@ -359,7 +360,7 @@ function limite(cel) {
   }
   return m;
 }
-var faxina = (quartos) => limpaTexturas(pesa(quartos).usadas, 45e3);
+var faxina = (quartos, idade = 45e3) => limpaTexturas(pesa(quartos).usadas, idade);
 
 // v2/js/app/anda.js
 function conv(id, g = 0) {
@@ -959,7 +960,7 @@ var Leve = class {
     const c0 = rd._c, at = p.at, g = {};
     for (const k of ["uMip", "uQd", "uSSR", "tPla", "tEsp", "tEsp6", "tAnt", "tZa"]) g[k] = G[k].value;
     const res = G.uRes.value.clone();
-    const c = rd._c = p.conjunto("viv", X, Y, 4), R2 = rd._planos("fix", X, Y), tv = this.rf.x > 0 && this.rd.r6 > 0;
+    const c = rd._c = p.conjunto("viv", X, Y, this.eco ? 2 : 4), R2 = rd._planos("fix", X, Y), tv = this.rf.x > 0 && this.rd.r6 > 0;
     G.uMip.value = -0.3;
     G.tPla.value = R2.P.texture;
     G.tEsp.value = R2.E.textures[0];
@@ -1943,6 +1944,45 @@ var Leve = class {
     this.reOk = true;
     this.durR = (this.durR || 60) * 0.6 + Math.min(900, performance.now() - t0) * 0.4;
   }
+  // devolve à placa o que só serve para andar e para o que se mexe: volta sozinho quando precisar
+  poupa() {
+    const p = this.rd.pos;
+    if (this.itR || this.modo === "real") return;
+    for (const e of this.Re) {
+      if (e.cj) p._solta(e.cj);
+      e.rt?.dispose();
+      e.cj = e.rt = null;
+      e.ok = false;
+    }
+    this.reOk = false;
+    if (p.viv && p.at !== p.viv) {
+      p._solta(p.viv);
+      p.viv = null;
+    }
+  }
+  // a placa de vídeo voltou vazia: tudo que era imagem guardada nasce de novo
+  renasce() {
+    this.larga();
+    for (const f of this.F) f.dispose();
+    this.F = [];
+    this.N = this.w = this.h = 0;
+    this.fe = this.feR = null;
+    for (const e of this.Re) {
+      e.cj = e.rt = null;
+      e.ok = false;
+    }
+    this.Rz = null;
+    this.cM = null;
+    this.tem = false;
+    this.modo = "nada";
+    this.k = 1;
+    this.deCubo = this.segura = this.trocando = this.trava = this.quieta = false;
+    this.mostrar = 0;
+    this.pend = true;
+    this.ch = null;
+    this.gFoto = this.gAm = null;
+    this.miF?.clear();
+  }
   // regula o tamanho da fatia pelo tempo que a placa leva
   _anda() {
     const g = this.r.getContext();
@@ -2183,7 +2223,8 @@ var Leve = class {
         if (this._trabalha()) {
           if (t === "am") {
             const a = rd.am;
-            if (a === 1 && !this.deCubo || a === 4 && !this.deCubo || a === 12 || a === alvoAm) this.mostrar = a === 1 ? 0.45 : 0.25;
+            const a1 = this.eco ? 4 : 1;
+            if (a === a1 && !this.deCubo || a === (this.eco ? 8 : 4) && !this.deCubo || a === 12 || a === alvoAm) this.mostrar = a === a1 ? 0.45 : 0.25;
           } else if (t === "entra") {
             novo = true;
             this.medida = !this.segura;
@@ -5231,7 +5272,14 @@ async function comeca(foto) {
       id = localStorage.getItem("imovel-aberto");
     } catch {
     }
-    const im = foto?.imovel?.comodos ? foto.imovel : id && !location.hash.slice(1).match(/^(sala|cozinha|banheiro|quarto)\b/) ? pega(id) : null;
+    let im = foto?.imovel?.comodos ? foto.imovel : id && !location.hash.slice(1).match(/^(sala|cozinha|banheiro|quarto)\b/) ? pega(id) : null;
+    const hs = location.hash.slice(1).split("&")[0];
+    if (!foto && /^casa-/.test(hs)) try {
+      const CASAS = (await import("./projetosx.js")).default;
+      const q = CASAS.find((c) => c.im.id === hs)?.im;
+      im = pega(hs) || (q ? { ...(await import("./imovel.js")).valida(q), id: q.id } : im);
+    } catch {
+    }
     if (im) try {
       poeImovel(im);
       if (foto?.comodo && !COMODOS.some((c) => c.id === foto.comodo)) foto = null;
@@ -5284,6 +5332,7 @@ async function comeca(foto) {
     }
     return m;
   };
+  const boa = document.createElement("canvas");
   let mem = memDe(amb);
   if (foto?.e?.v === 3) mem.e = foto.e;
   const cv = $("tela");
@@ -5308,23 +5357,49 @@ async function comeca(foto) {
   }, has: (_, k) => k in at.palco });
   if (ABERTO.im) palco.of.imovel(ABERTO.im);
   const rd = base;
+  let semTela = false, volta_ = 0;
   cv.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    const vai3 = () => {
+    if (semTela) return;
+    semTela = true;
+    for (const m of mems.values()) m.ja?.();
+    const c = $("veu-c"), v = $("veu");
+    if (boa.width > 9) {
+      c.width = boa.width;
+      c.height = boa.height;
+      c.getContext("2d").drawImage(boa, 0, 0);
+    }
+    v.classList.remove("sai", "passo", "vivo");
+    v.classList.add("calmo");
+    v.hidden = false;
+    $("veu-t").textContent = "Um instante";
+    $("veu-b").style.width = "12%";
+    clearTimeout(volta_);
+    const espera = () => {
+      if (!semTela) return;
       if (document.hidden) {
-        document.addEventListener("visibilitychange", vai3, { once: true });
+        volta_ = setTimeout(espera, 1e3);
         return;
       }
-      let L2 = [];
-      try {
-        L2 = JSON.parse(sessionStorage.getItem("perdeu") || "[]").filter((t) => Date.now() - t < 6e4);
-        if (L2.length >= 2) return;
-        sessionStorage.setItem("perdeu", JSON.stringify([...L2, Date.now()]));
-      } catch {
-      }
-      location.reload();
+      $("veu-t").replaceChildren("A placa de vídeo parou de responder. Está tudo salvo. ", el("button", { type: "button", className: "b-volta", textContent: "Voltar para a casa", onclick: () => location.reload() }));
     };
-    setTimeout(vai3, 300);
+    volta_ = setTimeout(espera, 9e3);
+  });
+  cv.addEventListener("webglcontextrestored", () => {
+    clearTimeout(volta_);
+    const p = cam.pv.toArray(), a = cam.pv.clone().add(cam._dir(cam.yv, cam.pt)).toArray();
+    LIM = Math.max(cel ? 260 : 500, Math.min(LIM, pesa(quartos).total || LIM) * 0.7);
+    base.luz.M.criaPares();
+    releTexturas();
+    rd.passos = null;
+    rd.am = 0;
+    rd.pos.hist = 0;
+    rd.cuboSujo = 12;
+    L?.renasce();
+    indo = false;
+    montando = false;
+    semTela = false;
+    abreCasa(at.id, { p, a }).then(() => $("veu").classList.remove("calmo"));
   });
   const nomeGPU = (() => {
     try {
@@ -6476,7 +6551,12 @@ async function comeca(foto) {
       };
     },
     estilo: (s) => {
+      if (cel) {
+        L?.poupa();
+        faxina(quartos, 8e3);
+      }
       muda2((e) => ({ ...mescla(e, s.estado), itens: copia(s.estado.itens || e.itens), eletrica: copia(s.estado.eletrica || {}), estilo: s.id }));
+      mem.ja();
       escolhe(null);
       avisa(s.frase);
     },
@@ -6916,18 +6996,18 @@ async function comeca(foto) {
     antecipa();
   }
   let versaoCasa = 0;
-  async function abreCasa(id) {
+  async function abreCasa(id, onde2 = null) {
     if (indo) return;
     indo = true;
     versaoCasa++;
     escolhe(null);
-    const seg = L?.seguraTela();
-    if (!seg) await quadroJa();
+    const seg = !onde2 && L?.seguraTela();
+    if (!seg && !onde2) await quadroJa();
     const veu = $("veu");
     veu.classList.toggle("vivo", !!seg);
     veu.classList.remove("sai", "passo");
     veu.hidden = false;
-    $("veu-t").textContent = "Abrindo: " + COMODOS.find((c) => c.id === id).nome;
+    if (!onde2) $("veu-t").textContent = "Abrindo: " + COMODOS.find((c) => c.id === id).nome;
     const velhos = [...quartos.values()];
     quartos.clear();
     try {
@@ -6938,7 +7018,7 @@ async function comeca(foto) {
       cam.corpo = R2.corpo;
       for (const q of velhos) q.palco.fecha();
       L?.larga();
-      const v = a.proj.vistas[0];
+      const v = onde2 || a.proj.vistas[0];
       cam.rumo = null;
       cam.olha(v.p, v.a, { ja: true });
       cam.quadro(1e-3);
@@ -6990,7 +7070,8 @@ async function comeca(foto) {
     clearTimeout(ant);
     ant = setTimeout(montaCasa, espera);
   }
-  const LIM = limite(cel), pesos = /* @__PURE__ */ new Map();
+  let LIM = limite(cel);
+  const pesos = /* @__PURE__ */ new Map();
   const valor = (id, perto_) => {
     if (id === at.id) return 3;
     const R2 = quartos.get(id);
@@ -7025,7 +7106,10 @@ async function comeca(foto) {
     return falta <= 0 || V2 === 2 && !quartos.has(id) && falta < LIM * 0.15;
   }
   setInterval(() => {
-    if (!montando && !indo && !cam.andando) faxina(quartos);
+    if (!montando && !indo && !cam.andando) {
+      faxina(quartos);
+      if (cel && performance.now() - (L?.ultMov || 0) > 15e3) L?.poupa();
+    }
   }, 2e4);
   async function montaCasa() {
     if (montando) return;
@@ -7342,8 +7426,8 @@ async function comeca(foto) {
   at.rd.pronta = true;
   at.vem = Promise.resolve(at);
   funciona();
-  const boa = document.createElement("canvas"), mini_ = document.createElement("canvas");
-  let boaT = 0, boaV = 0;
+  const mini_ = document.createElement("canvas");
+  let boaT = 0, boaV = 0, boaL = -1;
   mini_.width = 8;
   mini_.height = 6;
   const escura = (c) => {
@@ -7368,7 +7452,7 @@ async function comeca(foto) {
   const laco = (t) => {
     if (palco.parado_) return;
     requestAnimationFrame(laco);
-    if (document.hidden) return;
+    if (document.hidden || semTela) return;
     const dt = Math.min(0.25, (t - t0) / 1e3 || 0.016);
     t0 = t;
     cam.quadro(dt);
@@ -7392,7 +7476,13 @@ async function comeca(foto) {
     }
     const par = palco.quadro(dt, viz);
     cor?.quadro(dt);
-    if (cam.andando && !indo && t - boaT > 700) {
+    const quieta_ = L && !cam.andando && !indo && L.modo === "foto" && L.k >= 1 && L.completa === L.ver && boaL !== L.ver;
+    if (quieta_) {
+      boaL = L.ver;
+      L._atual(null);
+      rd.r.setRenderTarget(null);
+    }
+    if ((cam.andando && t - boaT > 700 || quieta_) && !indo) {
       boaT = t;
       if (!escura(cv)) {
         boa.width = cv.width >> 1;

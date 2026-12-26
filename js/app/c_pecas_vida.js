@@ -1,10 +1,10 @@
 import {
+  alea
+} from "./c_nucleo_malha.js";
+import {
   MEDIA,
   corLuz
 } from "./c_nucleo_shader.js";
-import {
-  alea
-} from "./c_nucleo_malha.js";
 
 // v2/js/pecas/vida.js
 var PI = Math.PI;

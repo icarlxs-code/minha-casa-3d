@@ -8,12 +8,12 @@ import {
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
 import "./c_pecas_vida.js";
-import "./c_nucleo_shader.js";
 import {
   Molde,
   alea,
   retangulo
 } from "./c_nucleo_malha.js";
+import "./c_nucleo_shader.js";
 import {
   Path
 } from "./c_build_three.module.js";

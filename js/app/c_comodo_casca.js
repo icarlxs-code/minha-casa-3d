@@ -3,11 +3,11 @@ import {
   comMats
 } from "./c_pecas_vida.js";
 import {
-  CAM
-} from "./c_luz_motor.js";
-import {
   Molde
 } from "./c_nucleo_malha.js";
+import {
+  CAM
+} from "./c_luz_motor.js";
 
 // v2/js/comodo/casca.js
 var fechaCom = (m, mats = {}) => {

@@ -12,7 +12,6 @@ import "./c_nucleo_tecido.js";
 import {
   MAT
 } from "./c_pecas_vida.js";
-import "./c_nucleo_shader.js";
 import {
   Molde,
   alea,
@@ -20,6 +19,7 @@ import {
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
+import "./c_nucleo_shader.js";
 import {
   BufferAttribute,
   CanvasTexture,

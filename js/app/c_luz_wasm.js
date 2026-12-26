@@ -75,6 +75,7 @@ async function criaNucleo() {
       const E = f32(P.Ec, nR * NG * 4);
       if (velho) E.set(velho);
       else E.fill(0);
+      N.quente = c.quente;
       c.grades.forEach((g, i) => {
         const f = f32(P.gr + i * 64, 16), d = i32(P.gr + i * 64, 16);
         const iu = 1 / (g.u[0] ** 2 + g.u[1] ** 2 + g.u[2] ** 2), iv = 1 / (g.v[0] ** 2 + g.v[1] ** 2 + g.v[2] ** 2);
@@ -135,7 +136,11 @@ async function criaNucleo() {
         for (const [a, b] of c.malhas) m = Math.max(m, b - a);
         P.tmp = al(m * NG * 32);
         P.xl = al(nR * 4);
-        P.xs = al(Math.ceil(nR / 2 + 8) * NG * 32);
+        P.xs = al(Math.ceil(nR * 0.65 + 16) * NG * 32);
+      }
+      if (c.quente) {
+        N.cache(c.quente);
+        c.quente = null;
       }
       return N;
     },

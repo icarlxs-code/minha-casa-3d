@@ -73,6 +73,14 @@ var Memoria = class {
       }
     }, 250);
   }
+  // grava agora, sem esperar
+  ja() {
+    clearTimeout(this.t);
+    try {
+      localStorage.setItem(this.chave, JSON.stringify({ e: this.e, salvos: this.salvos }));
+    } catch {
+    }
+  }
   // f altera uma cópia; junta: mudanças seguidas com o mesmo nome viram um passo só
   muda(f, { junta = null } = {}) {
     const n2 = copia(this.e);

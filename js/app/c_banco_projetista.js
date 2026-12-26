@@ -32,17 +32,6 @@ import {
   paredes
 } from "./c_regras_parede.js";
 import {
-  comodo,
-  gBloco,
-  gParede,
-  gPonto,
-  gVao,
-  lat,
-  tipo,
-  trecho,
-  vaosDe
-} from "./c_casa_imovel.js";
-import {
   copia,
   vazio
 } from "./c_app_estado.js";
@@ -63,6 +52,17 @@ import {
   alea,
   ruido
 } from "./c_nucleo_malha.js";
+import {
+  comodo,
+  gBloco,
+  gParede,
+  gPonto,
+  gVao,
+  lat,
+  tipo,
+  trecho,
+  vaosDe
+} from "./c_casa_imovel.js";
 
 // v2/js/banco/paleta.js
 var TOMS = { branco: "#ebe9e4", greige: "#cfc6b8", cinza: "#a9abad", grafite: "#46484c", preto: "#232427", verde: "#5d6f5b", azul: "#2f4a57", terracota: "#b0704f", cimento: "#a7a8a8", cimenticio: "#a7a8a8", concreto: "#9a9b9b", textura: "#e4dfd5", tijolo: "#9a5a42", tijolo_branco: "#e5e1da", marmore: "#e6e4e0", metro: "#eeece7", metro_verde: "#6f8a78", kitkat: "#dfe3df", quadrado: "#eeece7", porcelanato: "#dcdad5", calacatta: "#e9e7e3", nero: "#2a2b2e", travertino: "#d6c7ae", granilite: "#dcd9d2", porc_claro: "#d9d7d2", porc_cinza: "#a3a4a4", porc_grafite: "#4b4d50", marmore_calacatta: "#e6e4e0", madeira_carvalho: "#a8794f", madeira_clara: "#c8a77c", madeira_nogueira: "#6d4a33", madeira_cinza: "#8d857b", espinha: "#a97c50", epoxi_preto: "#1f2022", carpete: "#8b8580" };
@@ -1574,7 +1574,7 @@ var PI3 = Math.PI;
 var E2 = PI3 / 2;
 var GIRO2 = { fun: 0, dir: -E2, tras: PI3, esq: E2 };
 var ALFA = { tras: 0, dir: E2, fun: PI3, esq: -E2 };
-var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderiax.js"), sala: () => import("./arquiteto.js") };
+var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinhax.js"), banheiro: () => import("./banheirox.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
 var FEITAS = { mae: () => import("./mae.js") };
 var at = { nome: "Como é hoje" };
 var sem = (o, L) => Object.fromEntries(Object.entries(o).filter(([k]) => !L.includes(k)));

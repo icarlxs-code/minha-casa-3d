@@ -9,6 +9,11 @@ import {
 import {
   el
 } from "./c_app_ui.js";
+import "./c_app_estado.js";
+import {
+  MINHA_
+} from "./c_casa_planta.js";
+import "./c_regras_energia.js";
 import {
   OPOSTA,
   PAREDES,
@@ -27,11 +32,6 @@ import {
   vaosDe,
   vizinho
 } from "./c_casa_imovel.js";
-import "./c_app_estado.js";
-import {
-  MINHA_
-} from "./c_casa_planta.js";
-import "./c_regras_energia.js";
 import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
 import {

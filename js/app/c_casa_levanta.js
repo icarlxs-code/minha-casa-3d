@@ -7,11 +7,11 @@ import {
   carrega
 } from "./c_ambientes_indice.js";
 import {
-  gPonto
-} from "./c_casa_imovel.js";
-import {
   CASA
 } from "./c_casa_planta.js";
+import {
+  gPonto
+} from "./c_casa_imovel.js";
 
 // v2/js/casa/levanta.js
 var ESP = 0.15;

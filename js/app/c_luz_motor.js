@@ -2,12 +2,6 @@ import {
   G
 } from "./c_nucleo_shader.js";
 import {
-  TIPO
-} from "./c_luz_wasm.js";
-import {
-  vizinhas
-} from "./c_luz_vizinhas.js";
-import {
   AddEquation,
   Box3,
   BufferAttribute,
@@ -55,6 +49,12 @@ import {
   WebGLRenderTarget,
   WebGLRenderer
 } from "./c_build_three.module.js";
+import {
+  TIPO
+} from "./c_luz_wasm.js";
+import {
+  vizinhas
+} from "./c_luz_vizinhas.js";
 
 // v2/js/luz/motor.js
 var NG = 14;
@@ -149,8 +149,11 @@ var MotorLuz = class {
       return { t, x, fmt, tp };
     };
     if (!comum) {
-      for (const n of ["Q", "F"]) M[n] = { BE: cria(gl.RGB9_E5, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV), BD: cria(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), tem: new Uint8Array(NG), dono: null };
-      rend.resetState();
+      M.criaPares = () => {
+        for (const n of ["Q", "F"]) M[n] = { BE: cria(gl.RGB9_E5, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV), BD: cria(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), tem: new Uint8Array(NG), dono: null };
+        rend.resetState();
+      };
+      M.criaPares();
     }
     this.novoTex = M.novoTex ||= new DataTexture(new Uint8Array(TW * TH), TW, TH, RedFormat, UnsignedByteType);
     this.novoTex.needsUpdate = true;
@@ -217,31 +220,66 @@ var MotorLuz = class {
     this.uAB = uAB;
     this.limpaTudo(!comum);
   }
+  // os operários nascem quando há conta para fazer e vão embora quando ela termina: parados, seguravam centenas de MB
   async inicia(url) {
+    this.M.url = url;
+    this._chama();
+  }
+  _chama() {
     const { K, M } = this;
+    clearTimeout(M.folga);
     if (M.ops) {
       this.ops = M.ops;
       return;
     }
-    this.ops = M.ops = [];
-    const falha = [];
+    const ops = this.ops = M.ops = [];
     for (let k = 0; k < K; k++) {
-      const w = new Worker(url, { type: "module" });
+      const w = new Worker(M.url, { type: "module" });
       w.onerror = (e) => {
-        falha.push(e.message || "erro");
+        if (M.ops !== ops) return;
         M.erro = e.message || "erro";
+        M.atual?._caiu();
       };
-      this.ops.push(w);
+      ops.push(w);
     }
-    this.ops[0].onmessage = (e) => M.atual?._msg(e.data);
+    ops[0].onmessage = (e) => M.atual?._msg(e.data);
     const portas = [];
     for (let k = 1; k < K; k++) {
       const c = new MessageChannel();
       portas.push(c.port1);
-      this.ops[k].onmessage = (e) => M.atual?._msg(e.data);
-      this.ops[k].postMessage({ t: "inicio", k, K, portas: [c.port2] }, [c.port2]);
+      ops[k].onmessage = (e) => M.atual?._msg(e.data);
+      ops[k].postMessage({ t: "inicio", k, K, portas: [c.port2] }, [c.port2]);
     }
-    this.ops[0].postMessage({ t: "inicio", k: 0, K, portas }, portas);
+    ops[0].postMessage({ t: "inicio", k: 0, K, portas }, portas);
+    this._solta();
+  }
+  _solta() {
+    const M = this.M;
+    clearTimeout(M.folga);
+    M.folga = setTimeout(() => {
+      if (M.atual || M.espera.size) {
+        this._solta();
+        return;
+      }
+      for (const w of M.ops || []) w.terminate();
+      M.ops = null;
+    }, 1500);
+  }
+  // faltou memória ou um operário caiu: o cômodo fica com a luz que já tem e a conta é refeita uma vez, com menos passos
+  _caiu() {
+    const M = this.M;
+    for (const w of M.ops || []) w.terminate();
+    M.ops = null;
+    clearTimeout(M.folga);
+    this.ocupado = false;
+    M.atual = null;
+    const f = this._ult;
+    if (f && !this.poupa) {
+      this.poupa = true;
+      setTimeout(() => {
+        if (!this.ocupado && this.pecas.size) this.resolve(...f);
+      }, 600);
+    } else this._proximo();
   }
   get erro() {
     return this.M.erro;
@@ -432,7 +470,25 @@ var MotorLuz = class {
       for (const g of i.pc.grades || []) nt += g.tri ? g.tri.length / 9 : 2;
       return a;
     });
-    const nR = this.linhas * TW;
+    const trechos = [], bG = [], bM = [];
+    let nR = 0;
+    itens.forEach((it, k) => {
+      const a = al[k];
+      if (sem && sem.has(it.pc.id)) return;
+      if (it.pc.P) {
+        bM[k] = nR;
+        trechos.push([a.r0, nR, a.n]);
+        nR += a.n;
+      }
+      bG[k] = (it.pc.grades || []).map((g, gi) => {
+        const R = a.g[gi], b = nR;
+        for (let j = 0; j < g.nv; j++) trechos.push([(R.y + j) * TW + R.x, b + j * g.nu, g.nu]);
+        nR += g.nu * g.nv;
+        return b;
+      });
+    });
+    this.trechos = trechos;
+    const nA = this.linhas * TW;
     const tri = new Float32Array(nt * 9), atrB = new ArrayBuffer(nt * 32), ai = new Int32Array(atrB), af = new Float32Array(atrB), rpos = new Float32Array(nR * 3), rnor = new Float32Array(nR * 3), rfl = new Int32Array(nR).fill(-1), grades = [], malhas = [];
     const ofs = new Int32Array(nR + 1);
     let nv = 0;
@@ -461,7 +517,7 @@ var MotorLuz = class {
         return [X / l, Y / l, Z / l];
       };
       if (pc.P) {
-        const n = a.n, r0 = a.r0;
+        const n = a.n, r0 = bM[k];
         for (let i = 0; i < n; i++) {
           tp(pc.P[i * 3], pc.P[i * 3 + 1], pc.P[i * 3 + 2], rpos, (r0 + i) * 3);
           const q = tn(pc.N[i * 3], pc.N[i * 3 + 1], pc.N[i * 3 + 2]);
@@ -469,7 +525,7 @@ var MotorLuz = class {
           rfl[r0 + i] = pc.R ? pc.R[i] : pc.dupla ? 1 : 0;
           contagem[r0 + i] = pc.vofs[i + 1] - pc.vofs[i];
         }
-        porMalha.push([a, pc]);
+        porMalha.push([r0, pc]);
         malhas.push([r0, r0 + n]);
         const nT = pc.T ? pc.T.length / 3 : 0, Q = pc.V || pc.P;
         for (let i = 0; i < nT; i++, t++) {
@@ -485,7 +541,7 @@ var MotorLuz = class {
         }
       }
       (pc.grades || []).forEach((g, gi) => {
-        const R = a.g[gi], b = R.y * TW + R.x, id = grades.length;
+        const b = bG[k][gi], id = grades.length;
         const o = [0, 0, 0];
         tp(g.o[0], g.o[1], g.o[2], o, 0);
         const p1 = [0, 0, 0], p2 = [0, 0, 0];
@@ -496,10 +552,10 @@ var MotorLuz = class {
         const L2 = Math.hypot(...n) * (g.inv ? -1 : 1);
         n = n.map((x) => x / L2);
         const lu = Math.hypot(...u), lv = Math.hypot(...v);
-        grades.push({ o, u, v, nu: g.nu, nv: g.nv, r: b, ps: TW, tx: lu / (g.nu - 1) });
+        grades.push({ o, u, v, nu: g.nu, nv: g.nv, r: b, ps: g.nu, tx: lu / (g.nu - 1) });
         const iu = Math.min(0.3, 4e-3 / lu * (g.nu - 1)), iv = Math.min(0.3, 4e-3 / lv * (g.nv - 1));
         for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) {
-          const s = (i === 0 ? iu : i === g.nu - 1 ? g.nu - 1 - iu : i) / (g.nu - 1), q = (j === 0 ? iv : j === g.nv - 1 ? g.nv - 1 - iv : j) / (g.nv - 1), r = b + j * TW + i;
+          const s = (i === 0 ? iu : i === g.nu - 1 ? g.nu - 1 - iu : i) / (g.nu - 1), q = (j === 0 ? iv : j === g.nv - 1 ? g.nv - 1 - iv : j) / (g.nv - 1), r = b + j * g.nu + i;
           rpos[r * 3] = o[0] + u[0] * s + v[0] * q;
           rpos[r * 3 + 1] = o[1] + u[1] * s + v[1] * q;
           rpos[r * 3 + 2] = o[2] + u[2] * s + v[2] * q;
@@ -538,9 +594,9 @@ var MotorLuz = class {
       s += contagem[i];
       ofs[i + 1] = s;
     }
-    for (const [a, pc] of porMalha) {
-      const b = ofs[a.r0];
-      for (let i = 0; i < pc.viz.length; i++) viz[b + i] = pc.viz[i] + a.r0;
+    for (const [r0, pc] of porMalha) {
+      const b = ofs[r0];
+      for (let i = 0; i < pc.viz.length; i++) viz[b + i] = pc.viz[i] + r0;
     }
     this.indice = new Map(itens.map((it, k) => [it.pc.id, k + 1]));
     if (this.ativo) {
@@ -549,19 +605,19 @@ var MotorLuz = class {
       TNd.fill(0);
       const marca = new Float32Array(nR);
       itens.forEach((it, k) => {
-        const a = al[k];
-        if (a.n) marca.fill(k + 1, a.r0, a.r0 + a.n);
+        if (bM[k] != null) marca.fill(k + 1, bM[k], bM[k] + al[k].n);
       });
-      for (let r = 0; r < nR; r++) {
+      for (const [A, B, n] of trechos) for (let i = 0; i < n; i++) {
+        const r = B + i, q = (A + i) * 4;
         if (rfl[r] < 0) continue;
-        TPd[r * 4] = rpos[r * 3];
-        TPd[r * 4 + 1] = rpos[r * 3 + 1];
-        TPd[r * 4 + 2] = rpos[r * 3 + 2];
-        TPd[r * 4 + 3] = marca[r];
-        TNd[r * 4] = rnor[r * 3];
-        TNd[r * 4 + 1] = rnor[r * 3 + 1];
-        TNd[r * 4 + 2] = rnor[r * 3 + 2];
-        TNd[r * 4 + 3] = 1;
+        TPd[q] = rpos[r * 3];
+        TPd[q + 1] = rpos[r * 3 + 1];
+        TPd[q + 2] = rpos[r * 3 + 2];
+        TPd[q + 3] = marca[r];
+        TNd[q] = rnor[r * 3];
+        TNd[q + 1] = rnor[r * 3 + 1];
+        TNd[q + 2] = rnor[r * 3 + 2];
+        TNd[q + 3] = 1;
       }
       this.tP.needsUpdate = this.tN.needsUpdate = true;
     }
@@ -587,7 +643,15 @@ var MotorLuz = class {
     this.ocupado = true;
     this.primeiro = true;
     this.info = { nR: ativos.length, nt, luzes: luzes.length, ng: usados.length, t0: performance.now() };
-    const cena = { tri, atr: atrB, rpos, rnor, rfl, grades, malhas, viz, ofs, luzes: Lz, NG: usados.length };
+    let quente = null;
+    const u0 = this.ult;
+    if (u0 && u0.usados.join() === usados.join()) {
+      quente = new Uint32Array(nR * usados.length);
+      for (let g = 0; g < usados.length; g++) for (const [A, B, n] of trechos) if (A + n <= u0.nR) quente.set(u0.E.subarray(g * u0.nR + A, g * u0.nR + A + n), g * nR + B);
+    }
+    this.nA = nA;
+    this._chama();
+    const cena = { tri, atr: atrB, rpos, rnor, rfl, grades, malhas, viz, ofs, quente, luzes: Lz, NG: usados.length };
     this.ops.forEach((w, k) => w.postMessage({ t: "cena", v: this.v, cfg: { passos: P }, cena: { ...cena, lista: Int32Array.from(listas[k]) } }));
   }
   _viz(pc) {
@@ -602,7 +666,7 @@ var MotorLuz = class {
     this.itU = itens;
     this.M.espera.delete(this);
     if (this.M.atual === this) {
-      for (const w of this.ops || []) w.postMessage({ t: "pausa" });
+      for (const w of this.M.ops || []) w.postMessage({ t: "pausa" });
       this.M.atual = null;
       this._proximo();
     }
@@ -684,15 +748,29 @@ var MotorLuz = class {
     for (let r = nR * 4 + 3; r < N.length; r += 4) N[r] = 0;
     this.tP.needsUpdate = this.tN.needsUpdate = true;
   }
+  // do jeito enxuto dos operários para o lugar de cada ponto no atlas
+  _espalha(m) {
+    const N = this.nA, g = m.NG, E = new Uint32Array(N * g), D = new Uint32Array(N * g);
+    for (let k = 0; k < g; k++) {
+      const a = k * N, b = k * m.nR;
+      for (const [A, B, n] of this.trechos) {
+        E.set(m.E.subarray(b + B, b + B + n), a + A);
+        D.set(m.D.subarray(b + B, b + B + n), a + A);
+      }
+    }
+    m.E = E;
+    m.D = D;
+    m.nR = N;
+  }
   _msg(m) {
     if (m.t === "erro") {
       this.M.erro = m.m;
-      console.error("luz:", m.m);
-      this.ocupado = false;
-      this.M.atual = null;
+      console.warn("luz:", m.m);
+      this._caiu();
       return;
     }
     if (m.t !== "luz" || m.v !== this.v) return;
+    this._espalha(m);
     this.chegada = m;
     if (m.i === 0 && this.fila) {
     }
@@ -705,6 +783,7 @@ var MotorLuz = class {
       this.info.ms = performance.now() - this.info.t0;
       this.M.atual = null;
       this._proximo();
+      this._solta();
     }
     if (m.i === 0) this.info.ms1 = performance.now() - this.info.t0;
     this.aoLuz && this.aoLuz(m, this.vNovos);
@@ -2064,7 +2143,7 @@ var Render = class {
   }
   // um desenho inteiro em resolução total, dividido em fatias: a página nunca trava esperando
   *_amostra() {
-    const X = this.rw, Y = this.rh, c = this._c = this.pos.conjunto("fix", X, Y, this.leve ? 4 : 0), R = this._planos("fix", X, Y);
+    const X = this.rw, Y = this.rh, c = this._c = this.pos.conjunto("fix", X, Y, this.leve && !this.leve.eco ? 4 : 0), R = this._planos("fix", X, Y);
     const j = this._jit(this.am, X, Y), P = this.cam.projectionMatrix.clone();
     P.elements[8] += j[0];
     P.elements[9] += j[1];

@@ -490,22 +490,33 @@ function textura(nome, srgb) {
   t.minFilter = LinearMipmapLinearFilter;
   t.anisotropy = 16;
   t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-  t.pronto = imagem(nome).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then((b) => {
-    t.image = b;
-    t.needsUpdate = true;
-    chegou.push(t);
-    t.onUpdate = () => {
-      t.onUpdate = null;
-      const m = { width: b.width, height: b.height };
-      t.image = m;
-      setTimeout(() => b.close(), 0);
-    };
-    aviso.f?.();
-  }).catch((e) => console.warn("textura", nome, e.message));
+  t.le = () => {
+    t.pronto = imagem(nome).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then((b) => {
+      t.image = b;
+      t.needsUpdate = true;
+      chegou.push(t);
+      t.onUpdate = () => {
+        t.onUpdate = null;
+        const m = { width: b.width, height: b.height };
+        t.image = m;
+        setTimeout(() => b.close(), 0);
+      };
+      aviso.f?.();
+    }).catch((e) => console.warn("textura", nome, e.message));
+    const q = t.pronto;
+    pendT.add(q);
+    q.finally(() => pendT.delete(q));
+  };
+  t.le();
   tCache.set(k, t);
-  pendT.add(t.pronto);
-  t.pronto.finally(() => pendT.delete(t.pronto));
   return t;
+}
+function releTexturas() {
+  for (const [k, t] of [...tCache]) if (!t.onUpdate) {
+    t.version = 0;
+    t.image = null;
+    t.le();
+  }
 }
 function limpaTexturas(usadas, idade = 45e3) {
   const n = performance.now();
@@ -708,6 +719,7 @@ export {
   G,
   linear,
   imagem,
+  releTexturas,
   limpaTexturas,
   chegou,
   aviso,

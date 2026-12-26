@@ -16,10 +16,10 @@ import "./c_nucleo_tecido.js";
 import {
   MAT
 } from "./c_pecas_vida.js";
-import "./c_nucleo_shader.js";
 import {
   Molde
 } from "./c_nucleo_malha.js";
+import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
 import "./c_chunk-DHKZ6NEG.js";
 

@@ -37,25 +37,25 @@ import {
   comFogo,
   jato
 } from "./c_pecas_vida.js";
-import "./c_regras_energia.js";
-import "./c_luz_motor.js";
-import {
-  MEDIA
-} from "./c_nucleo_shader.js";
-import "./c_luz_wasm.js";
-import "./c_luz_vizinhas.js";
 import {
   Molde,
   alea,
   retangulo,
   ruido
 } from "./c_nucleo_malha.js";
+import "./c_regras_energia.js";
+import "./c_luz_motor.js";
+import {
+  MEDIA
+} from "./c_nucleo_shader.js";
 import {
   CatmullRomCurve3,
   Path,
   Shape,
   Vector3
 } from "./c_build_three.module.js";
+import "./c_luz_wasm.js";
+import "./c_luz_vizinhas.js";
 import {
   __export
 } from "./c_chunk-DHKZ6NEG.js";

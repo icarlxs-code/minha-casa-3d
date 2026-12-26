@@ -3,11 +3,11 @@ import {
   comMats
 } from "./c_pecas_vida.js";
 import {
-  CAM
-} from "./c_luz_motor.js";
-import {
   Molde
 } from "./c_nucleo_malha.js";
+import {
+  CAM
+} from "./c_luz_motor.js";
 import {
   __export
 } from "./c_chunk-DHKZ6NEG.js";

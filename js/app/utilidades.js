@@ -10,12 +10,12 @@ import {
   comGiro,
   jato
 } from "./c_pecas_vida.js";
-import "./c_nucleo_shader.js";
 import {
   Molde,
   alea,
   ruido
 } from "./c_nucleo_malha.js";
+import "./c_nucleo_shader.js";
 import {
   CatmullRomCurve3,
   Vector3
