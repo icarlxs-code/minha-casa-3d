@@ -55,7 +55,7 @@ import {
 } from "./c_pecas_marcas.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   Molde,
   alea,
@@ -1483,7 +1483,7 @@ var PI3 = Math.PI;
 var E2 = PI3 / 2;
 var GIRO2 = { fun: 0, dir: -E2, tras: PI3, esq: E2 };
 var ALFA = { tras: 0, dir: E2, fun: PI3, esq: -E2 };
-var REGRAS = { quarto: () => import("./quarto.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderiax.js"), sala: () => import("./arquiteto.js") };
+var REGRAS = { quarto: () => import("./quartox.js"), cozinha: () => import("./cozinha.js"), banheiro: () => import("./banheiro.js"), lavanderia: () => import("./lavanderia.js"), sala: () => import("./arquiteto.js") };
 var at = { nome: "Como é hoje" };
 var sem = (o, L) => Object.fromEntries(Object.entries(o).filter(([k]) => !L.includes(k)));
 var JAN = /^(janela|basculante|fixa)$/;
@@ -1676,10 +1676,30 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     S.quadro = { parede: qd.parede, x: qd.pos[0], y: qd.pos[1], z: qd.pos[2], w: 0.42, h: 0.46 };
     FIXOS.push({ k: "quadro", f: () => quadroVivo(vivos(im)), pos: qd.pos, rot: qd.rot, de: null });
   }
-  const Sb = { ...S, H: H - 0.1, HL: H }, Sl = { ...S, H: H - 0.045, HL: H }, TT = criaTeto(S), A = criaTetos(Sb), Al = criaTetos(Sl);
+  const livres = retangulos(W, D, blocos), RP = blocos.length ? maiorLivre(W, D, blocos, temCort) : { x0: 0, x1: W, z0: 0, z1: D }, sobra = blocos.length ? retangulos(W, D, [...blocos, RP]) : [];
+  const lp = lampada.find(([x, z]) => x > RP.x0 + 0.2 && x < RP.x1 - 0.2 && z > RP.z0 + 0.2 && z < RP.z1 - 0.2) || [(RP.x0 + RP.x1) / 2, (RP.z0 + RP.z1) / 2], St = { ...S, W: RP.x1 - RP.x0, D: RP.z1 - RP.z0, corte: temCort && RP.z1 > D - 0.02 ? corte - RP.z0 : RP.z1 - RP.z0, luz: { ...S.luz, x: lp[0] - RP.x0, z: lp[1] - RP.z0 } };
+  const spS = sobra.flatMap((r) => {
+    const w = r.x1 - r.x0, d = r.z1 - r.z0;
+    if (Math.min(w, d) < 0.5 || w * d < 0.7) return [];
+    const nx = Math.max(1, Math.round(w / 1.3)), nz = Math.max(1, Math.round(d / 1.3));
+    return Array.from({ length: nx * nz }, (_, i) => [r.x0 + w * (i % nx + 0.5) / nx, r.z0 + d * (Math.floor(i / nx) + 0.5) / nz]);
+  });
+  const emL = (K, h) => !sobra.length ? K : { ...K, luzes: [...(K.luzes || []).map((l) => ({ ...l, x: l.x + RP.x0, z: l.z + RP.z0 })), ...spS.map(([x, z]) => ({ x, z, lm: 560, K: 3e3, g: 1 }))], f: (o) => {
+    Molde.origem = [RP.x0, 0, RP.z0];
+    Molde.antes = (m) => {
+      for (const r of sobra) TT.plano(m, "gesso", r.x0, r.z0, r.x1, r.z1, h);
+      for (const [x, z] of spS) TT.spot(m, x, z, { y: h, lm: 560, ang: 58 });
+    };
+    try {
+      return K.f(o);
+    } finally {
+      Molde.origem = Molde.antes = null;
+    }
+  } };
+  const Sb = { ...St, H: H - 0.1, HL: H }, Sl = { ...St, H: H - 0.045, HL: H }, TT = criaTeto(S), A = criaTetos(Sb), Al = criaTetos(Sl);
   const TETOS = { atual: { nome: "Como é hoje", txt: "Teto liso na altura medida, com luz central.", rebaixo: 0, luzes: lampada.map(([x, z]) => ({ x, z, lm: 2100, K: 4e3, g: 0 })), f({ c } = {}) {
     const m = new Molde("teto");
-    TT.plano(m, "gesso", 0, 0, W, D, H);
+    for (const r of livres) TT.plano(m, "gesso", r.x0, r.z0, r.x1, r.z1, H);
     const n = lampada.length > 1 ? lampada : pontos(W, D, lampada[0]);
     for (const [x, z] of n) TT.luzQuadrada(m, x, z, 0.3, n.length > 3 ? 1700 : 2100, { emb: false });
     return fechaCom(m, c ? { gesso: { ...MAT.gesso, cor: c } } : {});
@@ -1689,10 +1709,28 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     if (k === "atual" || k === "moldura_spots" || k === "som_projetor" && (!painel || W < 2.8 || D < 3) || k === "trilho" && W < 2.6 || k === "madeira_ilha" && (W < 2.2 || D < 2.4) || k === "sanca_aberta" && Math.min(W, D) < 1.6 || k === "ilha" && Math.min(W, D) < 1.5 || T.molhado && /cinema|som_|trilho/.test(k)) continue;
     const fino = !temCort && !A[k].rebaixo, K = fino ? Al[k] : A[k];
     if (baixo && !fino) continue;
-    TETOS[k] = { ...K, rebaixo: fino ? 0.045 : Math.max(0.1, A[k].rebaixo || 0) };
+    TETOS[k] = { ...emL(K, fino ? H - 0.045 : H - 0.1), rebaixo: fino ? 0.045 : Math.max(0.1, A[k].rebaixo || 0) };
   }
   const CV = furos.filter((f) => f.parede === "tras" && !f.rec && !f.para && f.tipo !== "basculante" && (JAN.test(f.tipo) || f.tipo === "correr")).map((f) => ({ x: (f.a + f.b) / 2, w: Math.min(f.b - f.a + 0.14, 2 * Math.min((f.a + f.b) / 2, W - (f.a + f.b) / 2) - 0.02), y0: (f.y0 || 0) < 0.05 ? 0.03 : f.y0 - 0.1, y1: Math.min(H - 0.13, f.y1 + 0.14) }));
-  const CORT = temCort ? criaCortinas({ ...S, H: H - 0.1, HL: H }, { vaos: CV, ondas: W < 1.5 ? [{ a: 0.04, b: W - 0.04, lado: 1, larg: W * 1.8, dobras: Math.round(W * 4), seed: 3 }] : [{ a: W / 2, b: W - 0.04, lado: 1, larg: W * 0.95, dobras: Math.max(4, Math.round(W * 2.1)), seed: 4 }, { a: 0.04, b: W / 2, lado: -1, larg: W * 0.95, dobras: Math.max(4, Math.round(W * 2.1)), seed: 9 }] }) : null;
+  const LV = (() => {
+    const L = livres.filter((r) => r.z1 > D - 0.02).sort((p, q) => p.x0 - q.x0), J = [];
+    for (const r of L) {
+      const u = J.at(-1);
+      if (u && r.x0 - u[1] < 0.01) u[1] = r.x1;
+      else J.push([r.x0, r.x1]);
+    }
+    const n = ([a, b]) => CV.filter((v) => v.x > a && v.x < b).length;
+    return J.sort((p, q) => n(q) - n(p) || q[1] - q[0] - (p[1] - p[0]))[0] || [0, W];
+  })(), xa = LV[0] + 0.04, xb = LV[1] - 0.04, LL = xb - xa;
+  const PD = furos.filter((f) => f.parede === "tras" && f.tipo === "porta" && f.abre === "dentro").map((f) => [f.a - 0.03, f.b + 0.03]);
+  const junta_ = (q) => {
+    const n = q.dobras * 0.055 * 0.62 + 0.06, C = [];
+    for (let x2 = xa; x2 + n <= xb + 1e-6; x2 += 0.02) if (!PD.some(([a, b]) => x2 < b && x2 + n > a)) C.push(x2);
+    if (!C.length || !PD.length) return q;
+    const al = q.lado > 0 ? q.b - n : q.a, x = C.sort((a, b) => Math.abs(a - al) - Math.abs(b - al))[0];
+    return { ...q, ap: [x, x + n] };
+  };
+  const CORT = temCort ? criaCortinas({ ...S, H: H - 0.1, HL: H }, { vaos: CV, ondas: LL < 1.42 ? [{ a: xa, b: xb, lado: 1, larg: LL * 1.85, dobras: Math.max(3, Math.round(LL * 4)), seed: 3 }].map(junta_) : [{ a: xa + LL / 2, b: xb, lado: 1, larg: LL * 0.95, dobras: Math.max(4, Math.round(LL * 2.1)), seed: 4 }, { a: xa, b: xa + LL / 2, lado: -1, larg: LL * 0.95, dobras: Math.max(4, Math.round(LL * 2.1)), seed: 9 }].map(junta_) }) : null;
   const CORTINAS = CORT ? { atual: { ...CORT.sem, nome: "Como é hoje", txt: "Janela livre." }, ...sem(CORT, ["atual", "sem", "linho_varao"]) } : { atual: { nome: "Sem nada" } };
   const PT = { atual: { ...PORTAS.lisa, nome: "Branca lisa", txt: "Folha lisa branca, a mais comum em obra nova." }, ...sem(PORTAS, ["atual", "lisa"]) };
   const AL = { ...ALUMINIOS, atual: { ...ALUMINIOS.atual, nome: "Alumínio natural", txt: "O acabamento de fábrica." } };
@@ -1723,7 +1761,7 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     tomadas: TOM,
     quadro: qd ? { parede: qd.parede, x: qd.pos[0], z: qd.pos[2], y: qd.pos[1], w: 0.42, h: 0.46 } : null,
     painel,
-    cortina: temCort ? { x0: 0, x1: W, prof: 0.16 } : null,
+    cortina: temCort ? { x0: LV[0], x1: LV[1], prof: 0.16 } : null,
     lampada: { x: lx, z: lz },
     apoios: []
   };
@@ -1754,9 +1792,11 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     }
     return copia(pronto.get(r.id));
   };
-  const ESTILOS = RC.map((r) => ({ id: r.id, nome: r.nome, frase: r.frase, pal: paleta(r, cat.CAT), get estado() {
+  const estiloDe = (r) => ({ id: r.id, nome: r.nome, frase: r.frase, min: r.min || (r.col ? base + "/estilo_" + r.id : null), col: r.col, oculto: r.oculto, pal: paleta(r, cat.CAT), get estado() {
     return faz(r);
-  } }));
+  } });
+  const ESTILOS = RC.map(estiloDe);
+  const PEDACOS = RC.tipos && RC.tipos.length > 1 ? { tipos: RC.tipos, partes: RC.partes, opcoes: (t) => RC.opcoes(t).map((r) => ({ id: r.id, nome: r.nome, frase: r.frase, min: (t === "sala" && !r.col ? "" : t + "/") + "estilo_" + r.id, pal: paleta(r, cat.CAT) })), troca: (at2, t, id2) => estiloDe(RC.mistura({ ...RC.partes(at2), [t]: id2 })) } : null;
   const hj = c0.hoje && { ...c0.hoje, paredes: Object.fromEntries(Object.entries(c0.hoje.paredes || {}).map(([q, v]) => [gParede(q, g), v])), moveis: (c0.hoje.moveis || []).map((m) => {
     if (m.parede) {
       const v = gVao(m.parede, m.u, m.u, c0.W, c0.D, g);
@@ -1830,8 +1870,41 @@ async function geraAmb(im, c0, { ver = null } = {}) {
     mini: { parede: MAT.branco },
     gruposFixos: [0, 7],
     grupos: base === "cozinha" ? { 4: { nome: "Luz da bancada", txt: "LED embaixo dos armários" } } : base === "banheiro" ? { 4: { nome: "Luz do espelho", txt: "LED do espelho e do gabinete" } } : pr === "quarto" ? { 4: { nome: "Luz da cabeceira", txt: "LED da cabeceira e dos armários" } } : {},
-    lib: { CAT: cat.CAT, FIXOS, ITENS0: [], CATS: cat.CATS, PISOS: PISOS2, PAREDES: PAREDES2, RODAPES: { atual: at, ...RODAPES }, CORTINAS, PORTAS: PT, ALUMINIOS: AL, ...painel ? { PAINEIS: { ...sem(EX.PAINEIS, ["atual"]), atual: { ...EX.PAINEIS.sem, nome: "Sem painel" } } } : {}, TETOS, ESTILOS }
+    lib: { CAT: cat.CAT, FIXOS, ITENS0: [], CATS: cat.CATS, PISOS: PISOS2, PAREDES: PAREDES2, RODAPES: { atual: at, ...RODAPES }, CORTINAS, PORTAS: PT, ALUMINIOS: AL, ...painel ? { PAINEIS: { ...sem(EX.PAINEIS, ["atual"]), atual: { ...EX.PAINEIS.sem, nome: "Sem painel" } } } : {}, TETOS, ESTILOS, PEDACOS }
   };
+}
+function retangulos(W, D, B) {
+  const X = [...new Set([0, W, ...B.flatMap((b) => b.canto || b.h ? [] : [b.x0, b.x1])].map((x) => +lim2(x, 0, W).toFixed(4)))].sort((a, b) => a - b), Z = [...new Set([0, D, ...B.flatMap((b) => b.canto || b.h ? [] : [b.z0, b.z1])].map((z) => +lim2(z, 0, D).toFixed(4)))].sort((a, b) => a - b), L = [];
+  for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) {
+    const x = (X[i] + X[i + 1]) / 2, z = (Z[j] + Z[j + 1]) / 2;
+    if (B.some((b) => !b.canto && !b.h && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) continue;
+    const u = L.find((r) => r.x0 === X[i] && r.x1 === X[i + 1] && r.z1 === Z[j]);
+    if (u) u.z1 = Z[j + 1];
+    else L.push({ x0: X[i], x1: X[i + 1], z0: Z[j], z1: Z[j + 1] });
+  }
+  for (let k = 0; k < L.length; k++) for (let q = 0; q < L.length; q++) {
+    const a = L[k], b = L[q];
+    if (a && b && a !== b && a.x1 === b.x0 && a.z0 === b.z0 && a.z1 === b.z1) {
+      a.x1 = b.x1;
+      L.splice(q, 1);
+      k = -1;
+      break;
+    }
+  }
+  return L;
+}
+function maiorLivre(W, D, B, fundo) {
+  const X = [0, W, ...B.flatMap((b) => b.canto || b.h ? [] : [b.x0, b.x1])], Z = [0, D, ...B.flatMap((b) => b.canto || b.h ? [] : [b.z0, b.z1])];
+  let m = null, mv = 0;
+  for (const x0 of X) for (const x1 of X) for (const z0 of Z) for (const z1 of Z) {
+    if (x1 - x0 < 0.8 || z1 - z0 < 0.8 || B.some((b) => !b.canto && !b.h && b.x0 < x1 - 4e-3 && b.x1 > x0 + 4e-3 && b.z0 < z1 - 4e-3 && b.z1 > z0 + 4e-3)) continue;
+    const v = (x1 - x0) * (z1 - z0) * (fundo && z1 > D - 0.02 ? 1.35 : 1);
+    if (v > mv) {
+      mv = v;
+      m = { x0, x1, z0, z1 };
+    }
+  }
+  return m || { x0: 0, x1: W, z0: 0, z1: D };
 }
 var lim2 = (x, a, b) => Math.max(a, Math.min(b, x));
 var nomeP = (q) => ({ fun: "parede de cima da planta", dir: "parede da direita", tras: "parede de baixo da planta", esq: "parede da esquerda" })[q];
@@ -1907,6 +1980,42 @@ function vistasDe(proj, furos, blocos, itens, CAT) {
     return [p.x + dx / l * k * 1.6, 0.78, p.z + dz / l * k * 1.6];
   };
   const N = ["Da entrada", "Do outro canto", "De lado"];
+  const pes = { sofa: 3, tv: 2, bancada: 3, cozinha: 3, cama: 3, mesa: 1.5, ilha: 2, geladeira: 1, fogao: 1 }, I = itens.map((i) => {
+    const c = CAT[i.o];
+    return c && { x: i.x, z: i.z, k: /^(bal|pen)_/.test(i.o) ? 3 : pes[c.classe] || pes[c.cat] || 0.25 };
+  }).filter(Boolean);
+  let ge = null;
+  const reta = (p, q) => !blocos.some((b) => {
+    if (b.canto || b.h < 1.2) return false;
+    for (let t = 0.05; t < 0.97; t += 0.06) {
+      const x = p.x + (q.x - p.x) * t, z = p.z + (q.z - p.z) * t;
+      if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true;
+    }
+    return false;
+  });
+  if (I.length) for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) {
+    const p = { x: m + (W - 2 * m) * i / 12, z: m + (D - 2 * m) * j / 12 };
+    if (mau(p.x, p.z) || B.some((b) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && b.y1 > 0.75 && b.y1 <= 1.15)) continue;
+    for (let a = 0; a < 24; a++) {
+      const g = a / 24 * Math.PI * 2, dx = Math.sin(g), dz = Math.cos(g);
+      let v = 0, far = 0;
+      for (const q of I) {
+        const x = q.x - p.x, z = q.z - p.z, l = Math.hypot(x, z);
+        if (l < 0.9) continue;
+        const co = (x * dx + z * dz) / l;
+        if (co < 0.82 || !reta(p, q)) continue;
+        v += q.k * (co - 0.62) * Math.min(1, l / 2);
+        far = Math.max(far, l * co);
+      }
+      for (const b of B) {
+        const fx = p.x + dx * 0.55, fz = p.z + dz * 0.55;
+        if (b.y1 > 1.1 && fx > b.x0 + 0.2 && fx < b.x1 - 0.2 && fz > b.z0 + 0.2 && fz < b.z1 - 0.2) v -= 6;
+      }
+      v += Math.min(far, 4) * 0.5;
+      if (!ge || v > ge.v) ge = { v, p, dx, dz };
+    }
+  }
+  if (ge && W * D > 5) return [{ nome: "Visão geral", p: [+ge.p.x.toFixed(3), 1.55, +ge.p.z.toFixed(3)], a: [+(ge.p.x + ge.dx * 2.2).toFixed(3), 0.95, +(ge.p.z + ge.dz * 2.2).toFixed(3)] }, ...sel.slice(0, 2).map((p, i) => ({ nome: N[i], p: [+p.x.toFixed(3), 1.52, +p.z.toFixed(3)], a: olha(p).map((x) => +x.toFixed(3)) })), { nome: "Vista de cima", p: [W / 2, H + Math.max(W, D) * 1.12, D / 2 + 0.02], a: [W / 2, 0, D / 2] }];
   return [...sel.map((p, i) => ({ nome: N[i], p: [+p.x.toFixed(3), 1.52, +p.z.toFixed(3)], a: olha(p).map((x) => +x.toFixed(3)) })), { nome: "Vista de cima", p: [W / 2, H + Math.max(W, D) * 1.12, D / 2 + 0.02], a: [W / 2, 0, D / 2] }];
 }
 function vizinhoV(S, im, o, F, pt, Hd, est) {

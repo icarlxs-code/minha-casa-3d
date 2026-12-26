@@ -1,7 +1,7 @@
 import {
   MAT,
   comMats
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   CAM
 } from "./c_luz_motor.js";

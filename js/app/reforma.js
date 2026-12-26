@@ -17,6 +17,7 @@ import {
   comodo,
   comp,
   guarda,
+  imovel_exports,
   lat,
   ligaTudo,
   linha,
@@ -33,9 +34,33 @@ import "./c_app_estado.js";
 import "./c_regras_energia.js";
 import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
-import "./c_chunk-DHKZ6NEG.js";
+import {
+  __export
+} from "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/casa/reformas.js
+var reformas_exports = {};
+__export(reformas_exports, {
+  ACABAMENTOS: () => ACABAMENTOS,
+  REFORMAS: () => REFORMAS,
+  aplica: () => aplica,
+  aplicaMao: () => aplicaMao,
+  divide: () => divide,
+  divisa: () => divisa,
+  divisas: () => divisas,
+  empurra: () => empurra,
+  fios: () => fios,
+  junta: () => junta,
+  marcas: () => marcas,
+  materiais: () => materiais,
+  minhaCasa: () => minhaCasa,
+  muda: () => muda,
+  opcoes: () => opcoes,
+  par: () => par,
+  possiveis: () => possiveis,
+  quantia: () => quantia,
+  riscos: () => riscos
+});
 var cp = (o) => JSON.parse(JSON.stringify(o));
 var r3 = (x) => Math.round(x * 1e3) / 1e3;
 var lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -896,6 +921,7 @@ var miniR = (a, b) => {
   }
   return s;
 };
+var casas = { R: reformas_exports, I: imovel_exports };
 function obra(a, b) {
   const M = marcas(a, b), s = sv("svg", { class: "rf-obra", viewBox: quadro(a, b), role: "img", "aria-label": "A planta antes e depois da reforma" }), A = camada(a, { nomes: true, cls: "rfa" }), B = camada(b, { nomes: true, cls: "rfb" }), X = sv("g", {}), Y = sv("g", {});
   s.append(A, B, X, Y);
@@ -954,7 +980,23 @@ var numero = (t) => {
   t = t.replace(/[^\d.,]/g, "");
   return +(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t) || 0;
 };
-function abreReforma({ abre, atual, avisa, comodo: comodo2, salvar }) {
+function vesteCasa(at, ac) {
+  const de = at.reforma?.de ? pega(at.reforma.de) : null, im0 = ligaTudo(JSON.parse(JSON.stringify(de || minhaCasa())));
+  const r = at.reforma.id === "mao" ? aplicaMao(im0, (() => {
+    const c = JSON.parse(JSON.stringify(at));
+    for (const q of c.comodos) if (q.zonas) q.tomadas = q.tomadas?.filter((t) => t.nome !== "bancada");
+    return c;
+  })(), ac) : aplica(im0, at.reforma.id, ac);
+  if (!r) return null;
+  if (at.reforma.id === "mao") {
+    r.im.id = novo("r");
+    r.im.nome = "Minha reforma, " + r.A.nome.toLowerCase();
+  }
+  guarda(r.im);
+  return r.im;
+}
+function abreReforma({ abre, atual, avisa, comodo: comodo2, salvar, interior }) {
+  document.getElementById("rf-ok")?.remove();
   document.getElementById("proj")?.remove();
   const at = atual(), base = () => {
     const r = at?.reforma;
@@ -1045,7 +1087,14 @@ function abreReforma({ abre, atual, avisa, comodo: comodo2, salvar }) {
       await pronta.finally(() => clearInterval(t));
     }
     fecha();
-    avisa(r.R.nome + ". Troque o que quiser: tudo continua editável.");
+    pronto(r, im);
+  }
+  function pronto(r, im) {
+    const x = () => c.remove(), c = el("section", { id: "rf-ok", "aria-label": "O que mudou na casa" }, el("header", {}, el("b", { textContent: r.R.nome }), el("button", { class: "pj-i", "aria-label": "Fechar", textContent: "✕", onclick: x })), miniR(im0, im), el("p", { class: "rf-leg" }, el("i", { class: "c" }), "saiu", el("i", { class: "s" }), "entrou", el("i", { class: "n" }), "mudou de uso"), el("ul", {}, ...r.passos.slice(0, 3).map((t) => el("li", { textContent: t }))), el("div", { class: "rf-ag" }, el("button", { class: "rf-go", textContent: "Trocar o interior", onclick: () => {
+      x();
+      interior?.();
+    } }), el("button", { textContent: "Só olhar", onclick: x })));
+    document.getElementById("app").append(c);
   }
   function menu() {
     const cards = el("ul", { class: "rf-l" }), pinta = () => cards.replaceChildren(...lista.map((x) => {
@@ -1153,5 +1202,7 @@ function abreReforma({ abre, atual, avisa, comodo: comodo2, salvar }) {
 }
 export {
   abreReforma,
-  obra
+  casas,
+  obra,
+  vesteCasa
 };

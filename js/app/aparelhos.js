@@ -4,23 +4,22 @@ import {
   pilhaPratos
 } from "./c_cozinha_marcenaria.js";
 import {
+  FORRO,
   FREEZER,
   GELADEIRA,
   PORTA,
   cheio,
+  forro,
   hortifruti,
   linha,
   luzPorta,
   naPorta
 } from "./c_cozinha_hoje.js";
 import {
-  M_CHAMA,
   abreFecha,
-  chamas,
   cilX,
-  cilZ,
-  comFogo
-} from "./c_pecas_vida.js";
+  cilZ
+} from "./c_cozinha_movel.js";
 import {
   assados,
   comLamp,
@@ -39,8 +38,11 @@ import {
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
 import {
-  MAT
-} from "./c_pecas_materiais.js";
+  MAT,
+  M_CHAMA,
+  chamas,
+  comFogo
+} from "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import {
   Molde,
@@ -99,7 +101,7 @@ function geladeiraNova({ w = 0.6, h = 1.76, d = 0.65, cor = "inox", tipo = "inve
   for (const a of [-1, 1]) for (const b of [-1, 1]) m.em(a * (w / 2 - 0.05), 0, b * (d / 2 - 0.1), () => m.cilindro("pre", 0.018, 0.046, { seg: 22, gi: false }));
   m.caixa("pre", [w - 0.03, 0.034, 0.012], [0, 0.026, zf - 0.03], { r: 2e-3, gi: false });
   const so = [];
-  let LG = [0, h - 0.12, 0.05, 0.86, 0.95, 1.05];
+  let LG = [0, h - 0.12, 0.05, 1.1, 1, 0.86];
   const V = tipo === "uma" ? [[y0, h, "a"]] : [[y0, cut, "b"], [cut, h, "a"]];
   const iw = w - 2 * E;
   for (const [a, b, n] of V) {
@@ -109,8 +111,9 @@ function geladeiraNova({ w = 0.6, h = 1.76, d = 0.65, cor = "inox", tipo = "inve
     for (const s2 of [-1, 1]) m.face("int", s2 < 0 ? [-iw / 2 + 1e-3, ya, zf] : [iw / 2 - 1e-3, ya, -d / 2 + E], [0, 0, s2 < 0 ? -(d - pd - E) : d - pd - E], [0, yb - ya, 0], { gi: false });
     m.face("int", [-iw / 2, ya, -d / 2 + E + 1e-3], [iw, 0, 0], [0, yb - ya, 0], { gi: false });
     m.face("int", [-iw / 2, ya + 1e-3, zf], [iw, 0, 0], [0, 0, -(d - pd - E)], { gi: false });
+    m.face("int", [-iw / 2, yb - 12e-4, -d / 2 + E], [iw, 0, 0], [0, 0, d - pd - E], { gi: false });
     const zc = -0.078, dp = d - pd - E - 0.135, fr = zc + dp / 2;
-    if (!frio) LG = [0, yb - 0.03, fr - 0.02, 0.86, 0.95, 1.05];
+    if (!frio) LG = [0, yb - 0.03, fr - 0.02, 1.1, 1, 0.86];
     if (frio) {
       const n2 = tipo === "inverse" ? 2 : 1;
       for (let i = 0; i < n2; i++) {
@@ -121,6 +124,10 @@ function geladeiraNova({ w = 0.6, h = 1.76, d = 0.65, cor = "inox", tipo = "inve
       if (tipo === "duplex") m.no("viv", [0, 0, 0], () => linha(m, ["nuggetsd", "nuggetsd"], -iw / 2 + 0.03, iw / 2 - 0.03, ya + (yb - ya) * 0.66, fr - 0.02, { hs: 0.12, dp: dp - 0.02, s: 5, dois: false }));
     } else {
       const H = yb - ya, gv = 0.2;
+      {
+        const n2 = Math.max(2, Math.round((H - gv) / 0.27));
+        forro(m, iw, ya, yb, -d / 2 + E + 2e-3, zf, { trilhos: Array.from({ length: n2 - 1 }, (_, i) => ya + gv + 8e-3 + (H - gv) * (i + 1) / n2) });
+      }
       m.caixa("gelo", [iw - 0.01, gv - 0.02, dp], [0, ya + gv / 2, zc + 0.02], { r: 8e-3, s: 2, gi: false });
       m.no("viv", [0, 0, 0], () => hortifruti(m, -iw / 2 + 0.02, iw / 2 - 0.02, ya + 0.02, zc - dp / 2 + 0.03, zc + dp / 2 - 0.02));
       m.caixa("gelo", [iw - 4e-3, 6e-3, dp], [0, ya + gv + 4e-3, zc], { r: 1e-3, gi: false });
@@ -180,7 +187,7 @@ function geladeiraNova({ w = 0.6, h = 1.76, d = 0.65, cor = "inox", tipo = "inve
     }));
     A.push({ no, e: "y", max: s * 1.75, at: n === "b" ? 0.2 : 0 });
   }
-  const p = mk(m, { lat: cor === "branca" ? bra : { cor: cor === "inox" ? "#8b8d8f" : "#232527", rug: 0.5, det: "plastico", f0: 0.05 }, corpo: CORPO[cor], pux: cor === "inox" ? inox : { cor: "#1c1d1f", rug: 0.4, met: 0.5 }, borr: { cor: "#9a9b9c", rug: 0.8 }, sulco: { cor: "#8e8d8a", rug: 0.7 }, mar: cor === "branca" ? { cor: "#3a3c3f", rug: 0.4 } : { cor: "#dfe1e3", rug: 0.3, met: 0.4 }, ...comLamp({ ...cheio(m), int: { cor: "#e9ebeb", rug: 0.32, det: "polido", dupla: 1, emi: "#eef5ff", emiI: 0.1 }, gelo: COM.gelo, vz: COM.vz }, LG) }, { dim: [w, h, d + (cor === "branca" ? 0 : 0.04)], kg: 62 });
+  const p = mk(m, { lat: cor === "branca" ? bra : { cor: cor === "inox" ? "#8b8d8f" : "#232527", rug: 0.5, det: "plastico", f0: 0.05 }, corpo: CORPO[cor], pux: cor === "inox" ? inox : { cor: "#1c1d1f", rug: 0.4, met: 0.5 }, borr: { cor: "#9a9b9c", rug: 0.8 }, sulco: { cor: "#8e8d8a", rug: 0.7 }, mar: cor === "branca" ? { cor: "#3a3c3f", rug: 0.4 } : { cor: "#dfe1e3", rug: 0.3, met: 0.4 }, ...comLamp({ ...cheio(m), ...FORRO, int: { cor: "#e9ebeb", rug: 0.32, det: "polido", dupla: 1, emi: "#eef5ff", emiI: 0.035 }, gelo: COM.gelo, vz: COM.vz }, LG) }, { dim: [w, h, d + (cor === "branca" ? 0 : 0.04)], kg: 62 });
   return luzPorta(abreFecha(p, A, { w0: 4, so: ["viv", ...so] }), LG);
 }
 function boca(m, x, z, y, r, { chama = true } = {}) {

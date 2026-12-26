@@ -31,8 +31,33 @@ var VIDEOS = [
   { id: "herois", nome: "Heróis" },
   { id: "titanic", nome: "Titanic" }
 ];
-var url = (id) => globalThis.CASA?.videos?.[id] || new URL(`../../video/${id}.mp4`, import.meta.url).href;
+var banco = () => new Promise((ok, ruim) => {
+  const r = indexedDB.open("casa-videos", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("v", { keyPath: "id", autoIncrement: true });
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => ruim(r.error);
+});
+var noBanco = async (modo, f) => {
+  const d = await banco();
+  return new Promise((ok, ruim) => {
+    const t = d.transaction("v", modo), q = f(t.objectStore("v"));
+    t.oncomplete = () => {
+      d.close();
+      ok(q?.result);
+    };
+    t.onerror = t.onabort = () => {
+      d.close();
+      ruim(t.error);
+    };
+  });
+};
+var MEUS = /* @__PURE__ */ new Map();
+var ordem = [];
+var ehMeu = (id) => /^meu_/.test(id);
+var url = (id) => MEUS.get(id)?.url || globalThis.CASA?.videos?.[id] || new URL(`../../video/${id}.mp4`, import.meta.url).href;
 var LISTA = VIDEOS.map((v) => v.id);
+var nomeDe = (id) => MEUS.get(id)?.nome || VIDEOS.find((v) => v.id === id)?.nome || "";
+var ehVideo = (p) => p === "videos" || LISTA.includes(p) || ehMeu(p);
 var Tocador = class {
   constructor() {
     this.els = [];
@@ -44,8 +69,98 @@ var Tocador = class {
     this.pronto = false;
     this.sem = /#semvideo/.test(globalThis.location?.hash || "") || !!globalThis.CASA?.semVideo;
   }
+  // no site aberto a TV só tem o que a pessoa colocar; no programa os vídeos dela já vêm junto
+  get meus() {
+    return ordem.filter((id) => MEUS.has(id)).map((id) => ({ id, nome: MEUS.get(id).nome }));
+  }
+  get prontos() {
+    return this.semProntos ? [] : VIDEOS;
+  }
+  _soMeus() {
+    if (this.semProntos) return;
+    this.semProntos = true;
+    for (let i = LISTA.length - 1; i >= 0; i--) if (!ehMeu(LISTA[i])) LISTA.splice(i, 1);
+    this.i = 0;
+  }
+  _entra(m) {
+    const id = "meu_" + m.id;
+    if (MEUS.has(id)) return id;
+    MEUS.set(id, { nome: m.nome, url: URL.createObjectURL(m.arq), n: m.id });
+    ordem.push(id);
+    LISTA.push(id);
+    return id;
+  }
+  async inicia() {
+    if (this.lidos) return this.lidos;
+    return this.lidos = (async () => {
+      if (!globalThis.programa && !globalThis.CASA?.videos) {
+        const ok = await fetch(url("jogo"), { method: "HEAD" }).then((r) => r.ok).catch(() => false);
+        if (!ok) this._soMeus();
+      }
+      try {
+        for (const m of await noBanco("readonly", (s) => s.getAll())) this._entra(m);
+      } catch {
+      }
+      this.sem = !LISTA.length;
+      if (this.els.length && LISTA.length) this._recomeca();
+      this.aoMudar?.();
+      return this;
+    })();
+  }
+  _recomeca(k = 0) {
+    this.falhas = 0;
+    this.erro = null;
+    this.sem = false;
+    this._cria();
+    const v = this.els[this.a];
+    if (!v) return;
+    this.i = Math.min(k, LISTA.length - 1);
+    v.dataset.v = LISTA[this.i];
+    v.src = url(LISTA[this.i]);
+    this._ajusta();
+  }
+  async poe(arqs) {
+    await this.inicia();
+    let n = 0, cheio = false, id0 = null;
+    for (const a of arqs) {
+      if (!/^video\//.test(a.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(a.name)) continue;
+      const m = { nome: a.name.replace(/\.[^.]+$/, "").replace(/_/g, " ").slice(0, 28), arq: a };
+      try {
+        m.id = await noBanco("readwrite", (s) => s.add({ nome: m.nome, arq: a }));
+      } catch {
+        cheio = true;
+        m.id = "t" + Math.random().toString(36).slice(2);
+      }
+      const id = this._entra(m);
+      id0 ||= id;
+      n++;
+    }
+    if (n) {
+      navigator.storage?.persist?.().catch(() => {
+      });
+      this._recomeca(LISTA.indexOf(id0));
+    }
+    return { n, id: id0, cheio };
+  }
+  async tira(id) {
+    const m = MEUS.get(id);
+    if (!m) return;
+    MEUS.delete(id);
+    ordem.splice(ordem.indexOf(id), 1);
+    const era = LISTA.indexOf(id);
+    LISTA.splice(era, 1);
+    if (typeof m.n === "number") noBanco("readwrite", (s) => s.delete(m.n)).catch(() => {
+    });
+    if (!LISTA.length) {
+      this.sem = true;
+      this.els[this.a]?.pause();
+      this.i = 0;
+    } else if (era === this.i) this._recomeca(0);
+    else if (era < this.i) this.i--;
+    setTimeout(() => URL.revokeObjectURL(m.url), 2e3);
+  }
   _cria() {
-    if (this.sem || this.els.length || typeof document === "undefined") return;
+    if (this.sem || !LISTA.length || this.els.length || typeof document === "undefined") return;
     for (let k = 0; k < 2; k++) {
       const v = document.createElement("video");
       v.muted = true;
@@ -117,12 +232,16 @@ var Tocador = class {
   proximo(id) {
     this._cria();
     if (!this.els.length) return;
-    const n = id ? LISTA.indexOf(id) : this._segue(), velho = this.els[this.a], novo = this.els[1 - this.a];
+    if (!LISTA.length) {
+      this.sem = true;
+      return;
+    }
+    const n = id ? Math.max(0, LISTA.indexOf(id)) : this._segue() % LISTA.length, velho = this.els[this.a], novo = this.els[1 - this.a];
     if (novo.dataset.v !== LISTA[n]) {
       novo.dataset.v = LISTA[n];
       novo.src = url(LISTA[n]);
     } else if (novo.currentTime > 0) novo.currentTime = 0;
-    this.i = n;
+    this.i = Math.max(0, n);
     this.a = 1 - this.a;
     velho.pause();
     velho.dataset.v = "";
@@ -177,7 +296,7 @@ var Tocador = class {
     } else this.proximo();
   }
   estado() {
-    const v = this.els[this.a], n = VIDEOS[this.i].nome;
+    const v = this.els[this.a], n = nomeDe(LISTA[this.i]);
     if (!this.uso.size) return "nenhuma TV ligada neste cômodo";
     if (this.sem) return "não consegui abrir os vídeos (erro " + (this.erro || "?") + ")";
     if (!v || v.error) return "erro " + (v?.error?.code || "?") + " em " + n;
@@ -354,7 +473,7 @@ var TelaViva = class {
     const alvo = this.on;
     this.br += (alvo - this.br) * Math.min(1, dt * 4);
     if (!alvo && this.br < 0.02) this.br = 0;
-    const video = EH_VIDEO.has(this.p);
+    const video = ehVideo(this.p);
     if (!ja) tocador.usa(this, video && alvo ? this.p : null);
     if (!ja && (this.ac < (video ? 0.032 : 0.05) || PARADA && this.t > 1.5 && this.br > 0.999)) return false;
     this.ac = 0;
@@ -892,7 +1011,7 @@ function jiboia({ comp = 0.62 } = {}) {
     const a = i / 9 * PI * 2 + r() * 0.5, L = comp * (0.45 + 0.6 * r());
     const f = (k) => {
       const q = Math.min(1, k * 3);
-      return [Math.cos(a) * (0.05 + 0.055 * q), 0.115 + 0.035 * Math.sin(q * PI * 0.7) - Math.max(0, k - 0.22) * L, Math.abs(Math.sin(a)) * (0.05 + 0.05 * q) * (Math.sin(a) < 0 ? -0.25 : 1)];
+      return [Math.cos(a) * (0.05 + 0.055 * q + 0.02 * k), Math.max(0.02 + 8e-3 * (i % 3), 0.115 + 0.035 * Math.sin(q * PI * 0.7) - Math.max(0, k - 0.22) * L), Math.abs(Math.sin(a)) * (0.05 + 0.05 * q) * (Math.sin(a) < 0 ? -0.25 : 1)];
     };
     m.tubo("talo", Array.from({ length: 10 }, (_, k) => f(k / 9)), 16e-4, { n: 26, lados: 5 });
     for (let k = 1; k < 10; k++) {
@@ -903,7 +1022,7 @@ function jiboia({ comp = 0.62 } = {}) {
       }, { nu: 6, nv: 9, gi: false, dupla: true, esc: [0.05, 0.08] }), [0.5 + r() * 0.4, H2 - a + s * 0.8, 0]);
     }
   }
-  return feito(m, { vaso: { cor: "#efece6", rug: 0.35, det: "polido" }, terra: { cor: "#2b1d14", rug: 0.98, det: "pelo" }, talo: { cor: "#5a7a3a", rug: 0.5, det: "plastico" }, folha: { cor: "#4a7a35", rug: 0.38, det: "couro", dupla: 1 }, folha2: { cor: "#9bb05a", rug: 0.38, det: "couro", dupla: 1 } }, { dim: [0.24, 0.16, 0.22], kg: 1.2, desce: comp });
+  return feito(m, { vaso: { cor: "#efece6", rug: 0.35, det: "polido" }, terra: { cor: "#2b1d14", rug: 0.98, det: "pelo" }, talo: { cor: "#5a7a3a", rug: 0.5, det: "plastico" }, folha: { cor: "#4a7a35", rug: 0.38, det: "couro", dupla: 1 }, folha2: { cor: "#9bb05a", rug: 0.38, det: "couro", dupla: 1 } }, { dim: [0.24, 0.16, 0.22], kg: 1.2, desce: 0 });
 }
 var bloco = (m, T, d, c, o = {}) => m.caixa(T, d, c, { r: o.r ?? 0.045, s: 5, L: 0.13, Ld: 0.035, gi: o.gi ?? true, disp: fofo(d, { b: o.b ?? 0.018, ruga: 35e-4, esc: 6, s: o.s ?? 2 }) });
 var vivo = (m, T, w, d, y, r = 0.05) => m.tubo(T, contorno(w, d, r, 6).map((p) => [p[0], y, p[1]]), 32e-4, { fechado: true, n: 130, lados: 7 });
@@ -1039,7 +1158,6 @@ function banqueta({ h = 0.46, cor = "#c9b79c", pe = "preto_fosco" } = {}) {
 }
 
 export {
-  VIDEOS,
   tocador,
   corLed,
   PROGRAMAS,

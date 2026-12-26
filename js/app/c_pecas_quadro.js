@@ -7,7 +7,7 @@ import {
 } from "./c_pecas_marcas.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   Molde,
   alea

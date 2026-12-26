@@ -69,7 +69,7 @@ import {
 import "./c_nucleo_tecido.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
 import "./c_luz_wasm.js";
@@ -967,7 +967,19 @@ var sala_default2 = {
   aberturas: (cena) => new Aberturas(cena),
   atrasCortina: ["P3", "post"],
   parAtual: { fun: MAT.queimado, dir: MAT.branco, tras: MAT.branco, esq: MAT.branco },
-  cortina: (mat, abre) => [["varao", varao({})], ["cort1", cortina({ id: "cort1", a: 1.33, b: Math.min(2.78, S2.W - 0.2), lado: 1, larg: 2.05, dobras: 7, seed: 2, mat, abre })], ["cort2", cortina({ id: "cort2", a: 0.06, b: 1.06, lado: -1, larg: 1.75, dobras: 7, seed: 5, mat, abre })]],
+  cortina: (mat, abre) => [["varao", varao({})], ["cort1", cortina({ id: "cort1", a: 1.33, b: Math.min(2.78, S2.W - 0.2), lado: 1, larg: 2.05, dobras: 7, seed: 2, mat, abre })], ["cort2", cortina({
+    id: "cort2",
+    a: 0.06,
+    b: 1.06,
+    lado: 1,
+    ap: [0.955, 1.255],
+    /* junta do lado oposto à dobradiça: a porta gira livre */
+    larg: 1.75,
+    dobras: 7,
+    seed: 5,
+    mat,
+    abre
+  })]],
   abas: ["estilos", "pecas", "painel", "teto", "paredes", "piso", "cortina", "portas", "luz", "energia", "dicas"],
   paredes: { fun: "Do painel", dir: "Direita", tras: "Da janela", esq: "Esquerda" },
   nomesP: { fun: "parede do painel", dir: "parede direita", tras: "parede da janela", esq: "parede esquerda" },

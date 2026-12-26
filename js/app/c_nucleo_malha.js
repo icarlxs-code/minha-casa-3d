@@ -11,7 +11,6 @@ import {
   Quaternion,
   Shape,
   ShapeUtils,
-  Vector2,
   Vector3
 } from "./c_build_three.module.js";
 
@@ -53,6 +52,8 @@ var Molde = class _Molde {
   // oficina: o operário grava cada malha pronta; aqui a mesma receita roda 'oca' e só recebe o resultado
   static banco = null;
   static grava = null;
+  static origem = null;
+  static antes = null;
   constructor(id, semente = 7) {
     this.id = id;
     this.g = /* @__PURE__ */ new Map();
@@ -73,6 +74,7 @@ var Molde = class _Molde {
     this.auto = 0;
     this.planos = [];
     this.nos = /* @__PURE__ */ new Map();
+    if (_Molde.origem) this.m.makeTranslation(..._Molde.origem);
     this.noAt = null;
     this.oco = !!_Molde.banco && _Molde.banco.some((r) => r.id === id);
   }
@@ -92,11 +94,11 @@ var Molde = class _Molde {
     if (!g) this.g.set(mat, g = { P: new Lista(Float32Array, 3072), N: new Lista(Float32Array, 3072), U: new Lista(Float32Array, 2048), I: new Lista(Uint32Array, 6144), R: new Lista(Uint32Array, 3072), W: new Lista(Float32Array, 3072) });
     return g;
   }
-  em(x, y, z, f, rot) {
+  em(x, y, z, f, rot, esc) {
     this.pilha.push(this.m.clone());
     const q = new Quaternion();
     if (rot) q.setFromEuler(new Euler(rot[0] || 0, rot[1] || 0, rot[2] || 0, "YXZ"));
-    this.m.multiply(new Matrix4().compose(V(x, y, z), q, V(1, 1, 1)));
+    this.m.multiply(new Matrix4().compose(V(x, y, z), q, esc ? V(...esc) : V(1, 1, 1)));
     f(this);
     this.m = this.pilha.pop();
     return this;
@@ -573,7 +575,7 @@ var Molde = class _Molde {
     return this;
   }
   // superfície por função f(u,v)->[x,y,z]; normal = du x dv (inv troca). dupla: tecido visto e iluminado dos dois lados
-  superficie(mat, f, { nu = 40, nv = 40, gu = 8, gv = 8, dupla = false, inv = false, esc = [1, 1], gi = true, fl = 0, giro = false, ciclo = false, off = 4e-3, furo: furo2 = null, uv0 = [0, 0] } = {}) {
+  superficie(mat, f, { nu = 40, nv = 40, gu = 8, gv = 8, dupla = false, inv = false, esc = [1, 1], gi = true, fl = 0, giro = false, ciclo = false, off = 4e-3, furo: furo2 = null, uv0 = [0, 0], uvp = null } = {}) {
     if (this.oco) {
       return this;
     }
@@ -630,7 +632,8 @@ var Molde = class _Molde {
         }
       }
       const U = i / nu * esc[0] + uv0[0], W = j / nv * esc[1] + uv0[1];
-      D.push(this._vd(g, d.P[k], d.N[k], giro ? W : U, giro ? U : W, rr, ww));
+      const q = uvp && uvp(d.P[k]);
+      D.push(this._vd(g, d.P[k], d.N[k], q ? q[0] : giro ? W : U, q ? q[1] : giro ? U : W, rr, ww));
     }
     const w = nu + 1;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
@@ -722,7 +725,7 @@ var Molde = class _Molde {
     return this;
   }
   // plano grande com mapa de luz próprio (paredes, piso, teto, painéis). normal = u x v. furos em metros [x0,y0,x1,y1] sobre u,v
-  plano(mat, o, u, v, { res = 0.035, furos = [], uv = [0, 0], camada = 0, uvm = null } = {}) {
+  plano(mat, o, u, v, { res = 0.035, furos = [], uv = [0, 0], camada = 0, uvm = null, corta = null } = {}) {
     if (this.oco) {
       return this;
     }
@@ -734,10 +737,9 @@ var Molde = class _Molde {
     const O = tp(o), A = tp(o.map((x, i) => x + u[i])), B = tp(o.map((x, i) => x + v[i]));
     const U = A.map((x, i) => x - O[i]), W = B.map((x, i) => x - O[i]), lu = Math.hypot(...U), lv = Math.hypot(...W);
     const nu = Math.max(2, Math.min(250, Math.round(lu / res) + 1)), nv = Math.max(2, Math.min(150, Math.round(lv / res) + 1));
-    let T = [[[0, 0], [lu, 0], [lu, lv]], [[0, 0], [lu, lv], [0, lv]]];
-    if (furos.length) {
-      const f = new Shape([[0, 0], [lu, 0], [lu, lv], [0, lv]].map((p) => new Vector2(...p)));
-      T = [];
+    furos = furos.map((q) => [q[0] > 1e-3 ? q[0] + 6e-4 : q[0], q[1] > 1e-3 ? q[1] + 6e-4 : q[1], q[2] < lu - 1e-3 ? q[2] - 6e-4 : q[2], q[3] < lv - 1e-3 ? q[3] - 6e-4 : q[3]]);
+    const T = [];
+    {
       const xs = [0, lu], ys = [0, lv];
       for (const q of furos) {
         xs.push(Math.max(0, q[0]), Math.min(lu, q[2]));
@@ -751,12 +753,30 @@ var Molde = class _Molde {
         T.push([[X[i], Y[j]], [X[i + 1], Y[j]], [X[i + 1], Y[j + 1]]], [[X[i], Y[j]], [X[i + 1], Y[j + 1]], [X[i], Y[j + 1]]]);
       }
     }
+    if (corta) {
+      const [ka, kb, kc] = corta, D = (p) => ka * p[0] + kb * p[1] + kc, R = [];
+      for (const t of T) {
+        const q = [];
+        for (let i = 0; i < 3; i++) {
+          const a = t[i], b = t[(i + 1) % 3], da = D(a), db = D(b);
+          if (da >= 0) q.push(a);
+          if (da >= 0 !== db >= 0) {
+            const k = da / (da - db);
+            q.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+          }
+        }
+        for (let i = 1; i + 1 < q.length; i++) R.push([q[0], q[i], q[i + 1]]);
+      }
+      T.length = 0;
+      T.push(...R);
+    }
     const n = [U[1] * W[2] - U[2] * W[1], U[2] * W[0] - U[0] * W[2], U[0] * W[1] - U[1] * W[0]], l = Math.hypot(...n);
     const P = [], N = [], V2 = [], LM = [], tri = [];
     for (const t of T) for (const [x, y] of t) {
       const s = x / lu, q = y / lv;
       const p = [0, 1, 2].map((k) => O[k] + U[k] * s + W[k] * q);
-      P.push(...p);
+      const fo = 6e-4, ds = s <= 0 ? -fo / lu : s >= 1 ? fo / lu : 0, dq = q <= 0 ? -fo / lv : q >= 1 ? fo / lv : 0;
+      P.push(...[0, 1, 2].map((k) => p[k] + U[k] * ds + W[k] * dq));
       tri.push(...p);
       N.push(n[0] / l, n[1] / l, n[2] / l);
       if (uvm) V2.push(...uvm(p));
@@ -771,7 +791,8 @@ var Molde = class _Molde {
     g.computeBoundingSphere();
     g.computeBoundingBox();
     this.planos.push({ mat, geo: g, idx: this.grades.length, camada });
-    this.grades.push({ o: O, u: U, v: W, nu, nv, tri: Float32Array.from(tri), mat, cor: [0.5, 0.5, 0.5] });
+    const m0 = 3e-3, vaz = furos.map((q) => [(q[0] + m0) / lu, (q[1] + m0) / lv, (q[2] - m0) / lu, (q[3] - m0) / lv]);
+    this.grades.push({ o: O, u: U, v: W, nu, nv, tri: Float32Array.from(tri), mat, cor: [0.5, 0.5, 0.5], ...vaz.length ? { vaz } : {} });
     return this;
   }
   // caixa que só existe para a luz (substitui detalhes)
@@ -802,6 +823,12 @@ var Molde = class _Molde {
       const i = _Molde.banco.findIndex((r2) => r2.id === this.id);
       if (i < 0) throw new Error("oficina: " + this.id);
       return _Molde.banco.splice(i, 1)[0];
+    }
+    if (_Molde.antes) {
+      const f = _Molde.antes;
+      _Molde.antes = null;
+      this.m = new Matrix4();
+      f(this);
     }
     if (!this.gP.length && this.g.size) {
       let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];

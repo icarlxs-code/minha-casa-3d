@@ -48,7 +48,7 @@ var el = (t, p = {}, ...f) => {
 };
 var TONS = ["#f1eee6", "#d8d0c2", "#b7a88f", "#8d7a66", "#c9cbcc", "#8f9499", "#55585c", "#232427", "#5c6f60", "#2f4a45", "#34506e", "#8c3b2c", "#c98a4b"];
 var LUZES = [[2700, "Aconchego"], [3e3, "Quente"], [4e3, "Neutra"], [5e3, "Fria"], [6500, "Dia"]];
-var TURMAS = [["prontos", "Projetos", ["estilos"]], ["moveis", "Móveis", ["pecas"]], ["acaba", "Acabamentos", ["piso", "paredes", "teto", "painel", "cortina", "portas"]], ["luzes", "Luz", ["luz", "energia"]], ["ajuda", "Dicas", ["dicas"]]];
+var TURMAS = [["prontos", "Projetos", ["estilos", "varanda"]], ["moveis", "Móveis", ["pecas"]], ["acaba", "Acabamentos", ["piso", "paredes", "teto", "painel", "cortina", "portas"]], ["luzes", "Luz", ["luz", "energia"]], ["ajuda", "Dicas", ["dicas"]]];
 var CLIMAS = [["Dia a dia", 1, 0.8, 4e3, null, 1], ["Aconchego", 0.35, 0.8, 2700, null, 0], ["Jantar", 0.55, 0.6, 3e3, null, 0], ["Leitura", 0.9, 1, 4e3, null, 0.8], ["Cinema", 0, 0.22, 2700, null, 0], ["Limpeza", 1.3, 1.2, 5e3, null, 1], ["Festa", 0, 1, 2700, "#a13cff", 0], ["Dormir", 0, 0.1, 2700, "#ff7a2a", 0]];
 var Painel = class {
   constructor({ abas, corpo, mem, lib, api, mini, amb }) {
@@ -68,7 +68,7 @@ var Painel = class {
     this.porta = null;
     this.par = Object.keys(this.amb.paredes)[0];
     this.fila = null;
-    this.T = [["estilos", "Decorações"], ["pecas", "Móveis e objetos"], ["painel", "Painel"], ["teto", "Teto"], ["paredes", "Paredes"], ["piso", "Piso"], ["cortina", "Cortina"], ["portas", "Portas e janela"], ["luz", "Luz"], ["energia", "Energia"], ["dicas", "Dicas"]].filter(([k]) => this.amb.abas.includes(k) && (k !== "estilos" || lib.ESTILOS.length)).map(([k, n]) => [k, this.amb.nomesAbas?.[k] || n]);
+    this.T = [["estilos", "Decorações"], ["varanda", "Varanda"], ["pecas", "Móveis e objetos"], ["painel", "Painel"], ["teto", "Teto"], ["paredes", "Paredes"], ["piso", "Piso"], ["cortina", "Cortina"], ["portas", "Portas e janela"], ["luz", "Luz"], ["energia", "Energia"], ["dicas", "Dicas"]].filter(([k]) => this.amb.abas.includes(k) && (k !== "estilos" || lib.ESTILOS.length)).map(([k, n]) => [k, this.amb.nomesAbas?.[k] || n]);
     this.at = this.T[0][0];
     this.G = TURMAS.map(([g, n, L]) => [g, n, this.T.filter(([k]) => L.includes(k))]).filter((q) => q[2].length);
     this.ult = {};
@@ -196,6 +196,15 @@ var Painel = class {
     }), "g", T === this.lib.PISOS ? "piso:" : T === this.lib.PAREDES ? "parede:" : T === this.lib.PAINEIS ? "painel:" : T === this.lib.TETOS ? "teto:" : T === this.lib.CORTINAS ? "cortina:" : ""), el("h2", { textContent: tit }), this._cores(v.c, (c, j) => this.api.muda((n) => {
       cam(n).c = c;
     }, j ? { junta: "cor" + tit } : {}), o?.cores), o?.txt ? el("p", { textContent: o.txt }) : null, ...ext];
+  }
+  v_varanda() {
+    const K = this.lib.KITS, v = this.mem.e.varanda || "atual";
+    return [el("p", { textContent: "Escolha como fica a varanda. O piso e as cores seguem o corredor." }), this._ops(K, v, (k) => {
+      this.api.muda((n) => {
+        n.varanda = k;
+      });
+      this.api.vista?.("Varanda e praia");
+    }, "g", "varanda:"), el("p", { textContent: (K[v] || K.atual).txt })];
   }
   v_piso() {
     const L = this.lib;
@@ -414,7 +423,15 @@ var Painel = class {
     } }))), el("p", { class: "mini", textContent: "Toque para colocar ou arraste para a cena. Em cima de uma peça parecida, ela é trocada." }), this._ops(T, null, (k) => this.api.poe(k), "g arr")];
   }
   v_estilos() {
-    return [el("div", { class: "fila g" }, this.lib.ESTILOS.map((s) => el("button", { class: "op", title: s.frase, "aria-pressed": String(this.mem.e.estilo === s.id), onclick: () => this.api.estilo(s) }, this._im("estilo_" + s.id, s), s.nome)))];
+    const { ESTILOS, PEDACOS: P } = this.lib, at = (this.mem.e.estilo || "").replace(/^int_(sg_\w+)$/, "mx~$1~$1~$1"), b = (s, on, f) => el("button", { class: "op", title: s.frase, "aria-pressed": String(on), onclick: f }, this._im(s.min || "estilo_" + s.id, s), s.nome), V = ESTILOS.filter((s) => !s.oculto);
+    const sub = (t) => el("b", { class: "pr-t", textContent: t }), fi = (L) => el("div", { class: "fila g" }, L.map((s) => b(s, at === s.id, () => this.api.estilo(s)))), K = V.filter((s) => s.col), O = V.filter((s) => !s.col), n1 = P ? { sala: "sala", cozinha: "cozinha", quarto: "quarto" } : null, jt = P && P.tipos.map((t) => n1[t]).join(", ").replace(/, (\w+)$/, " e $1"), cs = K.length ? this.api.casaToda?.(at) : null;
+    const topo = K.length ? [sub(jt ? jt[0].toUpperCase() + jt.slice(1) + " juntas".replace("juntas", P.tipos.includes("quarto") ? "juntos" : "juntas") : "Projetos completos"), fi(K), cs ? el("button", { class: "bt", textContent: "Levar este projeto para a casa inteira", onclick: cs }) : null, O.length ? sub("Mais projetos") : null, O.length ? fi(O) : null] : [fi(V)];
+    if (!P) return topo;
+    const p = P.partes(at), N = { sala: "Trocar só a sala", cozinha: "Trocar só a cozinha", quarto: "Trocar só o quarto" };
+    return [...topo, ...P.tipos.flatMap((t) => [sub(N[t]), el("div", { class: "fila g" }, P.opcoes(t).map((s) => b(s, p[t] === s.id && at !== "atual", () => {
+      const n = P.troca(this.mem.e.estilo, t, s.id);
+      this.api.estilo({ id: n.id, frase: s.frase, estado: n.estado });
+    })))])];
   }
   v_dicas() {
     const a = this.api.analisa();

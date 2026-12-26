@@ -199,6 +199,11 @@ function frascos({ itens = VAIDADE, w = 0.8 } = {}) {
 }
 
 export {
+  FM,
+  corpo,
+  nome,
+  macio,
+  FRASCO,
   VAIDADE,
   fileira,
   frascos

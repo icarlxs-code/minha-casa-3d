@@ -444,7 +444,7 @@ var CABIDE = {
   }
 };
 var ARMARIO = [["casaco", { c: "#8f7a5e" }], ["puffer", { c: "#1d2126" }], ["jaquetaJeans", { c: "#4a5f82" }], ["social", { c: "#e6ebf1" }], ["social", { xad: "vermelho" }], ["moletom", { c: "#83878c" }], ["calca", { c: "#2b2d33" }], ["camiseta", { c: "#1a1c20" }], ["social", { c: "#9db4cf" }], ["vestido", { c: "#7a3b3f" }], ["camiseta", { c: "#e8e6e0" }], ["calca", { c: "#a3916f" }], ["social", { xad: "azul" }], ["moletom", { c: "#29323f" }], ["camiseta", { c: "#5d6b52" }]];
-function penduradas(m, A, x0, x1, y, z, { itens = ARMARIO, s = 1, barra = "mtl", passo = null } = {}) {
+function penduradas(m, A, x0, x1, y, z, { itens = ARMARIO, s = 1, barra = "mtl", passo = null, fundo = 0 } = {}) {
   m.tubo(barra, [[x0, y, z], [x1, y, z]], 0.0125, { reto: true, lados: 24, gi: false });
   const L = { casaco: 0.098, puffer: 0.125, jaquetaJeans: 0.09, moletom: 0.092, social: 0.064, camiseta: 0.056, calca: 0.046, vestido: 0.056 };
   let x = x0 + 0.045, i = 0;
@@ -452,7 +452,15 @@ function penduradas(m, A, x0, x1, y, z, { itens = ARMARIO, s = 1, barra = "mtl",
   while (i < itens.length * 3) {
     const [t, o] = itens[(i + s * 0) % itens.length], w = passo || L[t];
     if (x + w > x1 - 0.015) break;
-    m.em(0, y, z, () => CABIDE[t](m, A, x + w / 2, i * 1.7 + s, { ...o }), [0, 0, 0]);
+    m.em(
+      0,
+      y,
+      z,
+      () => CABIDE[t](m, A, x + w / 2, i * 1.7 + s, { ...o }),
+      [0, 0, 0],
+      /* armário raso: a roupa fica de lado no cabide */
+      fundo && fundo < 0.6 ? [1, 1, fundo / 0.6] : null
+    );
     x += w + 4e-3 * r();
     i++;
   }

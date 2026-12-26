@@ -1,4 +1,44 @@
+import {
+  __export
+} from "./c_chunk-DHKZ6NEG.js";
+
 // v2/js/casa/imovel.js
+var imovel_exports = {};
+__export(imovel_exports, {
+  MINHA: () => MINHA,
+  MODELOS: () => MODELOS,
+  OPOSTA: () => OPOSTA,
+  PAREDES: () => PAREDES,
+  TIPOS: () => TIPOS,
+  apaga: () => apaga,
+  area: () => area,
+  comodo: () => comodo,
+  comp: () => comp,
+  completa: () => completa,
+  confere: () => confere,
+  cria: () => cria,
+  duplica: () => duplica,
+  gBloco: () => gBloco,
+  gParede: () => gParede,
+  gPonto: () => gPonto,
+  gVao: () => gVao,
+  guarda: () => guarda,
+  largPorta: () => largPorta,
+  lat: () => lat,
+  ligaTudo: () => ligaTudo,
+  linha: () => linha,
+  linhas: () => linhas,
+  lista: () => lista,
+  livreNa: () => livreNa,
+  monta: () => monta,
+  novo: () => novo,
+  pega: () => pega,
+  tipo: () => tipo,
+  trecho: () => trecho,
+  valida: () => valida,
+  vaosDe: () => vaosDe,
+  vizinho: () => vizinho
+});
 var PAREDES = ["fun", "dir", "tras", "esq"];
 var OPOSTA = { fun: "tras", tras: "fun", esq: "dir", dir: "esq" };
 var lat = (q) => q === "fun" || q === "tras";
@@ -510,5 +550,6 @@ export {
   apaga,
   pega,
   duplica,
-  valida
+  valida,
+  imovel_exports
 };

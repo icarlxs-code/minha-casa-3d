@@ -1,6 +1,6 @@
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 
 // v2/js/app/descreve.js
 function lugar(lib, i) {
@@ -24,6 +24,7 @@ function descreve(pa, e) {
     const w = e.paredes[q], d = lib.PAREDES?.[w.o];
     return [q, w.o === "atual" || !d ? w.c ? { ...ATUAL_PAR[q], cor: w.c } : ATUAL_PAR[q] : d.mat(w.c)];
   }))) });
+  if (pa.amb.extra) L.push(...pa.amb.extra(e, lib));
   const t = op(lib.TETOS, e.teto.o);
   L.push({ k: "teto", s: j(e.teto), modo: 6, faz: () => t.f({ c: e.teto.c }) });
   const r = lib.RODAPES?.[e.rodape.o];

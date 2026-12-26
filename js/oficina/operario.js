@@ -77,7 +77,7 @@ async function faz(q) {
   }
   if (q.t === "aquece") {
     const m2 = await base();
-    await m2.carrega(q.amb);
+    if (m2.COMODOS.some((c) => c.id === q.amb)) await m2.carrega(q.amb);
     return;
   }
   const n = q.n;
@@ -85,6 +85,7 @@ async function faz(q) {
   let m, L;
   try {
     m = await base();
+    if (!m.COMODOS.some((c) => c.id === q.amb)) throw new Error("cômodo desconhecido: " + q.amb);
     const amb = await m.carrega(q.amb);
     if (!abre.has(q.amb)) abre.set(q.amb, amb.aberturas({ itens: /* @__PURE__ */ new Map(), anims: /* @__PURE__ */ new Set(), rd: {} }));
     L = m.descreve({ lib: amb.lib, S: amb.S, amb, ab: abre.get(q.amb), lugar: (i) => m.lugar(amb.lib, i), _cortina: (ct, cs, a) => m.cortina(amb, ct, cs, a), _erro() {

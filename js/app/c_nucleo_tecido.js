@@ -91,6 +91,9 @@ var Tecido = class {
       }
       for (const o of this.presos) {
         const a = o.k * 3;
+        q[a] = p[a];
+        q[a + 1] = p[a + 1];
+        q[a + 2] = p[a + 2];
         p[a] = o.x;
         p[a + 1] = o.y;
         p[a + 2] = o.z;
@@ -145,6 +148,11 @@ var Tecido = class {
         p[a + 1] = this.chao + r;
         q[a] += (p[a] - q[a]) * 0.6;
         q[a + 2] += (p[a + 2] - q[a + 2]) * 0.6;
+      }
+      if (this.faixa) {
+        const F = this.faixa;
+        if (p[a] < F[0]) p[a] += (F[0] - p[a]) * 0.3;
+        else if (p[a] > F[1]) p[a] += (F[1] - p[a]) * 0.3;
       }
       if (this.limite) {
         const l = this.limite;

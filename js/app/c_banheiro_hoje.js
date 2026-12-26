@@ -1,17 +1,20 @@
 import {
-  M_AGUA,
-  abreFecha,
-  comAgua,
-  comAguas,
-  descarga,
-  fios,
-  jato
-} from "./c_pecas_vida.js";
+  abreFecha
+} from "./c_cozinha_movel.js";
 import {
   escreve,
   feito,
   rotula
 } from "./c_pecas_marcas.js";
+import {
+  M_AGUA,
+  comAgua,
+  comAguas,
+  comTemp,
+  descarga,
+  fios,
+  jato
+} from "./c_pecas_vida.js";
 import {
   Molde,
   alea,
@@ -259,7 +262,7 @@ function chuveiro() {
           m.em(Math.cos(a) * r, -0.062, Math.sin(a) * r, () => m.revolve("bico", [[3e-3, 0], [26e-4, -2e-3], [12e-4, -26e-4], [0, -26e-4]].reverse(), { seg: 10, gi: false }));
         }
       }
-      m.em(0, 0.074, 0, () => {
+      m.no("sel", [0, 0.074, 0], () => {
         m.caixa(B, [0.016, 0.012, 0.05], [0, 4e-3, 0.016], { r: 5e-3, s: 4, gi: false });
       });
       m.em(0, 0.034, 0.0572, () => {
@@ -279,7 +282,7 @@ function chuveiro() {
     const a = r() * 6.3, d = 0.044 * Math.sqrt(r());
     return [Math.cos(a) * d, Math.sin(a) * d, 0.036, -2.09, Math.cos(a) * d * 1.7, Math.sin(a) * d * 1.7 + 0.06];
   }, { q: 64, larg: 1e-3 }));
-  return comAgua(feito(m, { pla: pl("#f0efec", 0.22), cz: pl("#7b7f84", 0.4), bico: pl("#b9bbbd", 0.5), amr: pl("#e8c52c", 0.4), ver: pl("#2f8a4e", 0.45), pre: pl("#141516", 0.45), agua: AGUA, chuva: M_AGUA.chuva, respingo: M_AGUA.respingo }));
+  return comTemp(comAgua(feito(m, { pla: pl("#f0efec", 0.22), cz: pl("#7b7f84", 0.4), bico: pl("#b9bbbd", 0.5), amr: pl("#e8c52c", 0.4), ver: pl("#2f8a4e", 0.45), pre: pl("#141516", 0.45), agua: AGUA, chuva: M_AGUA.chuva, respingo: M_AGUA.respingo })), { chave: "sel" });
 }
 function registro() {
   const m = new Molde("reg");
@@ -486,7 +489,7 @@ function ralo(l = 0.145) {
       m.em(l * 0.24, 0, 0, () => m.extrude("fundo_preto", retangulo(l * 0.19, l * 0.045, l * 0.022), 2e-4, { b: 0, gi: false }), [-H2, 0, 0]);
     }, [0, i * PI / 4, 0]);
     m.em(0, 5e-3, 0, () => m.extrude("fundo_preto", retangulo(l * 0.16, l * 0.06, l * 0.03), 2e-4, { b: 0, gi: false }), [-H2, 0, 0.6]);
-    return feito(m, { ino: { cor: "#9b9c9c", rug: 0.38, met: 1, det: "escovado", detA: 0.8 } });
+    return feito(m, { ino: { escoa: 1, cor: "#9b9c9c", rug: 0.38, met: 1, det: "escovado", detA: 0.8 } });
   };
 }
 function frascosJanela() {

@@ -133,17 +133,504 @@ var mat = (s) => {
 };
 var RECEITAS2 = {};
 for (const l of T.trim().split("\n")) {
-  const [b, id, nome, frase, piso, par, teto, rod, painel, cort, lz, pc] = l.split("|"), [k, f, cor] = lz.split(":"), P = par.split(","), K = +k, F = +f, q = (int, k2, cor2 = null) => ({ on: true, int, k: k2, cor: cor2 });
-  (RECEITAS2[b] ||= []).push({ id, nome, frase, piso: mat(piso), paredes: Object.fromEntries(["fun", "dir", "tras", "esq"].map((q2, i) => [q2, mat(P[i])])), teto: mat(teto), rodape: mat(rod || "branco10"), ...painel ? { painel: mat(painel) } : {}, ...cort ? { cortina: mat(cort) } : {}, luz: { exp: F < 0.6 ? 0.25 : 0, g: [q(F, K), q(Math.min(1, F + 0.15), K), q(0.9, Math.min(K, 3e3)), q(0.65, Math.min(K, 3e3)), q(1, Math.min(K, b === "cozinha" || b === "banheiro" ? 4e3 : 3e3), cor || null), q(1, 2700), q(1, 6500), q(1, 4e3)] }, pecas: pc.split(" ").filter((x) => x && !/_$/.test(x)).map((x) => {
+  const [b, id, nome, frase, piso, par, teto, rod, painel, cort, lz, pc] = l.split("|"), [k, f, cor] = lz.split(":"), P2 = par.split(","), K = +k, F = +f, q = (int, k2, cor2 = null) => ({ on: true, int, k: k2, cor: cor2 });
+  (RECEITAS2[b] ||= []).push({ id, nome, frase, piso: mat(piso), paredes: Object.fromEntries(["fun", "dir", "tras", "esq"].map((q2, i) => [q2, mat(P2[i])])), teto: mat(teto), rodape: mat(rod || "branco10"), ...painel ? { painel: mat(painel) } : {}, ...cort ? { cortina: mat(cort) } : {}, luz: { exp: F < 0.6 ? 0.25 : 0, g: [q(F, K), q(Math.min(1, F + 0.15), K), q(0.9, Math.min(K, 3e3)), q(0.65, Math.min(K, 3e3)), q(1, Math.min(K, b === "cozinha" || b === "banheiro" ? 4e3 : 3e3), cor || null), q(1, 2700), q(1, 6500), q(1, 4e3)] }, pecas: pc.split(" ").filter((x) => x && !/_$/.test(x)).map((x) => {
     const [o, c, p] = x.split(":");
     return [o, c || null, ...p ? [p] : []];
   }) });
 }
 
+// v2/js/banco/colecao.js
+var N = "#70503a";
+var C = "#c8a77c";
+var P = "#1a1b1c";
+var O = "#b8935a";
+var I = "#d2d4d6";
+var B = "#b87a5c";
+var COLECAO = [
+  {
+    id: "sg_nogueira",
+    nome: "Nogueira e travertino",
+    frase: "Madeira escura, pedra quente e linho cru. A mesma nogueira sai do painel da TV e vira o balcão da cozinha.",
+    cor: ["#70503a", "#d6c7ae", "#ebe9e4"],
+    piso: "porc_claro",
+    mol: "porc_claro",
+    f: "greige",
+    b: "branco",
+    rv: "travertino",
+    i: N,
+    s: "#ddd6c8",
+    m: N,
+    pd: "travertino",
+    mt: O,
+    bc: "#cfc3ad",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "branco15",
+    pn: "ripado_nog",
+    ct: "linho_trilho",
+    k: 2700,
+    l: 0.65,
+    sala: "sofa_nuvem tap_creme centro_marm tv65 polt_madeira lat_pedestal:#d9d4ca planta_alta q_agata aran_dupla vaso_ceramica livros split_lg",
+    cama: "cam_ripa:#70503a:areia",
+    ban: "ban_calacatta"
+  },
+  {
+    id: "sg_oliva",
+    nome: "Verde-oliva e latão",
+    frase: "Armário oliva, veio de calacatta e brilho de latão só onde a mão toca. Elegante de dia e de noite.",
+    cor: ["#4b5443", "#b8935a", "#e9e7e3"],
+    piso: "espinha",
+    mol: "marmore_calacatta",
+    f: "verde#4b5443",
+    b: "branco",
+    rv: "calacatta",
+    i: "#4b5443",
+    s: "#4b5443",
+    m: N,
+    pd: "calacatta",
+    mt: O,
+    bc: "#6b6f58",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "branco15",
+    pn: "marmore_claro",
+    ct: "linho_trilho",
+    k: 2700,
+    l: 0.7,
+    sala: "sofa_cyprus tapete_grande:#cfc8bb centro_oval tv65 polt_giro_creme pend_globo3 vaso_latao arte_folha lat_gaveta planta_folha split_lg",
+    cama: "cam_canel:#6c7a6a:verde",
+    ban: "ban_verde"
+  },
+  {
+    id: "sg_noite",
+    nome: "Preto, nogueira e luz",
+    frase: "Tudo escuro e nada pesado: linhas de luz desenham o teto, a bancada e o painel.",
+    cor: ["#1c1d1f", "#70503a", "#e2b27a"],
+    piso: "porc_grafite",
+    mol: "porc_grafite",
+    f: "grafite",
+    b: "cinza",
+    rv: "nero",
+    i: "#1c1d1f",
+    s: N,
+    m: N,
+    pd: "nero",
+    mt: P,
+    bc: "#3c3e42",
+    tp: "#47494d",
+    teto: "linhas",
+    rod: "preto7",
+    pn: "liso_led",
+    ct: "blackout",
+    k: 2700,
+    l: 0.8,
+    sala: "sofa_couro tapete_liso:#47494d centro_preta tv75 soundbar95 subwoofer lat_preta q_abs_preto piso_led split_lg",
+    cama: "cam_led:#1c1d1f:grafite",
+    ban: "ban_onix"
+  },
+  {
+    id: "sg_areia",
+    nome: "Areia e carvalho",
+    frase: "Parede com textura de barro claro, carvalho e formas redondas. Silêncio para os olhos.",
+    cor: ["#d8cbb6", "#c8a77c", "#efe9de"],
+    piso: "madeira_clara",
+    mol: "porc_claro",
+    f: "textura",
+    b: "branco",
+    rv: "kitkat#eae6dc",
+    i: "#d8cbb6",
+    s: C,
+    m: C,
+    pd: "quartzo",
+    mt: O,
+    bc: "#cfc3ad",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "cor_parede",
+    pn: "baixo",
+    ct: "voal",
+    k: 3e3,
+    l: 0.8,
+    sala: "sofa_bloco tapete_redondo:#cfc8bb centro_organica:#cdbfa9 rack_oak tv55 polt_giro_creme pend_tecido vaso_ceramica planta_monstera almo_la split_lg",
+    cama: "cam_baixa:#c8a77c:areia",
+    ban: "ban_areia"
+  },
+  {
+    id: "sg_petroleo",
+    nome: "Azul-petróleo e cobre",
+    frase: "Um azul profundo de ponta a ponta, mármore claro e cobre polido. Presença de restaurante.",
+    cor: ["#23434b", "#b87a5c", "#e9e7e3"],
+    piso: "madeira_carvalho",
+    mol: "marmore_calacatta",
+    f: "azul#23434b",
+    b: "branco",
+    rv: "calacatta",
+    i: "#23434b",
+    s: "#eceae5",
+    m: N,
+    pd: "calacatta",
+    mt: B,
+    bc: "#a9694b",
+    tp: "#cfc8bb",
+    teto: "tabica",
+    rod: "branco15",
+    pn: "ripado_nog",
+    ct: "veludo",
+    k: 3e3,
+    l: 0.7,
+    sala: "sofa_encosto_couro tap_ondas centro_marm tv65 polt_giro_creme q_azul_ouro piso_curva vaso_latao lat_pedestal:#d9d4ca split_lg",
+    cama: "cam_estof:#33445c:branco",
+    ban: "ban_azul"
+  },
+  {
+    id: "sg_barro",
+    nome: "Mediterrâneo",
+    frase: "Terracota, granilite e azulejo feito à mão. Sol de fim de tarde o ano inteiro.",
+    cor: ["#b0704f", "#dcd9d2", "#c8a77c"],
+    piso: "porc_claro",
+    mol: "porc_claro",
+    f: "terracota",
+    b: "branco",
+    rv: "kitkat#c79c86",
+    i: "#b0704f",
+    s: "#eceae5",
+    m: C,
+    pd: "granilite",
+    mt: P,
+    bc: "#a3694c",
+    tp: "#a4664a",
+    teto: "madeira_ilha",
+    rod: "branco15",
+    pn: "baixo",
+    ct: "linho_varao",
+    k: 2700,
+    l: 0.8,
+    sala: "sofa_nuvem tapete_arcos centro_madeira rack_oak tv55 polt_madeira arte_sol vaso_ceramica planta_espada:#a9694b pend_tecido split_lg",
+    cama: "cam_palha:#c8a77c:branco",
+    ban: "ban_terracota"
+  },
+  {
+    id: "sg_caramelo",
+    nome: "Concreto e caramelo",
+    frase: "Cimento liso, couro cor de caramelo e preto fino. Loft de cinema, sem parecer obra.",
+    cor: ["#a7a8a8", "#9a5f38", "#1c1d1f"],
+    piso: "cimento",
+    mol: "cimento",
+    f: "cimento",
+    b: "branco",
+    rv: "cimenticio",
+    i: "#46494d",
+    s: C,
+    m: C,
+    pd: "cinza",
+    mt: P,
+    bc: "#9a5f38",
+    tp: "#8f9194",
+    teto: "trilho",
+    rod: "sem",
+    pn: "cimento",
+    ct: "lamina_preta",
+    k: 3e3,
+    l: 0.85,
+    sala: "sofa_couro tapete_degrade centro_retang tv65 polt_lounge piso_curva estante_metal q_montanha planta_alta split_lg",
+    cama: "cam_solt:#1c1d1f:grafite",
+    ban: "ban_industrial"
+  },
+  {
+    id: "sg_branco",
+    nome: "Branco de galeria",
+    frase: "Branco sobre branco, sem puxador e sem fio à vista. Quem aparece é a luz, e um quadro.",
+    cor: ["#f2f0ea", "#dcdad5", "#232427"],
+    piso: "porc_claro",
+    mol: "porc_claro",
+    f: "branco",
+    b: "branco",
+    rv: "calacatta",
+    i: "#eceae5",
+    s: "#eceae5",
+    m: C,
+    pd: "calacatta",
+    mt: I,
+    bc: "#d9d6cf",
+    tp: "#cfc8bb",
+    teto: "quadro_luz",
+    rod: "sem",
+    pn: "marmore_claro",
+    ct: "voal",
+    k: 3500,
+    l: 0.85,
+    sala: "sofa_bloco tap_ondas centro_marm tv65 polt_giro_cinza arte_tinta piso_globo vaso_branco lat_pedestal:#d9d4ca split_lg",
+    cama: "cam_estof:#e2dccf:branco",
+    ban: "ban_minimal"
+  },
+  {
+    id: "sg_vinho",
+    nome: "Vinho e nogueira",
+    frase: "Cor de vinho fosca, madeira escura e pedra clara. A casa inteira com clima de adega.",
+    cor: ["#57292e", "#70503a", "#e9e3d8"],
+    piso: "madeira_nogueira",
+    mol: "marmore",
+    f: "terracota#57292e",
+    b: "greige",
+    rv: "calacatta",
+    i: "#57292e",
+    s: N,
+    m: N,
+    pd: "calacatta",
+    mt: O,
+    bc: "#7a4043",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "nogueira",
+    pn: "nichos",
+    ct: "veludo",
+    k: 2700,
+    l: 0.65,
+    sala: "sofa_cyprus tapete_borda centro_oval tv65 polt_lounge aran_dupla caixa_estante livros vaso_latao q_agata split_lg",
+    cama: "cam_palha:#70503a:terracota",
+    ban: "ban_calacatta"
+  },
+  {
+    id: "sg_jardim",
+    nome: "Jardim de inverno",
+    frase: "Sálvia, carvalho e verde vivo em cada canto. A planta faz parte do projeto, não é enfeite.",
+    cor: ["#8b9883", "#c8a77c", "#5d6f5b"],
+    piso: "madeira_carvalho",
+    mol: "porc_claro",
+    f: "verde#a9b3a0",
+    b: "branco",
+    rv: "kitkat#93a08a",
+    i: "#8b9883",
+    s: C,
+    m: C,
+    pd: "quartzo",
+    mt: O,
+    bc: "#6b7a66",
+    tp: "#5d6a58",
+    teto: "ripado",
+    rod: "madeira",
+    pn: "baixo",
+    ct: "linho_trilho",
+    k: 3e3,
+    l: 0.85,
+    sala: "sofa_apex tapete_liso:#cfc8bb centro_madeira rack_oak tv55 musgo planta_monstera planta_alta planta_jiboia polt_madeira pend_tecido split_lg",
+    cama: "cam_ripa:#c8a77c:verde",
+    ban: "ban_jardim"
+  },
+  {
+    id: "sg_contraste",
+    nome: "Carvalho e preto",
+    frase: "Madeira clara embaixo, preto em cima e uma pedra só ligando tudo. Moderno sem ficar frio.",
+    cor: ["#c8a77c", "#1c1d1f", "#f2f0ea"],
+    piso: "porc_cinza",
+    mol: "porc_cinza",
+    f: "preto",
+    b: "branco",
+    rv: "nero",
+    i: C,
+    s: "#1c1d1f",
+    m: C,
+    pd: "nero",
+    mt: P,
+    bc: "#1d1e20",
+    tp: "#8f9194",
+    teto: "linhas",
+    rod: "preto7",
+    pn: "ripado_preto",
+    ct: "rolo_preto",
+    k: 3e3,
+    l: 0.85,
+    sala: "sofa_apex tapete_blocos centro_preta tv65 polt_giro_cinza arte_grade piso_led lat_preta planta_espada:#2a2b2d split_lg",
+    cama: "cam_solt:#1c1d1f:grafite",
+    ban: "ban_preto"
+  },
+  {
+    id: "sg_rose",
+    nome: "Argila rosada",
+    frase: "Tom de pele, travertino e curvas suaves. Delicado, quente e muito fotogênico.",
+    cor: ["#c9a79a", "#d6c7ae", "#f1ece4"],
+    piso: "porc_claro",
+    mol: "porc_claro",
+    f: "terracota#c9a79a",
+    b: "branco",
+    rv: "travertino",
+    i: "#c2a094",
+    s: "#e9e2d8",
+    m: C,
+    pd: "travertino",
+    mt: O,
+    bc: "#b98f80",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "branco10",
+    pn: "baixo",
+    ct: "voal",
+    k: 2700,
+    l: 0.8,
+    sala: "sofa_nuvem tapete_redondo:#cfc8bb centro_organica:#cdbfa9 rack_branco tv55 polt_giro_creme esp_organico arte_arcos vaso_ceramica pend_globo planta_mesa split_lg",
+    cama: "cam_canel:#e2dccf:branco",
+    ban: "ban_rosa"
+  },
+  {
+    id: "sg_cinema",
+    nome: "Cinema e jantar",
+    frase: "Tela de 85, som em volta e balcão de bar iluminado. Apagou a luz, virou sessão.",
+    cor: ["#46484c", "#1c1d1f", "#e2b27a"],
+    piso: "madeira_cinza",
+    mol: "porc_grafite",
+    f: "preto",
+    b: "grafite",
+    rv: "cimenticio#6d7074",
+    i: "#46494d",
+    s: "#46494d",
+    m: N,
+    pd: "nero",
+    mt: P,
+    bc: "#8d8c89",
+    tp: "#47494d",
+    teto: "cinema",
+    rod: "preto7",
+    pn: "liso_led",
+    ct: "blackout",
+    k: 2700,
+    l: 0.75,
+    sala: "sofa_retratil:#8e9094 tapete_grande:#8f9194 tv85 soundbar95 subwoofer lat_preta assistente q_ondas piso_led split_lg",
+    cama: "cam_led:#1c1d1f:grafite",
+    ban: "ban_noite"
+  },
+  {
+    id: "sg_neon",
+    nome: "Gamer de luxo",
+    frase: "Setup completo de frente para o sofá e luz violeta que acompanha a bancada da cozinha.",
+    cor: ["#2a2b2f", "#7a5cff", "#b9babc"],
+    piso: "porc_grafite",
+    mol: "porc_grafite",
+    f: "grafite",
+    b: "cinza",
+    rv: "nero",
+    i: "#1c1d1f",
+    s: "#46494d",
+    m: N,
+    pd: "nero",
+    mt: P,
+    bc: "#2b2c30",
+    tp: "#47494d",
+    teto: "linhas",
+    rod: "aluminio",
+    pn: "hexa",
+    ct: "rolo_preto",
+    k: 4e3,
+    l: 0.8,
+    led: "#7a5cff",
+    sala: "mesa_gamer monitor34 teclado mouse pc_gamer gamer_alta tv65 ps5 sofa_apex tapete_liso:#47494d hexagonos barra_led split_lg",
+    cama: "cam_led:#1c1d1f:grafite",
+    ban: "ban_noite"
+  },
+  {
+    id: "sg_costa",
+    nome: "Costa moderna",
+    frase: "Azul de maré, madeira lavada e linho. Fresco como janela aberta.",
+    cor: ["#8fb0bd", "#e9e3d8", "#8d857b"],
+    piso: "madeira_cinza",
+    mol: "porc_claro",
+    f: "azul#9fb8c4",
+    b: "branco",
+    rv: "kitkat#8fb7c4",
+    i: "#7f9eab",
+    s: "#eceae5",
+    m: C,
+    pd: "quartzo",
+    mt: I,
+    bc: "#8fa6b0",
+    tp: "#cfc8bb",
+    teto: "ripado",
+    rod: "branco15",
+    pn: "baixo",
+    ct: "voal",
+    k: 3500,
+    l: 0.9,
+    sala: "sofa_bloco tapete_onda centro_madeira rack_oak tv55 q_ondas polt_madeira almo_marinho vent_madeira planta_folha split_lg",
+    cama: "cam_ripa:#c8a77c:azul",
+    ban: "ban_mar"
+  },
+  {
+    id: "sg_hotel",
+    nome: "Cobertura cinco estrelas",
+    frase: "Greige, mármore com veio dourado e luz só nas bordas. Chegar em casa parece fazer check-in.",
+    cor: ["#b9ae9f", "#e6e4e0", "#b8935a"],
+    piso: "marmore_calacatta",
+    mol: "marmore_calacatta",
+    f: "greige",
+    b: "greige",
+    rv: "calacatta",
+    i: "#b9ae9f",
+    s: "#b9ae9f",
+    m: N,
+    pd: "calacatta",
+    mt: O,
+    bc: "#cfc3ad",
+    tp: "#cfc8bb",
+    teto: "sanca_aberta",
+    rod: "cor_parede",
+    pn: "moldura_led",
+    ct: "veludo",
+    k: 2700,
+    l: 0.65,
+    sala: "sofa_cyprus tapete_grande:#cfc8bb centro_marm tv75 polt_giro_creme pend_globo3 lat_pedestal:#d9d4ca vaso_latao arte_tinta aran_disco split_lg",
+    cama: "cam_estof:#b9ae9f:branco",
+    ban: "ban_calacatta"
+  }
+];
+var V = (x) => {
+  const [o, c] = x.split("#");
+  return { o, c: c ? "#" + c : null };
+};
+var PC = (t) => t.split(" ").map((x) => {
+  const [o, c, a] = x.split(":");
+  return [o, c || null, ...a ? [a] : []];
+});
+var LZ = (g, k = 1) => ({ exp: 0, g: [[g.l * k, g.k], [Math.min(1, g.l * k + 0.15), g.k], [0.9, g.k], [0.65, Math.min(3e3, g.k)], [1, g.k, g.led || null], [1, 2700], [1, 6500], [1, 4e3]].map(([int, k2, cor = null]) => ({ on: true, int, k: k2, cor })) });
+var esc = (c) => {
+  const n = parseInt(c.slice(1), 16);
+  return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 < 95;
+};
+var ARM = /^(gab|arm|ar_|tq_|gr_|pc_ripa|cri|clo|pq|banc_e|nichos_p|ponte)/;
+var MET = /^(box|duc|toalheiro|pap_|termico|kit_pia|ganchos|esp_moldura)/;
+var veste = (r, g, mol) => {
+  if (!r) return null;
+  const pd = (o) => /^(kitkat|metro|calacatta|travertino|marmore|nero|quadrado|granilite|porcelanato|cimenticio|concreto|tijolo)/.test(o);
+  return {
+    ...r,
+    piso: V(mol ? g.mol : g.piso),
+    paredes: Object.fromEntries(Object.entries(r.paredes).map(([k, v]) => [k, pd(v.o) ? V(g.rv) : k === "fun" ? V(g.f) : V(g.b)])),
+    teto: r.teto,
+    rodape: pd(r.paredes.fun?.o || "") ? r.rodape : V(g.rod),
+    luz: LZ(g, 1.25),
+    pecas: r.pecas.map(([o, c, a]) => MET.test(o) ? [o, g.mt, ...a ? [a] : []] : ARM.test(o) ? [o, /^gab/.test(o) ? g.i : g.s, ...a ? [/_(ouro|preto|cobre)$/.test(a) ? g.pd + a.match(/_\w+$/)[0] : g.pd] : []] : /^nicho_box/.test(o) ? [o, null, g.pd] : /^tap(ete)?_(liso|redondo|felpa)|passadeira/.test(o) ? [o, g.tp] : [o, c, ...a ? [a] : []])
+  };
+};
+function poeColecao(T3) {
+  const acha = (t, i) => T3[t]?.find((r) => r.id === i) || T3[t]?.[0], novo = Object.fromEntries(Object.keys(T3).map((t) => [t, []])), AC = [];
+  for (const g of COLECAO) {
+    const x = { id: g.id, nome: g.nome, frase: g.frase, col: 1 }, pa = (f, b = g.b) => ({ fun: V(f), dir: V(b), tras: V(b), esq: V(b) }), ge = { ...x, piso: V(g.piso), teto: V(g.teto), rodape: V(g.rod), cortina: V(g.ct), luz: LZ(g) }, px = esc(g.i) ? "#17181a" : "#eeedea", bal = [g.i === N || g.m === g.i ? "pen_ilha" : g.pn === "marmore_claro" || g.pn === "moldura_led" ? "pen_bar" : "pen_ilha", g.i, g.pd];
+    novo.sala.push({ ...ge, paredes: pa(g.f), painel: V(g.pn), pecas: PC(g.sala) });
+    novo.cozinha.push({ ...ge, piso: V(g.mol), paredes: pa(g.rv), luz: LZ(g, 1.2), balcao: bal, banco: g.bc, pecas: [["bal_212", g.i, g.pd], [esc(g.s) && g.s !== N ? "aer_212vidro" : "aer_212", g.s], [esc(g.i) ? "gel_preta" : "gel_inox"], ["aer_gel", g.s], ["cafeteira", px], [g.m === N ? "prat_nog" : "ervas"], ["facas"], ["fruteira"], ["passadeira", g.tp], ["lix_sensor", px]] });
+    novo.quarto.push({ ...ge, paredes: pa(g.f), luz: LZ(g, 0.9), pecas: [...PC(g.cama), [esc(g.s) ? "gr_vidro" : "gr_espelho", g.s], ["cri_susp", g.m], ["aran_globo"], ["tapete_liso", g.tp], [{ sg_costa: "q_ondas", sg_vinho: "q_agata", sg_noite: "q_abs_preto", sg_barro: "arte_sol", sg_jardim: "arte_folha" }[g.id] || "arte_montes"], ["tv50"], ["split_lg"]] });
+    const o = { banheiro: g.ban, lavanderia: esc(g.i) ? "lav_grafite" : "lav_clara", closet: esc(g.s) ? "clo_preto" : g.m === C ? "clo_carvalho" : "clo_espelho", escritorio: g.id === "sg_neon" ? "esc_stream" : g.m === N ? "esc_nogueira" : "esc_claro", corredor: esc(g.i) ? "cor_hotel" : "cor_galeria", varanda: g.id === "sg_jardim" ? "var_verde" : esc(g.s) ? "var_preta" : "var_gourmet" };
+    for (const t in o) if (T3[t]?.length) novo[t].push({ ...veste(acha(t, o[t]), g, /banheiro|lavanderia|varanda/.test(t)), ...x, ...t === "closet" || t === "escritorio" ? { cortina: V(g.ct) } : {} });
+    AC.push({ ...x, cor: g.cor, sala: g.id, cozinha: g.id, quarto: g.id, ...Object.fromEntries(Object.keys(o).map((t) => [t, g.id])), balcao: bal, banco: g.bc });
+  }
+  for (const t in novo) T3[t] = [...novo[t], ...T3[t]];
+  return AC;
+}
+
 // v2/js/banco/extras.js
 var T2 = {};
 for (const b of /* @__PURE__ */ new Set([...Object.keys(RECEITAS), ...Object.keys(RECEITAS2)])) T2[b] = [...RECEITAS[b] || [], ...RECEITAS2[b] || []];
+var CASA = poeColecao(T2);
 var ACABAMENTOS = [
+  ...CASA,
   { id: "claro", nome: "Claro e amplo", cor: ["#f2f0ea", "#d9c7a4", "#ffffff"], sala: "claro", cozinha: "minimal", banheiro: "ban_minimal", quarto: "qua_branco", lavanderia: "lav_clara", corredor: "cor_espelho", varanda: "var_leitura", escritorio: "esc_claro", closet: "clo_branco", balcao: ["pen_ilha", "#eceae5", "quartzo"], banco: "#cfc3ad" },
   { id: "japandi", nome: "Japandi", cor: ["#e8e0d2", "#c8a77c", "#8b9883"], sala: "japandi", cozinha: "coz_carvalho", banheiro: "ban_areia", quarto: "qua_japandi", lavanderia: "lav_clara", corredor: "cor_guarda", varanda: "var_leitura", escritorio: "esc_claro", closet: "clo_carvalho", balcao: ["pen_ilha", "#c8a77c", "quartzo"], banco: "#cfc3ad" },
   { id: "grafite", nome: "Grafite e nogueira", cor: ["#46494d", "#70503a", "#b9babc"], sala: "grafite", cozinha: "grafite", banheiro: "ban_noite", quarto: "qua_grafite", lavanderia: "lav_grafite", corredor: "cor_escuro", varanda: "var_preta", escritorio: "esc_nogueira", closet: "clo_preto", balcao: ["pen_ilha", "#46494d", "nero"], banco: "#3c3e42" },
@@ -155,10 +642,33 @@ var ACABAMENTOS = [
   { id: "americana", nome: "Americana", cor: ["#eceae5", "#5b4030", "#b9ae9f"], sala: "americana", cozinha: "coz_americana", banheiro: "ban_americano", quarto: "qua_americano", lavanderia: "lav_clara", corredor: "cor_galeria", varanda: "var_gourmet", escritorio: "esc_nogueira", closet: "clo_branco", balcao: ["pen_ilha", "#eceae5", "granito"], banco: "#8d8c89" }
 ];
 var uma = (b, id) => (T2[b] || []).find((r) => r.id === id);
-var soma = (zonas) => ACABAMENTOS.map((a) => {
-  const s = uma("sala", a.sala), k = uma("cozinha", a.cozinha), q = uma("quarto", a.quarto), tem = (t) => zonas.some((z) => z.tipo === t), base = tem("sala") ? s : q || s, piso = base.piso.o === "carpete" ? { o: "porc_grafite", c: null } : base.piso, sala = [...s.pecas], Z = { sala, cozinha: k.pecas, quarto: q.pecas.filter((p) => !tem("sala") || !/^(split|tv)/.test(p[0]) && !sala.some((x) => x[0] === p[0])) };
-  return { ...base, id: "int_" + a.id, nome: a.nome, frase: base.frase, piso, revest: k.paredes.fun, zonas: Z, pecas: [], balcao: a.balcao, banqueta: [a.balcao[0] === "pen_ilha" ? "banq_alta" : "banq_bar", a.banco] };
-});
+var PAR = { cinema: "grafite", gamer: "coz_preta", tech: "minimal", hotel: "coz_italiana", japandi: "coz_carvalho", grafite: "grafite", verde: "floresta", claro: "minimal", loft: "industrial", flex: "coz_compacta", americana: "coz_americana", terra: "terracota", marinho: "coz_marinho", escandinava: "coz_carvalho", preto_branco: "coz_preta", biblioteca: "coz_concreto", jogos: "azul", torcedor: "grafite", marmore_latao: "coz_italiana", litoral: "coz_grega", tropical: "salvia", trabalho: "coz_carvalho", festa: "chef", cinza_moderno: "torre" };
+var PARQ = { cinema: "qua_cinema", gamer: "qua_gamer", torcedor: "qua_torcedor", litoral: "qua_praia", hotel: "qua_casal", verde: "qua_verde", biblioteca: "qua_marinho", jogos: "qua_gamer" };
+var PEDRA = /^(kitkat|metro|calacatta|travertino|marmore|nero|quadrado|granilite|porcelanato|cimenticio|concreto)/;
+var soma = (zonas) => {
+  const tem = (t) => zonas.some((z) => z.tipo === t);
+  const junta = (id, nome, frase, s, k, q, a) => {
+    const base = tem("sala") ? s : q || s, piso = base.piso.o === "carpete" ? { o: "porc_grafite", c: null } : base.piso, sala = [...s.pecas], Z = { sala, cozinha: k.pecas, quarto: q.pecas.filter((p) => !tem("sala") || !/^(split|tv)/.test(p[0]) && !sala.some((x) => x[0] === p[0])) }, b = k.pecas.find((p) => /^bal/.test(p[0])) || [], bal = a?.balcao || k.balcao || ["pen_ilha", b[1] || "#eceae5", b[2] || "quartzo"];
+    return { ...base, id, nome, frase, piso, revest: a ? k.paredes.fun : Object.values(k.paredes).find((p) => PEDRA.test(p.o)) || k.paredes.fun, zonas: Z, pecas: [], balcao: bal, banqueta: [bal[0] === "pen_ilha" ? "banq_alta" : "banq_bar", a?.banco || k.banco || "#cfc3ad"], min: s.col ? "int/estilo_" + s.id : tem("sala") ? "estilo_" + s.id : null };
+  };
+  const mistura = (is, ik, iq) => {
+    const s = uma("sala", is), k = uma("cozinha", ik), q = uma("quarto", iq) || uma("quarto", "qua_grafite");
+    if (!s || !k) return null;
+    return junta(["mx", is, ik, q.id].join("~"), s.nome, s.frase, s, k, q, null);
+  };
+  const parQ = (is) => /^sg_/.test(is) && is || PARQ[is] || ACABAMENTOS.find((a) => a.sala === is)?.quarto || "qua_grafite";
+  const L = [...ACABAMENTOS.map((a) => ({ ...junta("int_" + a.id, a.nome, uma("sala", a.sala).frase, uma("sala", a.sala), uma("cozinha", a.cozinha), uma("quarto", a.quarto), a), oculto: 1 })), ...T2.sala.map((s) => mistura(s.id, s.col ? s.id : PAR[s.id] || "minimal", parQ(s.id)))];
+  L.partes = (id) => {
+    const m = /^mx~(.+?)~(.+?)~(.+)$/.exec(id || "");
+    if (m) return { sala: m[1], cozinha: m[2], quarto: m[3] };
+    const a = ACABAMENTOS.find((a2) => "int_" + a2.id === id) || ACABAMENTOS[0];
+    return { sala: a.sala, cozinha: a.cozinha, quarto: a.quarto };
+  };
+  L.tipos = [...new Set(zonas.map((z) => z.tipo))].filter((t) => /^(sala|cozinha|quarto)$/.test(t));
+  L.opcoes = (t) => T2[t];
+  L.mistura = (p) => mistura(p.sala, p.cozinha, p.quarto);
+  return L;
+};
 function receitas(base, c = null) {
   if (c?.zonas?.length) return soma(c.zonas);
   if (base === "lavanderia" || base === "deposito") return T2.lavanderia || [];

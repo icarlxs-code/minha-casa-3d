@@ -6,15 +6,17 @@ import {
   pilhaDe
 } from "./c_pecas_roupas.js";
 import {
-  M_AGUA,
-  abreFecha,
-  jato
-} from "./c_pecas_vida.js";
+  abreFecha
+} from "./c_cozinha_movel.js";
 import {
   escreve,
   feito,
   marca
 } from "./c_pecas_marcas.js";
+import {
+  M_AGUA,
+  jato
+} from "./c_pecas_vida.js";
 import {
   Molde,
   alea,
@@ -391,7 +393,7 @@ function ralo() {
   const m = new Molde("ralo_l");
   m.caixa("ino", [0.1, 4e-3, 0.1], [0, 2e-3, 0], { r: 1e-3 });
   for (let i = 0; i < 6; i++) m.caixa("fu", [0.072, 6e-4, 5e-3], [0, 42e-4, -0.03 + i * 0.012], { r: 2e-4, gi: false });
-  return feito(m, { ino: { cor: "#b4b5b6", rug: 0.35, met: 1, det: "escovado" }, fu: { cor: "#0c0d0e", rug: 0.9 } });
+  return feito(m, { ino: { escoa: 1, cor: "#b4b5b6", rug: 0.35, met: 1, det: "escovado" }, fu: { cor: "#0c0d0e", rug: 0.9 } });
 }
 
 export {

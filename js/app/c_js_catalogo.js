@@ -21,7 +21,7 @@ import {
 import {
   MAT,
   comMats
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   CAM
 } from "./c_luz_motor.js";
@@ -61,6 +61,7 @@ var Lu = () => import("./luzes.js");
 var De = () => import("./decor.js");
 var Es = () => import("./estofados.js");
 var Cx = () => import("./caixas.js");
+var Ut = () => import("./utilidades.js");
 var CATS = [{ id: "tv", nome: "TV e projetor", icone: "tv" }, { id: "jogos", nome: "Videogame e PC", icone: "jogo" }, { id: "som", nome: "Som e automação", icone: "som" }, { id: "clima", nome: "Ar e ventilador", icone: "ar" }, { id: "sofa", nome: "Sofás", icone: "sofa" }, { id: "poltrona", nome: "Poltronas e cadeiras", icone: "poltrona" }, { id: "mesa", nome: "Mesas", icone: "mesa" }, { id: "rack", nome: "Racks e estantes", icone: "rack" }, { id: "tapete", nome: "Tapetes", icone: "tapete" }, { id: "luz", nome: "Luminárias", icone: "luz" }, { id: "led", nome: "LED e gamer", icone: "led" }, { id: "quadro", nome: "Quadros e espelhos", icone: "quadro" }, { id: "planta", nome: "Plantas e vasos", icone: "planta" }, { id: "objeto", nome: "Objetos", icone: "objeto" }, ...CATS_COMIDA];
 var CAT = {};
 var AMB = ["sala", "quarto", "escritorio"];
@@ -105,17 +106,30 @@ p("caixa_teto", "Caixa de som embutida no teto", "som", "caixateto", [0.222, 0.0
 p("assistente", "Alexa Echo Dot", "som", "assistente", [0.145, 0.14, 0.145], 1, "mesa", "Toque nela para conversar: acende a luz, liga a TV e toca as suas músicas. Deixe 20 cm longe da parede para ouvir melhor você.", async (o = {}) => (await Mo()).assistente(o.c ? { cor: o.c } : {}), { cores: cor("Grafite #26282b", "Branco #d9d8d4", "Azul #33475e"), W: 15, plug: 10, bocas: 1, cabo: 1.5, rede: true, estilos: ["tech", "todos"] });
 p("relogio_digital", "Relógio digital de mesa", "som", "decor", [0.19, 0.075, 0.045], 0.3, "mesa", "Mostra a hora de verdade.", async (o = {}) => (await De()).relogioDigital(o.c ? { cor: o.c } : {}), { W: 3, plug: 10, bocas: 1, cabo: 1.2, cores: cor("Preto #1a1b1d", "Cinza #8d9094", "Branco #deddd8"), estilos: ["tech", "minimal"] });
 p("robo", "Robô aspirador", "som", "robo", [0.34, 0.102, 0.34], 3.5, "chao", "Precisa de 10 cm livres embaixo dos móveis para passar.", async (o = {}) => (await Mo()).robo(o.c ? { cor: o.c } : {}), { cores: cor("Preto #1b1c1e", "Branco #e4e3df"), W: 35, plug: 10, bocas: 1, cabo: 1.2, estilos: ["tech", "ape"] });
+p("robo_torre", "Robô que se esvazia sozinho", "som", "robo", [0.344, 0.354, 0.545], 7.2, "chao", "Volta para a torre, descarrega a sujeira e recarrega. Você só troca o saco a cada dois meses.", async (o = {}) => (await Ut()).roboTorre(o.c ? { cor: o.c } : {}), { cores: cor("Branco #e8e7e3", "Preto #1b1c1e"), W: 60, plug: 10, bocas: 1, cabo: 1.3, estilos: ["tech", "ape"] });
+p("aspirador", "Aspirador vertical sem fio Electrolux", "som", "aspirador", [0.265, 1.145, 0.2], 3.6, "chao", "Fica em pé na base, sempre carregado. O copo é transparente: dá para ver quando esvaziar.", async (o = {}) => (await Ut()).aspirador(o.c ? { cor: o.c } : {}), { cores: cor("Azul #23406b", "Vermelho #8d1f1c", "Grafite #2b2d31", "Branco #e6e5e1"), W: 25, plug: 10, bocas: 1, cabo: 1.4, estilos: ["todos"] });
+p("vaporizador", "Vaporizador de roupas de pé", "som", "vaporizador", [0.4, 1.5, 0.28], 4.4, "chao", "Desamassa a roupa no cabide, sem tábua. Usa 1.500 W: ligue sozinho na tomada.", async (o = {}) => (await Ut()).vaporizador(o.c ? { cor: o.c } : {}), { cores: cor("Branco #e6e4df", "Verde #8ea39a", "Grafite #33363a"), W: 1500, plug: 10, bocas: 1, cabo: 1.8 });
+p("recarga", "Carregador sem fio 3 em 1", "som", "decor", [0.15, 0.185, 0.085], 0.6, "mesa", "Celular, relógio e fone num lugar só, com um cabo só.", async () => (await Ut()).recarga(), { W: 25, plug: 10, bocas: 1, cabo: 1.2, estilos: ["tech", "ape"] });
+p("fonte_mesa", "Fonte de água de mesa", "objeto", "fonte", [0.276, 0.242, 0.276], 2.8, "mesa", "A água corre de uma taça para a outra. Ligue para ver.", async (o = {}) => (await Ut()).fonte(o.c ? { cor: o.c } : {}), { cores: cor("Ardósia #4a4c4d", "Areia #b7a98f", "Branco #dcd9d2"), W: 5, plug: 10, bocas: 1, cabo: 1.4, liga: ["Ligar a água", "Desligar a água"], bits: ["Taça de cima", "Taça do meio", "Taça de baixo"], estilos: ["todos"] });
+p("relogio_parede", "Relógio de parede de madeira", "quadro", "relogio", [0.36, 0.36, 0.03], 1.1, "parede", "Aro de madeira e ponteiro fino. Anda na hora certa.", async (o = {}) => (await Ut()).relogio(o.c ? { cor: o.c } : {}), { y0: 1.8, cores: cor("Nogueira #70503a", "Carvalho #c8a77c", "Preto #2a2827"), estilos: ["todos"] });
 p("split_lg", "Ar LG Dual Inverter 9.000 BTU", "clima", "ar", [0.837, 0.308, 0.21], 8.7, "parede", "Compressor inverter: gasta menos ficando ligado direto do que ligando e desligando.", async () => (await Mo()).split({ marca: "lg" }), { y0: 2.17, W: 780, plug: 20, bocas: 1, cabo: 1, frente: 1.2, precisa: { fixacao: "suporte", tomada: "exclusiva", dreno: true }, estilos: ["todos"] });
 p("split", "Ar Samsung Digital Inverter 9.000 BTU", "clima", "ar", [0.82, 0.299, 0.225], 9.5, "parede", "9.000 BTU chegam para esta sala. Pede circuito só dele, de 20 A, e saída para o dreno.", async () => (await Mo()).split(), { y0: 2.17, W: 820, plug: 20, bocas: 1, cabo: 1, frente: 1.2, precisa: { fixacao: "suporte", tomada: "exclusiva", dreno: true }, estilos: ["todos"] });
 p("vent_mondial", "Ventilador Mondial Super Power 40 cm", "clima", "ventilador", [0.45, 0.625, 0.4], 2.5, "chao", "Seis pás e 140 W. Aponte para a cortina e veja o tecido responder.", async (o = {}) => (await At()).ventilador({ id: "vmon", d: 0.45, h: 0.625, marcaN: "mondial", cubo: "cromo", cor: o.c ? { cor: o.c, rug: 0.24, det: "polido", f0: 0.05 } : null }), { cores: cor("Preto #0d0d0e", "Branco #e9e8e4"), W: 140, plug: 10, bocas: 1, cabo: 1.5, estilos: ["todos"] });
 p("vent_arno", "Ventilador de coluna Arno 40 cm", "clima", "ventilador", [0.45, 1.3, 0.45], 4.6, "chao", "De pé, sopra na altura de quem está no sofá.", async (o = {}) => (await At()).ventilador({ id: "varn", d: 0.44, h: 0.62, coluna: 0.68, marcaN: "arno", grade: "raios", cor: o.c ? { cor: o.c, rug: 0.26, det: "polido", f0: 0.05 } : null }), { cores: cor("Preto #0d0d0e", "Branco #e9e8e4"), W: 126, plug: 10, bocas: 1, cabo: 1.5, estilos: ["todos"] });
 p("ar_portatil", "Climatizador portátil", "clima", "ar", [0.451, 0.7, 0.36], 24, "chao", "Sem obra: a mangueira sai pela janela. Faz mais barulho que o split.", async () => (await Es()).real("ar_portatil"), { credito: "abo", W: 1100, plug: 20, bocas: 1, cabo: 1.8, frente: 0.4 });
+p("vent_torre", "Ventilador de torre", "clima", "ventilador", [0.296, 0.95, 0.296], 4.2, "chao", "Fino e sem pá aparente: cabe no canto e vai girando de um lado para o outro.", async (o = {}) => (await Ut()).torreVento(o.c ? { cor: o.c } : {}), { cores: cor("Preto #1a1b1e", "Branco #e6e5e1"), W: 55, plug: 10, bocas: 1, cabo: 1.6, estilos: ["tech", "ape"] });
+p("purif_ar", "Purificador de ar", "clima", "purificador_ar", [0.23, 0.423, 0.23], 3.4, "chao", "Filtra poeira, pólen e pelo. O anel fica azul quando o ar está limpo.", async (o = {}) => (await Ut()).purifAr(o.c ? { cor: o.c } : {}), { cores: cor("Branco #eceae5", "Preto #1b1c1e"), W: 38, plug: 10, bocas: 1, cabo: 1.6, estilos: ["todos"] });
 p("umidificador", "Umidificador de ar", "clima", "umidificador", [0.143, 0.216, 0.143], 1.6, "mesa", "Deixe a pelo menos 1 m da TV e do videogame: a névoa é água.", async (o = {}) => (await Mo()).umidificador(o.c ? { cor: o.c } : {}), { cores: cor("Branco #e9e6df", "Preto #26272a", "Verde #8f9c86"), W: 25, plug: 10, bocas: 1, cabo: 1.5, estilos: ["todos"] });
-for (const [k, n, d, t] of [["vent_madeira", "Ventilador de teto em madeira", [1.14, 0.35, 1.14], "Pás de madeira clara: refresca e decora."], ["vent_preto", "Ventilador de teto preto com luz", [1.07, 0.3, 1.07], "Compacto: folga de 50 cm até as paredes."], ["vent_reto", "Ventilador de teto 1,32 m", [1.32, 0.41, 1.32], "Move mais ar girando devagar, com menos ruído."]]) p(k, n, "clima", "ventteto", d, 6, "teto", t + " Com o teto a 2,47 m, prefira haste curta: as pás devem ficar a 2,20 m ou mais.", async () => (await Es()).real(k, {}, [{ tipo: 2, g: 0, p: [0, -d[1] - 0.02, 0], c: [0.9, 0.9, 0.9], r: 0.06 }]), { credito: "abo", W: 65, lm: 1100, K: 4e3, estilos: ["industrial", "japandi"] });
+for (const [k, n, d, t] of [["vent_madeira", "Ventilador de teto em madeira", [1.14, 0.35, 1.14], "Pás de madeira clara: refresca e decora."], ["vent_preto", "Ventilador de teto preto com luz", [1.07, 0.3, 1.07], "Compacto: folga de 50 cm até as paredes."], ["vent_reto", "Ventilador de teto 1,32 m", [1.32, 0.41, 1.32], "Move mais ar girando devagar, com menos ruído."]]) p(k, n, "clima", "ventteto", d, 6, "teto", t + " Com o teto a 2,47 m, prefira haste curta: as pás devem ficar a 2,20 m ou mais.", async () => (await Es()).real(k, {}, [{ tipo: 2, g: 0, p: [0, -0.02, 0], c: [0.9, 0.9, 0.9], r: 0.06 }]), { credito: "abo", centro: [0, d[1], 0], W: 65, lm: 1100, K: 4e3, estilos: ["industrial", "japandi"] });
 p("sofa_retratil", "Sofá retrátil e reclinável", "sofa", "sofa", [2.02, 1.02, 0.95], 78, "chao", "O assento avança 36 cm e o encosto deita. Aberto, ainda sobra passagem até a TV.", async (o = {}) => (await Mo()).sofaRetratil({ aberto: o.pose === "aberto" ? 1 : 0, ...o.c ? { mat: (await import("./fotos.js")).F.tecido(o.c) } : {} }), { poses: { fechado: { dim: [2.02, 1.02, 0.95], nome: "Fechado" }, aberto: { dim: [2.02, 0.98, 1.32], nome: "Aberto" } }, abre: { dir: "frente", extra: 0.36 }, assento: 0.45, bracos: 0.62, frente: 0.6, cores: cor("Grafite #55575c", "Cinza #8e9094", "Areia #b8ab97", "Caramelo #9a6a46", "Verde #5c6a58", "Azul #3a4a60"), estilos: ["cinema", "cinza", "ape"] });
 p("sofa_cama", "Sofá-cama", "sofa", "sofacama", [1.88, 0.86, 0.92], 55, "chao", "Vira cama de casal em segundos: bom para receber visita.", async (o = {}) => (await Mo()).sofaCama({ aberto: o.pose === "aberto" ? 1 : 0, ...o.c ? { mat: (await import("./fotos.js")).F.linho(o.c) } : {} }), { poses: { fechado: { dim: [1.88, 0.86, 0.92], nome: "Sofá" }, aberto: { dim: [1.88, 0.86, 1.45], nome: "Cama aberta" } }, abre: { dir: "frente", extra: 0.55 }, assento: 0.43, frente: 0.6, cores: cor("Cinza #8b8d91", "Grafite #4d4f54", "Areia #c4b8a4", "Azul #435670", "Verde #68755f"), estilos: ["ape", "cinza"] });
 var abo = (k, o = {}, l = null) => async (q = {}) => (await Es()).real(k, { ...o, ...q.c ? { cor: q.c } : {} }, l);
-var A = (k, n, cat, cl, d, kg, ap2, t, o = {}, m = {}) => p(k, n, cat, cl, d, kg, ap2, t, abo(k, m, o.luz), { credito: "abo", ...o });
+var origem = (ap2, d) => ap2 === "parede" ? [0, d[1] / 2, -d[2] / 2] : ap2 === "teto" ? [0, d[1], 0] : null;
+var desl = (L3, c) => L3 && c ? L3.map((l) => ({ ...l, p: l.p.map((x, i) => x + c[i]) })) : L3;
+var A = (k, n, cat, cl, d, kg, ap2, t, o = {}, m = {}) => {
+  const c = origem(ap2, d);
+  p(k, n, cat, cl, d, kg, ap2, t, abo(k, m, desl(o.luz, c)), { credito: "abo", ...c ? { centro: c } : {}, ...o });
+};
 var tec = { det: "linho", detA: 0.55, pelo: 0.3 };
 var cou = { det: "couro", detA: 0.5 };
 var mad = { det: "madeira", detA: 0.5 };
@@ -136,9 +150,9 @@ A("polt_aberta", "Poltrona leve", SE, "poltrona", [0.69, 0.72, 0.66], 11, "chao"
 A("polt_lounge", "Poltrona de descanso", SE, "poltrona", [0.76, 0.81, 0.73], 14, "chao", "Encosto inclinado para o fim do dia.", { assento: 0.4, frente: 0.45, estilos: ["hotel", "verde"] }, tec);
 p("polt_madeira", "Poltrona de madeira e couro", SE, "poltrona", [0.82, 1.03, 1], 16, "chao", "Estrutura de madeira aparente e couro macio.", async () => (await Es()).junta("ph_polt", [["ph_polt_0", 0, 0, -75e-4], ["ph_polt_1", 17e-4, 0.3471, 0.0135]]), { credito: "cc0", assento: 0.42, frente: 0.45, estilos: ["verde", "japandi", "industrial"] });
 p("polt_concha", "Poltrona concha com braços largos", SE, "poltrona", [1.01, 1.17, 1.19], 28, "chao", "A mais confortável do catálogo e também a que mais ocupa.", abo("ph_polt_lounge"), { credito: "cc0", assento: 0.42, frente: 0.45, estilos: ["hotel"] });
-p("gamer_alta", "Cadeira gamer preta", SE, "cadeira", [0.7, 1.33, 0.68], 20, "chao", "Ajuste os braços na altura da mesa para não forçar o ombro.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#17181b", faixa: "#e9e8e5" }, ...o.c ? { faixa: o.c } : {} }), { ...{ assento: 0.48, frente: 0.5, estilos: ["gamer"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
-p("gamer_branca", "Cadeira gamer branca", SE, "cadeira", [0.7, 1.33, 0.68], 20, "chao", "Visual limpo para a estação de jogo clara.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#e8e7e3", faixa: "#1d1e21" }, ...o.c ? { faixa: o.c } : {} }), { ...{ assento: 0.48, frente: 0.5, estilos: ["gamer", "tech"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
-p("gamer_cinza", "Cadeira gamer cinza", SE, "cadeira", [0.7, 1.33, 0.68], 21, "chao", "Encosto alto com apoio de cabeça.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#5a5d62", faixa: "#1b1c1f" }, ...o.c ? { faixa: o.c } : {} }), { ...{ assento: 0.48, frente: 0.5, estilos: ["gamer", "cinza"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
+p("gamer_alta", "Cadeira gamer preta", SE, "cadeira", [0.74, 1.35, 0.75], 20, "chao", "Ajuste os braços na altura da mesa para não forçar o ombro.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#17181b", faixa: "#e9e8e5" }, ...o.c ? { faixa: o.c } : {} }), { centro: [0, 0, -0.035], ...{ assento: 0.48, frente: 0.5, estilos: ["gamer"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
+p("gamer_branca", "Cadeira gamer branca", SE, "cadeira", [0.74, 1.35, 0.75], 20, "chao", "Visual limpo para a estação de jogo clara.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#e8e7e3", faixa: "#1d1e21" }, ...o.c ? { faixa: o.c } : {} }), { centro: [0, 0, -0.035], ...{ assento: 0.48, frente: 0.5, estilos: ["gamer", "tech"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
+p("gamer_cinza", "Cadeira gamer cinza", SE, "cadeira", [0.74, 1.35, 0.75], 21, "chao", "Encosto alto com apoio de cabeça.", async (o = {}) => (await Ga()).cadeiraGamer({ ...{ cor: "#5a5d62", faixa: "#1b1c1f" }, ...o.c ? { faixa: o.c } : {} }), { centro: [0, 0, -0.035], ...{ assento: 0.48, frente: 0.5, estilos: ["gamer", "cinza"] }, cores: cor("Branco #e9e8e5", "Vermelho #b3202a", "Azul #1f5fbf", "Verde #2f8f4e", "Preto #1d1e21") });
 A("esc_cinza", "Cadeira de escritório", SE, "cadeira", [0.64, 0.83, 0.57], 11, "chao", "Baixa o suficiente para sumir embaixo da mesa.", { assento: 0.47, frente: 0.45, estilos: ["tech", "ape"] }, tec);
 p("banqueta", "Banqueta estofada", SE, "banqueta", [0.38, 0.46, 0.38], 3.5, "chao", "Senta visita e guarda embaixo da mesa.", async (o = {}) => (await Mo()).banqueta(o.c ? { cor: o.c } : {}), { assento: 0.46, cores: cor("Areia #c9b79c", "Grafite #4d4f54", "Verde #6f7c66", "Terracota #b0704f"), estilos: ["ape", "japandi"] });
 A("puff_bege", "Puff redondo de tecido", SE, "puff", [0.6, 0.45, 0.6], 6, "chao", "Apoia os pés ou vira lugar extra.", { assento: 0.45, estilos: ["japandi", "hotel", "verde"] }, tec);
@@ -199,9 +213,8 @@ A("pend_concreto", "Pendente de concreto", "luz", "pendente", [0.15, 0.76, 0.15]
 A("pend_domo", "Pendente domo", "luz", "pendente", [0.57, 1.45, 0.57], 2.2, "teto", "Cúpula larga. É comprido: só acima de mesa.", { lm: 900, K: 2700, W: 10, estilos: ["industrial", "ape"], luz: [{ tipo: 1, g: 5, p: [0, -1.36, 0], n: [0, -1, 0], a: 0.25, b: 0.7, c: [3.2, 3.2, 3.2], r: 0.05 }] });
 p("pend_cilindro_metal", "Pendente cilíndrico de metal", "luz", "pendente", [0.432, 0.952, 0.432], 3, "teto", "Metal fotografado, com marcas de uso discretas.", async () => {
   const q = await (await Es()).junta("ph_pend", [["ph_pend_0", 0, 0, 0], ["ph_pend_1", 0, 0.1558, 0]]);
-  q.sobe = true;
   return q;
-}, { credito: "cc0", lm: 800, K: 2700, W: 9, estilos: ["industrial"] });
+}, { credito: "cc0", centro: [0, 0.952, 0], lm: 800, K: 2700, W: 9, estilos: ["industrial"] });
 luz("trilho4", "Trilho com quatro spots", "spot", [1.5, 0.2, 0.1], 2, "teto", "Usa o ponto de luz que já existe e ilumina quatro coisas diferentes.", async (o = {}) => (await Lu()).trilho(o.c ? { cor: o.c } : {}), 1920, 3e3, 28, { cores: cor("Preto #141415", "Branco #e6e4df"), estilos: ["industrial", "tech", "grafite"] });
 luz("trilho6", "Trilho com seis spots", "spot", [2.2, 0.2, 0.1], 2.7, "teto", "Cobre a sala de ponta a ponta.", async (o = {}) => (await Lu()).trilho({ w: 2.2, n: 6, ...o.c ? { cor: o.c } : {} }), 2880, 3e3, 42, { cores: cor("Preto #141415", "Branco #e6e4df"), estilos: ["industrial", "grafite"] });
 luz("spot_sobrepor", "Spot de sobrepor", "spot", [0.08, 0.1, 0.08], 0.5, "teto", "Não precisa cortar o gesso.", async (o = {}) => (await Lu()).spotSobrepor(o.c ? { cor: o.c } : {}), 620, 3e3, 8, { cores: cor("Preto #141415", "Branco #e6e4df"), estilos: ["minimal", "cinema"] });
@@ -252,7 +265,7 @@ p("esp_alto", "Espelho alto de moldura fina", "quadro", "espelho", [0.6, 1.7, 0.
 A("relogio", "Relógio de parede", "quadro", "relogio", [0.45, 0.45, 0.04], 1.2, "parede", "Visível do sofá e da porta.", { y0: 1.8, estilos: ["minimal", "industrial"] });
 p("planta_monstera", "Costela-de-adão", "planta", "planta", [1.05, 1.24, 1.02], 14, "chao", "Gosta de claridade sem sol direto: perto da janela, fora do varão.", async (o = {}) => (await Mo()).costelaAdao(o.c ? { vaso: o.c } : {}), { cores: cor("Vaso grafite #2a2b2d", "Vaso branco #e6e3dc", "Vaso argila #a9694b"), estilos: ["verde", "japandi", "hotel"] });
 p("planta_espada", "Espada-de-são-jorge", "planta", "planta", [0.4, 0.92, 0.4], 7, "chao", "Quase não pede água e aceita pouca luz.", async (o = {}) => (await Mo()).espadaSaoJorge(o.c ? { vaso: o.c } : {}), { cores: cor("Vaso branco #e6e3dc", "Vaso grafite #2a2b2d", "Vaso argila #a9694b"), estilos: ["minimal", "cinza", "ape", "tech"] });
-p("planta_jiboia", "Jiboia pendente", "planta", "planta", [0.34, 0.16, 0.26], 1.2, "mesa", "Cai da prateleira e cresce rápido.", async (o = {}) => (await Mo()).jiboia({}), { estilos: ["verde", "ape"] });
+p("planta_jiboia", "Jiboia pendente", "planta", "planta", [0.34, 0.16, 0.26], 1.2, "mesa", "Cai da beirada da prateleira e cresce rápido.", async (o = {}) => (await Mo()).jiboia({}), { estilos: ["verde", "ape"] });
 p("planta_alta", "Planta alta em vaso", "planta", "planta", [0.6, 1.336, 0.65], 12, "chao", "Folhas fotografadas. Preenche o canto da janela.", async () => (await Es()).junta("ph_planta_alta", [["ph_planta_alta_0", 0, 0.5831, 0], ["ph_planta_alta_1", 0.0439, 0, 0.0469]]), { credito: "cc0", estilos: ["verde", "hotel", "japandi"] });
 p("planta_folha", "Planta de folha larga", "planta", "planta", [0.74, 0.84, 0.68], 10, "chao", "Volume verde ao lado do sofá.", async () => (await Es()).junta("ph_planta_folha", [["ph_planta_folha_0", 0.046, 0, 0.0916], ["ph_planta_folha_1", 0, 0.2091, -64e-4]]), { credito: "cc0", estilos: ["verde", "ape"] });
 p("planta_mesa", "Planta de mesa", "planta", "planta", [0.168, 0.267, 0.184], 0.8, "mesa", "Um toque de verde na bancada.", abo("ph_planta_mesa"), { credito: "cc0", estilos: ["todos"] });
@@ -267,6 +280,8 @@ al("almo_canelada", "Almofada canelada", "canelado", "#a9694b", "Riscos finos em
 for (const [k, n] of [["almo_geo", "Almofada geométrica"], ["almo_marinho", "Almofada azul-marinho"], ["almo_mosaico", "Almofada mosaico"], ["almo_zig", "Almofada zigue-zague"]]) A(k, n, "objeto", "almofada", [0.48, 0.48, 0.18], 0.6, "mesa", "Tecido fotografado, bom para dar cor ao sofá.", { estilos: ["ape", "cinza"] }, { det: "linho", detA: 0.5 });
 p("livros", "Pilha de livros", "objeto", "decor", [0.29, 0.118, 0.23], 2.8, "mesa", "Levanta o abajur ou o vaso.", async () => (await De()).livros({}), { estilos: ["hotel", "japandi", "grafite"] });
 p("bandeja", "Bandeja de nogueira", "objeto", "decor", [0.4, 0.06, 0.24], 0.9, "mesa", "Junta controle, vela e copo num lugar só.", async () => (await De()).bandeja({}), { tampos: [T(0.01, 0.33, 0.19, { livre: 0.5 })], estilos: ["hotel", "verde"] });
+p("lua", "Lua que flutua", "luz", "luminaria", [0.15, 0.2, 0.15], 0.9, "mesa", "Ímã na base: ela gira no ar, sem fio nenhum, com luz quente.", async () => (await Ut()).lua(), { lm: 90, K: 2700, W: 6, plug: 10, bocas: 1, cabo: 1.4, estilos: ["jovem", "tech"] });
+p("por_do_sol", "Luminária pôr do sol", "luz", "luminaria", [0.1, 0.245, 0.1], 0.45, "mesa", "Joga um disco laranja na parede, como fim de tarde. Aponte para uma parede clara.", async () => (await Ut()).porDoSol(), { lm: 140, K: 2200, W: 6, plug: 10, bocas: 1, cabo: 1.4, estilos: ["jovem", "gamer"] });
 p("vela", "Vela em copo", "objeto", "decor", [0.078, 0.084, 0.078], 0.3, "mesa", "Chama que se mexe de verdade. Longe da cortina, sempre.", async () => (await De()).vela(), { lm: 12, K: 1900, estilos: ["hotel", "japandi"] });
 p("ripado_solto", "Ripado de madeira na parede", "objeto", "quadro", [0.9, 2.1, 0.032], 17, "parede", "Marca o canto da mesa ou do sofá e diminui o eco.", async (o = {}) => (await De()).ripado(o.pose === "carvalho" ? { mad: "carvalho", led: true } : o.pose === "preto" ? { mad: "laca", c: "#17181a", led: true } : { led: true }), { classe: "revestimento", poses: { nogueira: { dim: [0.9, 2.1, 0.032] }, carvalho: { dim: [0.9, 2.1, 0.032] }, preto: { dim: [0.9, 2.1, 0.032] } }, y0: 1.15, estilos: ["verde", "hotel", "tech"] });
 var CHAVES = Object.keys(CAT);
@@ -280,7 +295,7 @@ var fechaCom2 = (m, mats = {}) => {
   return p6;
 };
 function criaCasca(S6) {
-  const { W: W9, D: D10, H: H6, HL = H6 + 0.05, e: e5 = 0.132, desl = [0, 0] } = S6;
+  const { W: W9, D: D10, H: H6, HL = H6 + 0.05, e: e5 = 0.132, desl: desl2 = [0, 0] } = S6;
   const PAREDES = { fun: { o: [0, 0, 0], u: [W9, 0, 0], n: [0, 0, 1], l: W9 }, dir: { o: [W9, 0, 0], u: [0, 0, D10], n: [-1, 0, 0], l: D10 }, tras: { o: [W9, 0, D10], u: [-W9, 0, 0], n: [0, 0, -1], l: W9 }, esq: { o: [0, 0, D10], u: [0, 0, -D10], n: [1, 0, 0], l: D10 } };
   const vira = (q) => q === "tras" || q === "esq";
   const furosDe = (q) => S6.furos.filter((f) => f.parede === q && !f.rec).map((f) => {
@@ -290,13 +305,17 @@ function criaCasca(S6) {
   const uvDe = (q) => q === "fun" || q === "tras" ? (p6) => [p6[0], H6 - p6[1]] : (p6) => [p6[2], H6 - p6[1]];
   function parede(q, mat, op = {}) {
     const P = PAREDES[q], m = new Molde("par_" + q), uvm = uvDe(q);
-    m.plano("t", P.o, P.u, [0, H6, 0], { res: 0.034, furos: furosDe(q), uvm });
-    if (HL > H6 + 0.012) m.plano("t", [P.o[0], H6, P.o[2]], P.u, [0, HL - H6, 0], { res: 0.05, uvm });
+    const T5 = (q2) => (S6.blocos || []).filter((b) => !b.canto && encosta(b, q2)).map((b) => {
+      const l = PAREDES[q2].l, [a, c] = q2 === "fun" || q2 === "tras" ? [b.x0, b.x1] : [b.z0, b.z1], [i, j] = vira(q2) ? [l - c, l - a] : [a, c];
+      return [i, 0, j, b.h || HL];
+    }), X = T5(q);
+    m.plano("t", P.o, P.u, [0, H6, 0], { res: 0.034, furos: [...furosDe(q), ...X.map((f) => [f[0], 0, f[2], Math.min(H6, f[3])])], uvm });
+    if (HL > H6 + 0.012) m.plano("t", [P.o[0], H6, P.o[2]], P.u, [0, HL - H6, 0], { res: 0.05, uvm, furos: X.filter((f) => f[3] > H6).map((f) => [f[0], 0, f[2], HL - H6]) });
     return fechaCom2(m, { t: mat || MAT.branco, ...op });
   }
   function piso(mat) {
     const m = new Molde("piso");
-    m.plano("t", [0, 0, D10], [W9, 0, 0], [0, 0, -D10], { res: 0.026, camada: CAM.PISO, uvm: (p6) => [p6[0] + desl[0], p6[2] + desl[1]] });
+    m.plano("t", [0, 0, D10], [W9, 0, 0], [0, 0, -D10], { res: 0.026, furos: (S6.blocos || []).filter((b) => !b.canto && !b.h).map((b) => [b.x0, D10 - b.z1, b.x1, D10 - b.z0]), camada: CAM.PISO, uvm: (p6) => [p6[0] + desl2[0], p6[2] + desl2[1]] });
     return fechaCom2(m, { t: mat || MAT.piso });
   }
   function rodape(o = {}) {
@@ -1127,7 +1146,7 @@ var TOMADAS2 = [
 var C02 = criaCasca(S3);
 var { W: W3, D: D4, H: H2, e: e2 } = S3;
 var AZULEJO = { ...MAT.azulejo, tex: "flor", cor: "#ffffff", esc: [0.555, 0.33], rug: 0.42, nor: 0.35, suj: 0.16, piso: { ...MAT.azulejo.piso, l: [0.555, 0.33], o: [0, 0], rejunte: 26e-4, cor: "#cfc9ba", varia: 0.015 } };
-var CHAPISCO = { tex: "chapisco", esc: [0.291, 0.291], cor: "#ebe9e4", rug: 1, nor: 0.62, f0: 0.04 };
+var CHAPISCO = { tex: "chapisco", esc: [0.6, 0.6], cor: "#ebe9e4", rug: 0.95, nor: 1, f0: 0.04 };
 function vaos2() {
   const m = new Molde("vaos");
   m.L = 0.15;
@@ -1309,8 +1328,8 @@ gel("gel_preta", "Geladeira Samsung preta duplex", 0.6, 1.76, 0.65, { cor: "pret
 gel("gel_branca", "Geladeira Consul branca frost free", 0.55, 1.7, 0.62, { logo: "CONSUL", cor: "branca", tipo: "duplex", visor: false }, "Mesma largura da sua: entra sem mudar nada.");
 gel("gel_uma", "Geladeira Brastemp compacta de uma porta", 0.55, 1.45, 0.58, { logo: "BRASTEMP", cor: "inox", tipo: "uma", visor: false }, "Mais baixa: sobra um armário grande em cima.", 90);
 var ap = (k, n, cl, d, kg, W0, t, f, x = {}) => p3(k, n, "preparo", cl, d, kg, "mesa", t, f, { ...W0 ? { W: W0, plug: W0 > 1400 ? 20 : 10, bocas: 1, cabo: 1 } : {}, ...x });
-ap("micro", "Micro-ondas LG 20 litros", "micro", [0.46, 0.27, 0.38], 12, 1200, "Na bancada ocupa 46 cm. Num nicho libera o preparo.", async (q = {}) => (await Ap()).microondas({ cor: qc(q.c, "inox") }), { cores: cz, abrivel: "porta", centro: [0, 0.135, 0.01] });
-ap("airfryer", "Fritadeira Mondial sem óleo digital", "fritadeira", [0.275, 0.31, 0.36], 5, 1500, "Precisa de 10 cm livres atrás para o ar quente sair.", async (q = {}) => (await Ap()).airfryer({ cor: qc(q.c, "preto") }), { cores: cz, abrivel: "gaveta", ventila: 0.1, centro: [0, 0.155, 0.03] });
+ap("micro", "Micro-ondas LG 20 litros", "micro", [0.46, 0.27, 0.38], 12, 1200, "Na bancada ocupa 46 cm. Num nicho libera o preparo.", async (q = {}) => (await Ap()).microondas({ cor: qc(q.c, "inox") }), { cores: cz, abrivel: "porta", centro: [0, 0, 0.01] });
+ap("airfryer", "Fritadeira Mondial sem óleo digital", "fritadeira", [0.275, 0.31, 0.36], 5, 1500, "Precisa de 10 cm livres atrás para o ar quente sair.", async (q = {}) => (await Ap()).airfryer({ cor: qc(q.c, "preto") }), { cores: cz, abrivel: "gaveta", ventila: 0.1, centro: [0, 0, 0.03] });
 ap("cafeteira", "Cafeteira TRES de cápsulas", "cafeteira", [0.115, 0.29, 0.32], 3, 1300, "Onze centímetros de largura.", async (q = {}) => (await Ap()).cafeteira(q.c ? { cor: q.c } : {}), { cores: [{ n: "Preta", c: "#17181a" }, { n: "Vermelha", c: "#8c1c1a" }, { n: "Creme", c: "#dcd3c0" }] });
 ap("liquidificador", "Liquidificador", "liquidificador", [0.19, 0.38, 0.18], 2.6, 800, "Copo de vidro que não pega cheiro.", async (q = {}) => (await Ap()).liquidificador(q.c ? { cor: q.c } : {}), { cores: [{ n: "Preto", c: "#17181a" }, { n: "Vermelho", c: "#8c1c1a" }, { n: "Branco", c: "#e8e6e0" }] });
 ap("chaleira", "Chaleira", "chaleira", [0.28, 0.215, 0.15], 1.2, 0, "Bico fino para café coado.", async (q = {}) => (await Ap()).chaleira(q.c ? { cor: q.c } : {}), { cores: [{ n: "Preta", c: "#1c1d1f" }, { n: "Verde", c: "#5c6b58" }, { n: "Creme", c: "#dcd3c0" }] });
@@ -1522,6 +1541,11 @@ me2("duchinha", "Ducha higiênica reta", [0.06, 0.5, 0.09], "Mesmo ponto de águ
 me2("ganchos_b", "Dois ganchos", [0.13, 0.04, 0.05], "Roupão e toalha de rosto.", (l, c) => l.ganchos({ mtl: c }), { y0: 1.7 });
 p4("lix_pedal", "Lixeira de pedal", "metal", "lixeira", [0.174, 0.3, 0.21], 1.4, "chao", "Tampa que abre com o pé e saco escondido.", async (q = {}) => (await L()).lixeiraPedal({ cor: q.c || "#1a1b1c" }), { cores: MT, abrivel: "tampa", lugares: [{ x: 1.545, y: 0, z: 0.13, r: 0 }, { x: 1.56, y: 0, z: 0.42, r: -E4 }] });
 p4("kit_pia", "Bandeja da pia", "metal", "decor", [0.21, 0.21, 0.085], 0.9, "mesa", "Sabonete, escovas e uma suculenta numa bandeja só.", async (q = {}) => (await L()).kitPia(q.c ? { mtl: q.c } : {}), { cores: MT });
+var U = () => import("./utilidades.js");
+p4("toalheiro_term", "Toalheiro elétrico aquecido", "metal", "toalheiro", [0.45, 0.5, 0.09], 2.1, "parede", "Seca e esquenta a toalha enquanto você toma banho. Consome como uma lâmpada antiga: 60 W.", async (q = {}) => (await U()).toalheiroTermico(q.c ? { mtl: q.c } : {}), { cores: [{ n: "Inox polido", c: "#c3c6c9" }, { n: "Preto fosco", c: "#1a1b1c" }, { n: "Dourado", c: "#b8935a" }], y0: 1.42, W: 60, plug: 10, bocas: 1, cabo: 1.2, troca: "toalheiro", lugares: [{ x: 0.76, y: 1.42, z: D7, r: PI7, par: "tras" }] });
+p4("sabonete_auto", "Saboneteira automática", "metal", "decor", [0.076, 0.187, 0.127], 0.45, "mesa", "A mão chega, a espuma sai. Funciona com pilha.", async (q = {}) => (await U()).sabonete(q.c ? { cor: q.c } : {}), { cores: [{ n: "Branca", c: "#eceae5" }, { n: "Preta", c: "#1b1c1e" }, { n: "Sálvia", c: "#93a18f" }], pilha: true });
+p4("pasta_auto", "Dispenser de pasta com luz UV", "metal", "decor", [0.205, 0.2, 0.068], 0.7, "parede", "Solta a pasta na medida e guarda as escovas fechadas, longe do vaso.", async (q = {}) => (await U()).pastaAuto(q.c ? { cor: q.c } : {}), { cores: [{ n: "Branco", c: "#eceae5" }, { n: "Preto", c: "#1b1c1e" }], y0: 1.3, pilha: true });
+p4("balanca", "Balança de vidro digital", "metal", "balanca", [0.28, 0.024, 0.28], 1.6, "chao", "Vidro temperado e visor aceso. Guarde encostada quando não usar.", async (q = {}) => (await U()).balanca(q.c ? { cor: q.c } : {}), { cores: [{ n: "Preta", c: "#101215" }, { n: "Branca", c: "#e4e6e6" }], pilha: true, lugares: [{ x: 0.95, y: 0, z: 1.32, r: PI7 }, { x: 0.72, y: 0, z: 1.1, r: E4 }] });
 var TC = [{ n: "Areia", c: "#8f8a80" }, { n: "Grafite", c: "#46484c" }, { n: "Verde", c: "#6b7a66" }, { n: "Terracota", c: "#a3694c" }, { n: "Off-white", c: "#cfc8ba" }];
 p4("tap_felpa", "Tapete felpudo canelado", "tapete", "tapete", [0.6, 0.02, 0.42], 0.8, "tapete", "Seca o pé e vai na máquina. Use com base antiderrapante.", async (q = {}) => (await L()).tapeteBanho({ cor: q.c || "#8f8a80" }), { cores: TC, lugares: [{ x: 0.72, y: 0, z: 1.1, r: E4 }] });
 p4("tap_ripa", "Deck de nogueira", "tapete", "tapete", [0.6, 0.026, 0.42], 3, "tapete", "Madeira tratada em ripas: a água escorre por baixo.", async () => (await L()).tapeteBanho({ tipo: "madeira" }), { lugares: [{ x: 0.74, y: 0, z: 1.1, r: E4 }] });
@@ -1704,7 +1728,7 @@ var mq = (k, M2, n, txt, cores) => p5(k, n, "maquina", "maquina", [0.6, 0.85, 0.
 mq("ls_samsung", "samsung", "Lava e seca Samsung 11 kg", "Lava e seca no mesmo tambor: dispensa varal nos dias de chuva.", [{ n: "Branca", c: "#eceded" }, { n: "Inox escuro", c: "#4a4d51" }]);
 mq("ls_lg", "lg", "Lava e seca LG 11 kg", "Motor direto no tambor: vibra menos em laje.", [{ n: "Branca", c: "#edeeee" }, { n: "Preta", c: "#232427" }]);
 var CV = [{ n: "Preto", c: "#1a1b1c" }, { n: "Branco", c: "#e8e7e3" }];
-p5("vr_teto", "Varal de teto com roupas", "varal", "varal", [1.2, 1.35, 0.5], 4, "teto", "Seis varas que descem uma a uma por cordinha. A roupa seca em cima e o chão fica livre.", async (q = {}) => (await L2()).varalTeto({ cor: q.c || "#1a1b1c" }), { cores: CV, lugares: [{ x: 0.93, y: H5, z: 0.86, r: 0 }], caixas: [{ c: [0, -0.03, 0], d: [1.2, 0.06, 0.5] }] });
+p5("vr_teto", "Varal de teto com roupas", "varal", "varal", [1.2, 1.35, 0.5], 4, "teto", "Seis varas que descem uma a uma por cordinha. A roupa seca em cima e o chão fica livre.", async (q = {}) => (await L2()).varalTeto({ cor: q.c || "#1a1b1c" }), { cores: CV, lugares: [{ x: 0.93, y: H5, z: 0.86, r: 0 }], caixas: [{ c: [0, -0.03, 0], d: [1.2, 0.06, 0.5] }, { c: [0, -0.72, 0.06], d: [1, 1.24, 0.54] }] });
 p5("vr_tetov", "Varal de teto recolhido", "varal", "varal", [1.2, 0.09, 0.5], 3, "teto", "O mesmo varal com as varas em cima.", async (q = {}) => (await L2()).varalTeto({ cor: q.c || "#1a1b1c", cheio: false, desce: 0.05 }), { cores: CV, lugares: [{ x: 0.93, y: H5, z: 0.86, r: 0 }] });
 p5("vr_chao", "Varal de chão dobrável", "varal", "varal", [0.96, 0.95, 0.5], 2.5, "chao", "Menor que o seu e guarda fechado atrás da porta.", async () => (await L2()).varalX({ w: 0.96, d: 0.5, cheio: false }), { caixas: [{ c: [0, 0.86, 0], d: [0.96, 0.16, 0.5] }] });
 var MR = [{ x: 0.317, y: 0, z: 0.307, r: 0 }];

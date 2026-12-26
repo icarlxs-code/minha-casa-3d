@@ -7,7 +7,7 @@ import {
 } from "./c_regras_energia.js";
 
 // v2/js/ambientes/indice.js
-var MEUS = [{ id: "sala", nome: "Sala", abre: () => import("./sala.js") }, { id: "cozinha", nome: "Cozinha", abre: () => import("./cozinhax.js") }, { id: "banheiro", nome: "Banheiro", abre: () => import("./banheirox.js") }, { id: "quarto", nome: "Quarto", abre: () => import("./quartox.js") }, { id: "lavanderia", nome: "Lavanderia", abre: () => import("./lavanderia.js") }, { id: "corredor", nome: "Corredor", abre: () => import("./corredor.js") }];
+var MEUS = [{ id: "sala", nome: "Sala", abre: () => import("./sala.js") }, { id: "cozinha", nome: "Cozinha", abre: () => import("./cozinhax.js") }, { id: "banheiro", nome: "Banheiro", abre: () => import("./banheirox.js") }, { id: "quarto", nome: "Quarto", abre: () => import("./quarto.js") }, { id: "lavanderia", nome: "Lavanderia", abre: () => import("./lavanderiax.js") }, { id: "corredor", nome: "Corredor", abre: () => import("./corredor.js") }];
 var COMODOS = [...MEUS];
 var ABERTO = { im: null, ver: null };
 var pronto = /* @__PURE__ */ new Map();

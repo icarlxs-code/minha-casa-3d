@@ -4,7 +4,7 @@ import {
   perfilLed
 } from "./c_cozinha_marcenaria.js";
 import "./c_cozinha_hoje.js";
-import "./c_pecas_vida.js";
+import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import {
   F
@@ -15,7 +15,7 @@ import {
 import "./c_nucleo_tecido.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import {
   Molde
@@ -25,7 +25,12 @@ import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/cozinha/ilha.js
 var PI = Math.PI;
-var mats = (o, x = {}) => ({ pedra: (PEDRAS[o.pedra] || PEDRAS.quartzo).m, fr: frente(o.cor || "#eceae5"), mad: F.nogueira(null, { veio: "y" }), cal: MAT.branco, rod: { cor: "#1b1c1d", rug: 0.55, det: "plastico" }, perf: { cor: "#1b1c1e", rug: 0.42, det: "escovado", f0: 0.05 }, acin: { cor: "#b9bbbd", rug: 0.3, met: 1, det: "escovado" }, led_b: { cor: "#fff", rug: 0.6, emi: "#ffd9ad", emiI: 9, grupo: 4 }, ...x });
+var ripa = (c) => {
+  if (c === "#70503a") return F.nogueira(null, { veio: "y" });
+  const n = parseInt(c.slice(1), 16), l = (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11;
+  return c === "#c8a77c" || l > 172 ? F.carvalho(null, { veio: "y" }) : frente(c);
+};
+var mats = (o, x = {}) => ({ pedra: (PEDRAS[o.pedra] || PEDRAS.quartzo).m, fr: frente(o.cor || "#eceae5"), mad: ripa(o.cor || "#eceae5"), cal: MAT.branco, rod: { cor: "#1b1c1d", rug: 0.55, det: "plastico" }, perf: { cor: "#1b1c1e", rug: 0.42, det: "escovado", f0: 0.05 }, acin: { cor: "#b9bbbd", rug: 0.3, met: 1, det: "escovado" }, led_b: { cor: "#fff", rug: 0.6, emi: "#ffd9ad", emiI: 9, grupo: 4 }, ...x });
 var tampo = (m, w, d, y, z = 0) => {
   m.caixa("pedra", [w, 0.03, d], [0, y - 0.015, z], { r: 25e-4, s: 3, L: 0.09 });
   m.caixa("pedra", [w - 4e-3, 0.012, 0.018], [0, y - 0.036, z + d / 2 - 0.012], { r: 1e-3, s: 2, gi: false });

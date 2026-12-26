@@ -11,7 +11,7 @@ import {
 import "./c_nucleo_tecido.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import {
   Molde,
@@ -410,18 +410,18 @@ function tapete({ w = 2, d = 1.4, padrao = "liso", cores = ["#cfc8bb", "#5a5650"
       x = q2 < 2 ? (q2 ? 0.498 : -0.498) * w : s * w;
       z = q2 < 2 ? s * d : (q2 === 2 ? 0.498 : -0.498) * d;
     }
-    const ma = Math.sin(Math.round(x * 34 + ruido(x * 9, z * 9, 4)) * 127.1 + Math.round(z * 34 + ruido(z * 9, x * 9, 8)) * 311.7) * 43758.5453, hs = ma - Math.floor(ma), a = (liso ? hs * 6.283 : ruido(x * 2.2, z * 2.2, 6) * 3) + (r() - 0.5) * 1.4, l = H * (0.78 + 0.34 * r()), q = 0.18 + 0.42 * hs * r(), fi = (liso ? 1e-3 : 1e-3) * (1 + 0.5 * r()), dx = Math.cos(a), dz = Math.sin(a), b0 = r() * 6.28, px = Math.cos(b0) * fi, pz = Math.sin(b0) * fi, to = 0.7 + 0.4 * r() * r() + 0.26 * hs, id = [], U = tx ? inv(x / w + 0.5) : x, V = tx ? inv(z / d + 0.5) : z;
+    const ma = Math.sin(Math.round(x * 34 + ruido(x * 9, z * 9, 4)) * 127.1 + Math.round(z * 34 + ruido(z * 9, x * 9, 8)) * 311.7) * 43758.5453, hs = ma - Math.floor(ma), a = (liso ? hs * 6.283 : ruido(x * 2.2, z * 2.2, 6) * 3) + (r() - 0.5) * 1.4, l = H * (0.78 + 0.34 * r()), q = 0.18 + 0.42 * hs * r(), fi = (liso ? 1e-3 : 1e-3) * (1 + 0.5 * r()), dx = Math.cos(a), dz = Math.sin(a), b0 = r() * 6.28, px = Math.cos(b0) * fi, pz = Math.sin(b0) * fi, to = 0.78 + 0.28 * r() * r() + 0.18 * hs, id = [], U = tx ? inv(x / w + 0.5) : x, V = tx ? inv(z / d + 0.5) : z;
     for (let k = 0; k < 3; k++) {
       const o = [0, 0.4, 1][k] * l * q, y = 3e-3 + [0, 0.62, 1][k] * l, e = [1.15, 1.1, 0.55][k];
       for (const s of [-1, 1]) {
-        Oc.push([0.16, 0.68, 1.1][k] * to);
+        Oc.push([0.3, 0.78, 1.08][k] * to);
         const n = [dx * 0.3 + px * s * 160, 0.85, dz * 0.3 + pz * s * 160], nl = Math.hypot(...n);
         id.push(m._vd(g, [x + dx * o + px * s * e, y, z + dz * o + pz * s * e], n.map((t) => t / nl), U, V, null));
       }
     }
     g.I.push(id[0], id[1], id[3], id[0], id[3], id[2], id[2], id[3], id[5], id[2], id[5], id[4]);
   }
-  const P = feito(m, { pelo: tx ? { mapa: tx, cor: "#a8a8a8", rug: 1, det: "laco", detA: 0.8, detN: 0.8, pelo: 0.5 } : { ...F.carpete(p[0]), cor: escura(p[0], 0.62) }, fio: { ...tx ? { mapa: tx, cor: "#ffffff" } : { cor: p[0] }, rug: 0.9, det: null, pelo: 0.9, dupla: 1, f0: 0.035, tecido: 1, sopro: [H * 0.55, 3e-3, H] } }, { dim: [w, alt + 4e-3, redondo ? w : d], kg: +(w * d * 2.4).toFixed(1) });
+  const P = feito(m, { pelo: tx ? { mapa: tx, cor: "#c0c0c0", rug: 1, det: "laco", detA: 0.8, detN: 0.8, pelo: 0.5 } : { ...F.carpete(p[0]), cor: escura(p[0], 0.75) }, fio: { ...tx ? { mapa: tx, cor: "#ffffff" } : { cor: p[0] }, rug: 0.9, det: null, pelo: 0.9, dupla: 1, f0: 0.035, tufo: 1, tecido: 1, sopro: [H * 0.55, 3e-3, H] } }, { dim: [w, alt + 4e-3, redondo ? w : d], kg: +(w * d * 2.4).toFixed(1) });
   P.partes.find((q) => q.mat === "fio").geo.setAttribute("ocl", new BufferAttribute(Float32Array.from(Oc), 1));
   if (tx) P.solta = () => tx.dispose();
   return P;

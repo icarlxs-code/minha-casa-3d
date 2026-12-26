@@ -7,7 +7,7 @@ import {
 } from "./c_cozinha_hoje.js";
 import {
   abreFecha
-} from "./c_pecas_vida.js";
+} from "./c_cozinha_movel.js";
 import {
   F
 } from "./c_pecas_fotos.js";
@@ -17,7 +17,7 @@ import {
 } from "./c_pecas_marcas.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   Molde,
   alea

@@ -8,7 +8,7 @@ import {
   feito
 } from "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
-import "./c_pecas_materiais.js";
+import "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import {
   Molde,

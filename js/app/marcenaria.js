@@ -17,12 +17,12 @@ import {
   torre
 } from "./c_cozinha_marcenaria.js";
 import "./c_cozinha_hoje.js";
-import "./c_pecas_vida.js";
+import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import "./c_pecas_fotos.js";
 import "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
-import "./c_pecas_materiais.js";
+import "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import "./c_nucleo_malha.js";
 import "./c_build_three.module.js";

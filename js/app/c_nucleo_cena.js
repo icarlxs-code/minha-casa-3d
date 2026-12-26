@@ -60,6 +60,13 @@ function carrega(id, base = "acervo/") {
   }));
   return memo.get(id);
 }
+var adianta = (e) => {
+  for (const i of e.itens || []) {
+    const k = String(i.o || "").split("@")[0];
+    if (k in PACOTE) carrega(k).catch(() => {
+    });
+  }
+};
 async function monta(o) {
   const u = await infla(b64(o.geo));
   let q = 0;
@@ -233,7 +240,13 @@ function caixas(pc, max = 10, n = 14) {
 var bCache = /* @__PURE__ */ new WeakMap();
 var poeBlocos = (g, L) => bCache.set(g, L);
 function blocos(g) {
-  if (bCache.has(g)) return bCache.get(g);
+  if (bCache.has(g)) {
+    const L2 = bCache.get(g);
+    if (L2) {
+      for (const h of L2) for (const n in g.attributes) if (h.attributes[n] !== g.attributes[n]) h.setAttribute(n, g.attributes[n]);
+    }
+    return L2;
+  }
   const ix = g.index?.array, nt = ix ? ix.length / 3 : 0;
   if (nt < 5e3) {
     bCache.set(g, null);
@@ -412,6 +425,23 @@ var Cena = class {
       } else u.uR0.value = a.r0;
     }
   }
+  // devolve à placa de vídeo o que nenhuma peça usa mais: sem isto o programa ia ficando pesado a cada troca. Aos poucos, para não engasgar
+  _varre() {
+    const V = this.velhas;
+    if (!V?.size) return;
+    const uso = /* @__PURE__ */ new Set();
+    this.rd.cena.traverse((o) => o.geometry && uso.add(o.geometry));
+    for (const it of this.itens.values()) it.g?.traverse?.((o) => o.geometry && uso.add(o.geometry));
+    let n = 0;
+    for (const g of V) {
+      V.delete(g);
+      if (!uso.has(g)) {
+        g.dispose();
+        if (++n >= 60) break;
+      }
+    }
+    if (V.size) this.tVe = setTimeout(() => this._varre(), 60);
+  }
   remove(it) {
     if (it.foi) return;
     it.foi = true;
@@ -420,9 +450,12 @@ var Cena = class {
     if (this.itens.get(it.chave) === it) this.itens.delete(it.chave);
     this.saindo.delete(it);
     this.rd.espelhos = this.rd.espelhos.filter((e) => !it.malhas.includes(e.m));
-    for (const m of it.malhas) {
-      m.material.dispose();
-    }
+    for (const m of it.malhas) if (!this.rd.retem(m.material)) m.material.dispose();
+    it.g.traverse((o) => {
+      if (o.geometry) (this.velhas ||= /* @__PURE__ */ new Set()).add(o.geometry);
+    });
+    clearTimeout(this.tVe);
+    this.tVe = setTimeout(() => this._varre(), 4e3);
     if (it.pc) this.luz.solta(it.pc.id);
     if (it.peca.solta) it.peca.solta();
     this.rd.mudou = true;
@@ -684,6 +717,7 @@ async function doAcervo(id, op = {}) {
 }
 
 export {
+  adianta,
   caixas,
   poeBlocos,
   blocos,

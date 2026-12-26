@@ -15,7 +15,7 @@ import {
 import "./c_cozinha_hoje.js";
 import {
   abreFecha
-} from "./c_pecas_vida.js";
+} from "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import {
   F
@@ -27,7 +27,7 @@ import {
 import "./c_nucleo_tecido.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import "./c_nucleo_shader.js";
 import {
   Molde,
@@ -235,7 +235,7 @@ function guardaRoupa({ l = 1.98, h = 2.4, d = 0.55, portas = "correr", cor = "#e
     });
     if (i === 0 || i === 2) {
       const yg = Y0 + 0.62;
-      C.push(() => penduradas(m, R0, a, b, ym - 0.075, zm, { itens: [...ARMARIO.slice(i * 2), ...ARMARIO.slice(0, i * 2)], s: i + 1 }));
+      C.push(() => penduradas(m, R0, a, b, ym - 0.075, zm, { itens: [...ARMARIO.slice(i * 2), ...ARMARIO.slice(0, i * 2)], s: i + 1, fundo: di - 0.02 }));
       for (let k = 0; k < 3; k++) {
         const y = Y0 + k * 0.2;
         const gv = () => {

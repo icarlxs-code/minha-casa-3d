@@ -89,7 +89,7 @@ function tenta(i) {
   peso += w;
   const aD = 1 / (i + 1), aI = w / peso, aF = 1 / (i + 1);
   for (const q of p) N.recebe(q.lista, q.sD, q.sI, q.sF, f.d ? aD : 0, f.i ? aI : 0, aF);
-  const s = N.finaliza(f.fI, f.pI, f.fD);
+  const s = N.finaliza(f.fI, f.pI, f.fD, f.tol ?? (f.d < 4 ? 0.3 : i < cfg.passos.length - 1 ? 0.16 : 0.1));
   const E = s.E.slice(), D = s.D.slice();
   temE = i;
   for (const q of portas) q.postMessage({ t: "E", v, i, E });

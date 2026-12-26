@@ -17,7 +17,7 @@ import {
 import {
   MAT,
   comMats
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import {
   corLuz,
   linear
@@ -57,7 +57,7 @@ function varao({ x0 = 0.03, x1 = S.W - 0.03, y = YV, z = ZV, mat = "branco_fosco
   }
   return feito(m);
 }
-function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2.3, dobras = 8, y = YV, z = ZV, h = S.H + 0.013, mat = null, aros = true, abre = 0, nx = 0, ny = 24, fino = 2, amp = 0.045, estilo = "ilhos", seed = 1, sala = S } = {}) {
+function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2.3, dobras = 8, y = YV, z = ZV, h = S.H + 1e-3, mat = null, aros = true, abre = 0, nx = 0, ny = 24, fino = 2, amp = 0.062, estilo = "ilhos", seed = 1, sala = S } = {}) {
   const S2 = sala;
   const pt = 6;
   nx = nx || dobras * pt + 1;
@@ -69,11 +69,35 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     const x0 = a + (ap[0] - a) * t2, x1 = b + (ap[1] - b) * t2;
     const x = x0 + (x1 - x0) * u;
     const s = (x1 - x0) / (nP - 1), pano2 = larg / (nP - 1);
-    const A = Math.min(0.062, 0.5 * Math.sqrt(Math.max(0, pano2 * pano2 - s * s)));
+    const A = Math.min(amp, 0.5 * Math.sqrt(Math.max(0, pano2 * pano2 - s * s)));
     return [x, (k & 1 ? 1 : -1) * A];
   };
   let abr = abre, abrA = abre, vel = 0;
-  const colI = [];
+  const guia = Math.abs(ap[0] - a) >= Math.abs(ap[1] - b) ? 0 : nP - 1, sg = guia ? -1 : 1, PASSO = 1 / 90, ATR = 0.34, NH = Math.ceil(ATR / PASSO) + 2, hist = new Float32Array(NH).fill(abre);
+  let hi = 0, calmo = NH, mov = null;
+  const larK = larg / (nP - 1), xs = new Float32Array(nP);
+  const em = (s) => {
+    const f = Math.min(NH - 1.001, s / PASSO), i = f | 0, r = f - i, g = (j) => hist[(hi - j + NH * 2) % NH];
+    return g(i) * (1 - r) + g(i + 1) * r;
+  };
+  const anda = () => {
+    if (mov) {
+      const m = mov;
+      m.t = Math.min(m.T, m.t + PASSO);
+      const x = m.t / m.T, x2 = x * x, x3 = x2 * x, d = m.p1 - m.p0, v = m.v0 * m.T, A = 10 * d - 6 * v, B = -15 * d + 8 * v, C = 6 * d - 3 * v;
+      abr = m.p0 + v * x + A * x3 + B * x3 * x + C * x3 * x2;
+      vel = (v + 3 * A * x2 + 4 * B * x3 + 5 * C * x2 * x2) / m.T;
+      if (m.t >= m.T) {
+        abr = m.p1;
+        vel = 0;
+        mov = null;
+      }
+      calmo = 0;
+    } else calmo++;
+    hi = (hi + 1) % NH;
+    hist[hi] = abr;
+    return calmo < NH;
+  };
   const T2 = new Tecido(nx, ny, larg, h, (i, j) => {
     const u = i / (nx - 1) * (nP - 1), k = Math.min(nP - 2, u | 0), f = u - k, p = alvo(k, abr), q = alvo(k + 1, abr);
     const v = j / (ny - 1);
@@ -81,9 +105,9 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     const x = p[0] + (q[0] - p[0]) * f, zz = p[1] + (q[1] - p[1]) * s;
     const d = 1 - 0.25 * v + 0.25 * v * ruido(u * 0.35 + seed * 7, v * 2, seed);
     return [x + v * 0.02 * ruido(u * 0.5, v * 3 + seed, 3), y - 0.02 - v * (h - 4e-3), z + zz * d + ruido(u * 0.3 + seed, v * 2.2) * 0.012 * v];
-  }, { massa: 0.32, amort: 0.982, dobra: 0.22, cisalha: 0.4, it: 7 });
+  }, { massa: 0.32, amort: 0.982, dobra: 0.22, cisalha: 0.4, it: 8 });
   T2.chao = 4e-3;
-  T2.limite = [[0.012, 0, S2.D - 1.1], [S2.W - 0.012, 3, S2.D - 0.012]];
+  T2.limite = [[0.012, 0, S2.D - 1.1], [S2.W - 0.012, 3, S2.D - 0.055]];
   T2.raio = 4e-3;
   const pins = [];
   for (let k = 0; k < nP; k++) {
@@ -91,15 +115,28 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     pins.push(T2.prende(i, 0, 0, 0, 0));
   }
   const poePins = () => {
+    for (let k = 0; k < nP; k++) xs[k] = alvo(k, em(ATR * Math.abs(k - guia) / (nP - 1)))[0];
+    for (let n = 1; n < nP; n++) {
+      const k = guia + sg * n, x0 = xs[k - sg], d = sg * (xs[k] - x0);
+      xs[k] = x0 + sg * Math.max(Math.min(0.012, larK * 0.3), Math.min(larK * 0.985, d));
+    }
     for (let k = 0; k < nP; k++) {
-      const q = alvo(k, abr);
-      pins[k].x = q[0];
+      const s = k === 0 ? xs[1] - xs[0] : k === nP - 1 ? xs[k] - xs[k - 1] : (xs[k + 1] - xs[k - 1]) / 2, A = (k & 1 ? 1 : -1) * Math.min(amp, 0.5 * Math.sqrt(Math.max(0, larK * larK - s * s)));
+      pins[k].x = xs[k];
       pins[k].y = y - (estilo === "ilhos" ? 0 : 0.012);
-      pins[k].z = z + q[1] * (estilo === "ilhos" ? 0.62 : 1);
+      pins[k].z = z + A * (estilo === "ilhos" ? 0.62 : 1);
     }
   };
   poePins();
-  T2.col = S2.J?.y0 == null ? [] : [{ c: [(S2.J.a + S2.J.b) / 2, S2.J.y0, S2.D - 0.02], h: [(S2.J.b - S2.J.a) / 2 + 0.03, 0.018, 0.03], at: 0.3 }];
+  const FOL = 0.028;
+  let lo = 0, hi2 = 0;
+  const faixa = (k) => {
+    const A = Math.min(xs[0], xs[nP - 1]) - FOL, B = Math.max(xs[0], xs[nP - 1]) + FOL;
+    lo += (A - lo) * k;
+    hi2 += (B - hi2) * k;
+    T2.faixa = [lo, hi2];
+  };
+  faixa(1);
   T2.assenta(130);
   const ux = (nx - 1) * fino + 1, uy = (ny - 1) * fino + 1, nv = ux * uy;
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), O = new Float32Array(nv), U = new Float32Array(nv * 2), I = [];
@@ -112,8 +149,14 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     }
   }
   const cub = new Float32Array(T2.p.length);
-  const atualiza = () => {
-    const p = T2.p, W = [-0.0625, 0.5625, 0.5625, -0.0625];
+  const atualiza = (f = 1) => {
+    let p = T2.p;
+    if (f < 1) {
+      const q = T2.q;
+      for (let i = 0; i < cub.length; i++) cub[i] = q[i] + (p[i] - q[i]) * f;
+      p = cub;
+    }
+    const W = [-0.0625, 0.5625, 0.5625, -0.0625];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const s = (j * nx + i) * 3, d = (j * fino * ux + i * fino) * 3;
       P[d] = p[s];
@@ -261,7 +304,7 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     aro.poe();
     partes.push({ mat: "aro", geo: g });
   }
-  let t = 0, ac = 0, mexendo = false, parou = null;
+  let t = 0, ac = 0, parou = null;
   const cm = comMats({ pano: { ...mat || MAT.cortina, dupla: 1, tecido: 1 }, aro: MAT.cromo });
   const pe = {
     id,
@@ -271,8 +314,11 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
     luzes: [],
     T: T2,
     abre(v) {
-      abrA = Math.max(0, Math.min(1, v));
-      mexendo = true;
+      v = Math.max(0, Math.min(1, v));
+      if (v === abrA && !mov) return;
+      abrA = v;
+      const d = Math.abs(v - abr);
+      mov = { p0: abr, p1: v, v0: vel, t: 0, T: 0.55 + 1.25 * Math.sqrt(d) };
     },
     get aberto() {
       return abr;
@@ -281,30 +327,24 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
       return abrA;
     },
     vento: null,
+    get limpo() {
+      if (abr < 0.985) return false;
+      const p = T2.p, A = ap[0] - 0.075, B = ap[1] + 0.075;
+      for (let i = 0; i < p.length; i += 3) if (p[i] < A || p[i] > B) return false;
+      return true;
+    },
     colide: (c) => {
-      T2.col = [...T2.col.slice(0, 1), ...c];
+      T2.col = c;
     },
     // chamado a cada quadro; devolve false quando está em repouso
     aoVivo(dt, it) {
       const V2 = pe.vento;
-      let mv = false;
-      if (Math.abs(abrA - abr) > 1e-4 || Math.abs(vel) > 1e-3) {
-        const f = (abrA - abr) * 16 - vel * 8;
-        vel += f * Math.min(dt, 0.03);
-        vel = Math.max(-0.95, Math.min(0.95, vel));
-        abr += vel * Math.min(dt, 0.03);
-        if (Math.abs(abrA - abr) < 8e-4 && Math.abs(vel) < 4e-3) {
-          abr = abrA;
-          vel = 0;
-        }
-        poePins();
-        mv = true;
-        if (it && !parou && pe.cena) {
-          pe.cena.comecaMov(it.chave);
-          parou = true;
-        }
+      const mv = !!mov || calmo < NH;
+      if (mv && it && !parou && pe.cena) {
+        pe.cena.comecaMov(it.chave);
+        parou = true;
       }
-      if (!mv && !V2 && T2.quieto > 24) {
+      if (!mv && !V2 && T2.quieto > 40) {
         if (parou) {
           parou = null;
           media();
@@ -313,13 +353,25 @@ function cortina({ id = "cort", a = 1.33, b = 2.8, lado = 1, ap = null, larg = 2
         return false;
       }
       T2.vento = V2;
-      t += dt;
-      T2.passo(Math.min(dt, 0.033), t, 2);
-      atualiza();
+      ac = Math.min(ac + dt, PASSO * 8);
+      let andou = mv;
+      while (ac >= PASSO) {
+        ac -= PASSO;
+        t += PASSO;
+        if (anda()) poePins();
+        else if (andou) {
+          andou = false;
+          poePins();
+        }
+        faixa(0.11);
+        T2.passo(PASSO, t, 1);
+      }
+      atualiza(ac / PASSO);
       aP.needsUpdate = aN.needsUpdate = aO.needsUpdate = true;
       aro && aro.poe();
-      if (parou && !mv && T2.vel < 0.25) {
+      if (parou && !mv && T2.vel < 0.12) {
         parou = null;
+        atualiza();
         media();
         pe.cena && pe.cena.fimMov(it.chave);
       }
@@ -605,11 +657,11 @@ var RODAPES = {
 };
 var pano = (f, c0, o = {}) => (c) => ({ ...f(c || c0), dupla: 1, ...o });
 var criaCortinas = (S2, { vaos = null, ondas = null } = {}) => {
-  const YT = S2.HL - 0.1, ZC = S2.D - 0.095;
+  const YT = S2.HL - 0.1, ZC = S2.D - 0.107;
   const wave = (mat, o = {}) => ({ c, abre = 0 } = {}) => {
-    const m = mat(c), b = { y: YT, z: ZC, h: YT - 0.012, estilo: "trilho", aros: false, mat: m, abre, ...o };
+    const m = mat(c), b = { y: YT, z: ZC, h: YT - 0.026, estilo: "trilho", aros: false, amp: 0.046, mat: m, abre, ...o };
     if (ondas) return [["varao", varao({ trilho: true, y: YT, z: ZC, x0: ondas[0].a, x1: ondas.at(-1).b })], ...ondas.map((q, i) => ["cort" + (i + 1), cortina({ id: "cort" + (i + 1), ...q, ...b, sala: S2 })])];
-    return [["varao", varao({ trilho: true, y: YT, z: ZC })], ["cort1", cortina({ id: "cort1", a: 1.08, b: S2.W - 0.03, lado: 1, larg: 3.1, dobras: 11, seed: 4, ...b })], ["cort2", cortina({ id: "cort2", a: 0.03, b: 1.08, lado: -1, larg: 1.9, dobras: 7, seed: 9, ...b })]];
+    return [["varao", varao({ trilho: true, y: YT, z: ZC })], ["cort1", cortina({ id: "cort1", a: 1.08, b: S2.W - 0.03, lado: 1, larg: 3.1, dobras: 11, seed: 4, ...b })], ["cort2", cortina({ id: "cort2", a: 0.03, b: 1.08, lado: 1, ap: [0.955, 1.255], larg: 1.9, dobras: 7, seed: 9, ...b })]];
   };
   const animada = (p, poe, abre, yt, yb, k) => {
     let t = abre, v = 0, mex = false;
@@ -661,7 +713,7 @@ var criaCortinas = (S2, { vaos = null, ondas = null } = {}) => {
   function rolo(id, v, mat, abre) {
     const m = new Molde(id), h = v.y1 - v.y0, z = S2.D - 0.055, yt = v.y1 - 0.012;
     m.caixa("ferro", [v.w + 0.03, 0.075, 0.075], [v.x, v.y1 + 0.025, S2.D - 0.04], { r: 3e-3, s: 2, L: 0.2, gi: false });
-    m.superficie("__pano", (a, b) => [v.x + (0.5 - a) * v.w, yt - b * h, z], { nu: 1, nv: 1, gu: 5, gv: 8, dupla: true, off: 0.012 });
+    m.superficie("__pano", (a, b) => [v.x + (0.5 - a) * v.w, yt - b * h, z], { nu: 1, nv: 1, gu: 20, gv: 20, dupla: true, off: 0.012 });
     m.no("pano", [v.x, yt, z], () => m.superficie("pano", (a, b) => [(0.5 - a) * v.w, -b * h, 22e-4 * Math.sin(a * 9) * b], { nu: 20, nv: 24, gi: false, dupla: true, esc: [v.w, h] }));
     m.no("barra", [v.x, yt, z], () => m.caixa("ferro", [v.w, 0.024, 0.01], [0, -h, 0], { r: 3e-3, gi: false }));
     m.no("rolo", [v.x, v.y1 + 0.016, S2.D - 0.045], () => m.em(-v.w / 2, 0, 0, () => m.cilindro("pano", 0.026, v.w, { gi: false, seg: 40 }), [0, 0, -Math.PI / 2]));
@@ -680,7 +732,7 @@ var criaCortinas = (S2, { vaos = null, ondas = null } = {}) => {
   function laminas(id, v, mat, abre, { passo = 0.044, l = 0.05, e = 24e-4 } = {}) {
     const m = new Molde(id), h = v.y1 - v.y0, n = Math.floor((h - 0.06) / passo), z = S2.D - 0.055, yt = v.y1 - 0.045, yb = yt - n * passo, pil = e + 9e-4;
     m.caixa("lam", [v.w, 0.048, 0.06], [v.x, v.y1, z], { r: 2e-3, veio: "x", L: 0.2, gi: false });
-    m.superficie("__lam", (a, b) => [v.x + (0.5 - a) * (v.w - 6e-3), yt + 0.015 - b * (n * passo + 0.03), z], { nu: 1, nv: 1, gu: 5, gv: 9, dupla: true, off: 0.03 });
+    m.superficie("__lam", (a, b) => [v.x + (0.5 - a) * (v.w - 6e-3), yt + 0.015 - b * (n * passo + 0.03), z], { nu: 1, nv: 1, gu: 14, gv: 18, dupla: true, off: 0.03 });
     for (let i = 0; i < n; i++) m.no("l" + i, [v.x, yt - i * passo, z], () => m.caixa("lam", [v.w - 6e-3, e, l], [0, 0, 0], { r: 9e-4, s: 2, veio: "x", gi: false, L: 0.6 }));
     const fx = v.w > 1 ? [-0.38, 0, 0.38] : [-0.34, 0.34];
     m.no("cad", [v.x, yt + 0.02, z], () => {

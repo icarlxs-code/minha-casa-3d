@@ -3,6 +3,10 @@ import {
   montaHoje
 } from "./c_comodo_hoje.js";
 import {
+  analisa,
+  arruma
+} from "./c_regras_cozinha.js";
+import {
   ALUMINIOS,
   AZULEJO,
   CAT3 as CAT,
@@ -29,10 +33,6 @@ import {
   RODAPES
 } from "./c_js_superficies.js";
 import "./c_sala_casca.js";
-import {
-  analisa,
-  arruma
-} from "./c_regras_cozinha.js";
 import {
   bancada,
   baseLiq,
@@ -70,12 +70,12 @@ import {
   torneira,
   vidros
 } from "./c_cozinha_hoje.js";
-import "./c_pecas_vida.js";
+import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
+import "./c_regras_colocar.js";
 import {
   vazio
 } from "./c_app_estado.js";
-import "./c_regras_colocar.js";
 import "./c_regras_encaixe.js";
 import "./c_pecas_moderno.js";
 import "./c_pecas_fotos.js";
@@ -85,7 +85,7 @@ import {
 import "./c_nucleo_tecido.js";
 import {
   MAT
-} from "./c_pecas_materiais.js";
+} from "./c_pecas_vida.js";
 import "./c_regras_energia.js";
 import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
@@ -146,7 +146,7 @@ var MED = {
   "coporosa": [[0.077, 0.098, 0.077], [0, 0.049, 0], [0.0769, 0.098, 0.0769], [0, 0.049, 0]],
   "coco": [[0.072, 0.2296, 0.0702], [0, 0.1148, 1e-4], [0.0818, 0.2296, 0.0833], [1e-4, 0.1148, 0]],
   "vidros": [[0.4629, 0.227, 0.075], [-59e-4, 0.1135, 0], [0.4629, 0.227, 0.075], [59e-4, 0.1135, 0]],
-  "panofogao": [[0.4414, 0.0905, 0.42], [-0.0662, 0.0187, 0], [0.42, 0.0905, 0.4414], [0, 0.0187, 0.0662]],
+  "panofogao": [[0.4717, 0.169, 0.48], [-0.036, -0.023, -0.0235], [0.48, 0.169, 0.4717], [-0.0235, -0.023, 0.036]],
   "tigela": [[0.172, 0.1562, 0.172], [0, 0.0801, 0], [0.172, 0.1562, 0.172], [0, 0.0801, 0]],
   "panela": [[0.3729, 0.3385, 0.2855], [-0.0354, 0.1692, -11e-4]],
   "lixeira": [[0.256, 0.365, 0.236], [0, 0.1825, 5e-3]],
@@ -204,8 +204,8 @@ var LISTA = [
   ["coporosa", copoRosa, { pos: [0.355, yb, 2], rot: 1, sobre: B }],
   ["coco", caixaCoco, { pos: [0.425, yb, 2.05], rot: 1.75, sobre: B }],
   ["vidros", vidros, { pos: [(S.J.a + S.J.b) / 2, yj, zj], rot: PI, sobre: "casa" }],
-  ["panofogao", panoFogao, { pos: [0.3, 0.8525, 0.17], rot: H2, sobre: "fogao" }],
-  ["tigela", tigela, { pos: [0.16, 0.8515, 0.395], rot: 0.4, sobre: "fogao" }],
+  ["panofogao", panoFogao, { pos: [0.2858, 0.8525, 0.372], rot: H2, sobre: "fogao" }],
+  ["tigela", tigela, { pos: [0.172, 0.8515, 0.15], rot: 2.2, sobre: "fogao" }],
   ["panela", panelaEletrica, { pos: [1.375, 0, 1.205], rot: -H2 + 0.25 }],
   ["lixeira", lixeira, { pos: [1.372, 0, 0.105] }],
   ["lixeira2", () => lixeira({ l: 0.21, p: 0.21, h: 0.27, meia: false }), { pos: [1.085, 0, 0.12] }],

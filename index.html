@@ -12,7 +12,7 @@
 <link rel="icon" href="icone-192.png">
 <title>Minha casa em 3D</title>
 <meta name="claude:search" content="Editor 3D em tempo real de uma sala de estar, como um aplicativo de design de interiores. A pessoa anda pela sala, toca em piso, teto, paredes, painel, cortina, luz ou móvel e troca na hora, com luz e reflexo calculados. Mostra dicas de encaixe, tomadas e conforto. Funciona no celular e no computador.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -24,6 +24,7 @@
     <div id="menu" hidden></div>
     <div id="aviso" role="status" aria-live="polite"></div>
     <div id="peca" hidden></div>
+    <button id="b-amplo" aria-pressed="false" aria-label="Visão ampla">0,5×</button>
     <nav id="vistas" aria-label="Pontos de vista" hidden></nav>
     <nav id="comodos" aria-label="Cômodos da casa"></nav>
   </section>

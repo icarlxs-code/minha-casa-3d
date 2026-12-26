@@ -18,7 +18,7 @@ import "./c_pecas_moderno.js";
 import "./c_pecas_fotos.js";
 import "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
-import "./c_pecas_materiais.js";
+import "./c_pecas_vida.js";
 import "./c_regras_energia.js";
 import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";

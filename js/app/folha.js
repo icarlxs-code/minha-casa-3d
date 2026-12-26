@@ -29,7 +29,7 @@ import "./c_pecas_moderno.js";
 import "./c_pecas_fotos.js";
 import "./c_pecas_marcas.js";
 import "./c_nucleo_tecido.js";
-import "./c_pecas_materiais.js";
+import "./c_pecas_vida.js";
 import "./c_regras_energia.js";
 import "./c_luz_motor.js";
 import "./c_nucleo_shader.js";
@@ -74,7 +74,42 @@ var S = {
   },
   tanque: (w, d, R) => [R(0, 0, w, d, 4), R(0, 2, w - 10, d - 14, 5)]
 };
-function prancha(P, { ver = { moveis: 1, medidas: 1, luz: 0 }, tensao = 127, nome }) {
+var CORES = ["#f3c78e", "#a9c9a4", "#9fc3dc", "#d9b0c4", "#c3b7e0", "#e6d58a", "#9fd0c8", "#e0a994", "#b9c0ca"];
+var tipoDo = (P, c) => P.im?.comodos.find((q) => P.im.id + "." + q.id === c.id)?.tipo || c.id;
+var zonasDo = (P, c) => (P.im?.comodos.find((q) => P.im.id + "." + q.id === c.id)?.zonas || []).map((z) => z.tipo).filter(Boolean);
+function contas(c) {
+  let vaos = 0, portas = 0;
+  for (const f of c.furos) {
+    const l = f.b - f.a, y0 = f.y0 || 0;
+    vaos += l * Math.max(0, Math.min(c.H, f.y1) - y0);
+    if (y0 < 0.1) portas += l;
+  }
+  const per = 2 * (c.W + c.D), L = c.itens.filter((q) => q.c.apoio === "chao" && q.c.classe !== "tapete" && q.y < 0.3 && !ALTO.test(q.c.classe)), n = 0.05;
+  let oc = 0, tot = 0;
+  for (let x = c.x + n / 2; x < c.x + c.W; x += n) for (let z = c.z + n / 2; z < c.z + c.D; z += n) {
+    tot++;
+    for (const q of L) {
+      const dx = x - q.x, dz = z - q.z, k = Math.cos(q.r), v = Math.sin(q.r);
+      if (Math.abs(dx * k - dz * v) < q.w / 2 && Math.abs(dx * v + dz * k) < q.d / 2) {
+        oc++;
+        break;
+      }
+    }
+  }
+  return { area: c.area, livre: c.area * (1 - oc / Math.max(1, tot)), parede: Math.max(0, per * c.H - vaos), rodape: Math.max(0, per - portas) };
+}
+function grupos(P) {
+  const T = P.R.map((c) => ({ id: c.id, t: tipoDo(P, c), z: zonasDo(P, c) })), de = (f) => T.filter(f).map((q) => q.id), tem = (q, ...k) => k.includes(q.t) || q.z.some((z) => k.includes(z)), L = [["Casa toda", T.map((q) => q.id)], ["Sem o corredor", de((q) => q.t !== "corredor")], ["Sala e cozinha", de((q) => tem(q, "sala", "cozinha"))], ["Só o quarto", de((q) => tem(q, "quarto"))], ["Cozinha, banheiro e lavanderia", de((q) => tem(q, "cozinha", "banheiro", "lavanderia"))]];
+  if (!T.some((q) => q.t === "corredor")) L.splice(1, 1);
+  const v = /* @__PURE__ */ new Set();
+  return L.filter(([, l]) => {
+    const k = [...l].sort().join();
+    if (!l.length || v.has(k)) return false;
+    v.add(k);
+    return true;
+  });
+}
+function prancha(P, { ver = { moveis: 1, medidas: 1, luz: 0 }, tensao = 127, nome, sel = null }) {
   const F = [], e = ESP * M, X = (x) => (x - P.x0) * M, Z = (z) => (z - P.z0) * M, W = (P.x1 - P.x0) * M, H = (P.z1 - P.z0) * M, g = (c, ...k) => sv("g", { class: c }, ...k), li = (d, w = 1, c = "") => sv("path", { d, "stroke-width": w, ...c ? { class: c } : {} }), tx = (x, y, t, c = "", r = 0) => sv("text", { x, y, class: c, ...r ? { transform: `rotate(${r} ${x} ${y})` } : {}, textContent: t });
   F.push(g("pa", ...P.R.map((c) => sv("rect", { x: X(c.x) - e, y: Z(c.z) - e, width: c.W * M + 2 * e, height: c.D * M + 2 * e }))), g("va", ...P.R.map((c) => sv("rect", { x: X(c.x), y: Z(c.z), width: c.W * M, height: c.D * M }))));
   if (!P.im) {
@@ -84,6 +119,7 @@ function prancha(P, { ver = { moveis: 1, medidas: 1, luz: 0 }, tensao = 127, nom
       if (y1 - y > 12) F.push(g("po", sv("rect", { x, y, width: x1 - x, height: y1 - y }), li(`M${x} ${y}L${x1} ${y1}M${x1} ${y}L${x} ${y1}`, 0.7), tx((x + x1) / 2, (y + y1) / 2 + 3.4, "vão", "mi")));
     }
   }
+  if (sel) F.push(g("es", ...P.R.map((c, i) => sv("rect", { x: X(c.x), y: Z(c.z), width: c.W * M, height: c.D * M, "data-c": c.id, style: sel.has(c.id) ? `fill:${CORES[i % CORES.length]}` : "fill:#eceded" }))));
   const bl = [];
   for (const c of P.R) for (const [a, b, h] of c.blocos) bl.push(sv("rect", { x: X(Math.min(a[0], b[0])), y: Z(Math.min(a[1], b[1])), width: Math.abs(b[0] - a[0]) * M, height: Math.abs(b[1] - a[1]) * M, ...h ? { class: "mu" } : {} }));
   if (bl.length) F.push(g("pa", ...bl));
@@ -191,16 +227,16 @@ function prancha(P, { ver = { moveis: 1, medidas: 1, luz: 0 }, tensao = 127, nom
   const n = Math.min(5, Math.max(2, Math.floor(Wf / 100 / 2)));
   for (let i = 0; i < n; i++) esc.push(sv("rect", { x: L + 20 + i * M, y: ys + 34, width: M, height: 6, class: i % 2 ? "br" : "chei" }));
   for (let i = 0; i <= n; i++) esc.push(tx(L + 20 + i * M, ys + 53, i + (i === n ? " m" : ""), "mi"));
-  F.push(g("ca", sv("path", { d: `M${L} ${ys}H${L + Wf}`, "stroke-width": 1.4 }), tx(L + 20, ys + 23, "ESCALA GRÁFICA", "mi ini"), ...esc, tx(L + Wf - 18, ys + 24, (nome || "Minha casa").toUpperCase(), "n1 fim"), tx(L + Wf - 18, ys + 39, "Planta baixa, medidas internas em metros", "mi fim"), tx(L + Wf - 18, ys + 53, `Área útil ${m2(area)} m², ${P.R.length} cômodos, ${tensao} V`, "mi fim")), sv("rect", { class: "mold", x: L, y: T, width: Wf, height: ys + 66 - T }));
+  F.push(g("ca", sv("path", { d: `M${L} ${ys}H${L + Wf}`, "stroke-width": 1.4 }), tx(L + 20, ys + 23, "ESCALA GRÁFICA", "mi ini"), ...esc, tx(L + Wf - 18, ys + 24, (nome || "Minha casa").toUpperCase(), "n1 fim"), tx(L + Wf - 18, ys + 39, "Planta baixa, medidas internas em metros", "mi fim"), tx(L + Wf - 18, ys + 53, sel && sel.size < P.R.length ? `Área escolhida ${m2(P.R.reduce((s, c) => s + (sel.has(c.id) ? c.area : 0), 0))} m² de ${m2(area)} m²` : `Área útil ${m2(area)} m², ${P.R.length} cômodos, ${tensao} V`, "mi fim")), sv("rect", { class: "mold", x: L, y: T, width: Wf, height: ys + 66 - T }));
   F.unshift(sv("rect", { class: "fundo", x: L, y: T, width: Wf, height: ys + 66 - T }));
   return sv("svg", { class: "folha", viewBox: `${L - 8} ${T - 8} ${Wf + 16} ${ys + 82 - T}`, role: "img", "aria-label": `Planta baixa: ${P.R.map((c) => `${c.nome} ${m2(c.W)} por ${m2(c.D)}`).join(", ")}` }, ...F);
 }
-var TINTA = '.folha{fill:none;stroke:#15181c;font-family:system-ui,"Segoe UI",Arial,sans-serif}.folha .fundo{fill:#fff;stroke:none}.folha .pa rect{fill:#23272d;stroke:none}.folha .pa .mu{fill:#a9adb2}.folha .va *{fill:#fff;stroke:none}.folha .po rect{fill:#fff;stroke-width:1}.folha .jan{stroke:#2c6f95}.folha .mo{stroke:#59616b;stroke-width:1.1;fill:#fff}.folha .mo path{fill:none}.folha .mo .tap{fill:#f4f2ee;stroke:#a8a296;stroke-dasharray:4 3}.folha .mo .fino{stroke-width:.5}.folha .mo .al{stroke-dasharray:5 3;fill:none}.folha .chei{fill:#23272d}.folha text{stroke:none;fill:#15181c;text-anchor:middle;font-size:10px}.folha .n1{font-size:14px;font-weight:700;letter-spacing:.03em}.folha .n1.pe{font-size:12px}.folha .n2{font-size:12px;font-weight:600}.folha .mi{font-size:9.5px;fill:#454c55}.folha .co{font-size:11.500px;font-weight:600}.folha .no rect{fill:#fffffff0;stroke:none}.folha .ini{text-anchor:start}.folha .fim{text-anchor:end}.folha .cot{stroke:#4a525c}.folha .ele circle{fill:#fff}.folha .br{fill:#fff;stroke-width:.8}.folha .mold{stroke-width:2.2}';
+var TINTA = '.folha{fill:none;stroke:#15181c;font-family:system-ui,"Segoe UI",Arial,sans-serif}.folha .fundo{fill:#fff;stroke:none}.folha .pa rect{fill:#23272d;stroke:none}.folha .pa .mu{fill:#a9adb2}.folha .va *{fill:#fff;stroke:none}.folha .es rect{stroke:none;cursor:pointer}.folha .po rect{fill:#fff;stroke-width:1}.folha .jan{stroke:#2c6f95}.folha .mo{stroke:#59616b;stroke-width:1.1;fill:#fff}.folha .mo path{fill:none}.folha .mo .tap{fill:#f4f2ee;stroke:#a8a296;stroke-dasharray:4 3}.folha .mo .fino{stroke-width:.5}.folha .mo .al{stroke-dasharray:5 3;fill:none}.folha .chei{fill:#23272d}.folha text{stroke:none;fill:#15181c;text-anchor:middle;font-size:10px}.folha .n1{font-size:14px;font-weight:700;letter-spacing:.03em}.folha .n1.pe{font-size:12px}.folha .n2{font-size:12px;font-weight:600}.folha .mi{font-size:9.5px;fill:#454c55}.folha .co{font-size:11.500px;font-weight:600}.folha .no rect{fill:#fffffff0;stroke:none}.folha .ini{text-anchor:start}.folha .fim{text-anchor:end}.folha .cot{stroke:#4a525c}.folha .ele circle{fill:#fff}.folha .br{fill:#fff;stroke-width:.8}.folha .mold{stroke-width:2.2}';
 async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) {
   document.getElementById("folha")?.remove();
-  const ver = { moveis: 1, medidas: 1, luz: 0 };
-  let modo = "papel", maq = null, P = null, vivo = true;
-  const area = el("div", { class: "fo-a" }, el("p", { class: "fo-e", textContent: "Medindo os cômodos" })), bar = el("div", { class: "fo-b" }), d = el("section", { id: "folha", role: "dialog", "aria-label": "Planta do imóvel" }, el("header", {}, el("h1", { textContent: "Planta" }), bar, el("button", { class: "pj-i", "aria-label": "Fechar", textContent: "✕", onclick: () => fecha() })), area);
+  const ver = { moveis: 1, medidas: 1, luz: 0, areas: innerWidth >= 900 ? 1 : 0 };
+  let sel = null, modo = "papel", maq = null, P = null, vivo = true;
+  const area = el("div", { class: "fo-a" }, el("p", { class: "fo-e", textContent: "Medindo os cômodos" })), lado = el("aside", { class: "fo-l", "aria-label": "Somar áreas", hidden: true }), bar = el("div", { class: "fo-b" }), d = el("section", { id: "folha", role: "dialog", "aria-label": "Planta do imóvel" }, el("header", {}, el("h1", { textContent: "Planta" }), bar, el("button", { class: "pj-i", "aria-label": "Fechar", textContent: "✕", onclick: () => fecha() })), el("div", { class: "fo-c" }, area, lado));
   document.body.append(d);
   const fecha = () => {
     vivo = false;
@@ -213,6 +249,31 @@ async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) 
   document.addEventListener("keydown", esc);
   P = await levanta(estado);
   if (!vivo) return;
+  const C = new Map(P.R.map((c) => [c.id, contas(c)])), G = grupos(P);
+  sel = new Set(P.R.map((c) => c.id));
+  const troca_ = (id) => {
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    pinta();
+  };
+  const nomes = (L) => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " e " + L.at(-1);
+  function painelAreas() {
+    lado.hidden = !(ver.areas && modo === "papel");
+    if (lado.hidden) return;
+    const E = P.R.filter((c) => sel.has(c.id)), S2 = (k) => E.reduce((s, c) => s + C.get(c.id)[k], 0), tot = S2("area"), igual = (l) => l.length === sel.size && l.every((i) => sel.has(i)), foco = document.activeElement?.dataset?.k;
+    lado.replaceChildren(
+      el("div", { class: "ar-t", "aria-live": "polite" }, el("b", { textContent: m2(tot) + " m²" }), el("span", { textContent: !E.length ? "Marque os cômodos que quer somar." : E.length === P.R.length ? "A casa toda, " + E.length + " cômodos." : nomes(E.map((c) => c.nome)) + "." })),
+      el("div", { class: "ar-g", role: "group", "aria-label": "Escolhas prontas" }, ...G.map(([t, l], i) => el("button", { textContent: t, "data-k": "g" + i, "aria-pressed": String(igual(l)), onclick: () => {
+        sel = new Set(l);
+        pinta();
+      } }))),
+      el("ul", { class: "ar-l" }, ...P.R.map((c, i) => {
+        const on = sel.has(c.id);
+        return el("li", {}, el("button", { role: "checkbox", "aria-checked": String(on), "data-k": c.id, onclick: () => troca_(c.id) }, el("i", { style: { background: on ? CORES[i % CORES.length] : "transparent" } }), el("span", {}, el("b", { textContent: c.nome }), el("small", { textContent: `${m2(c.W)} × ${m2(c.D)} m, pé-direito ${m2(c.H)}` })), el("em", { textContent: m2(c.area) + " m²" })));
+      })),
+      E.length ? el("dl", { class: "ar-d" }, ...[["Piso livre para andar", S2("livre"), "m²"], ["Parede para pintar", S2("parede"), "m²"], ["Rodapé", S2("rodape"), "m"]].flatMap(([t, v, u]) => [el("dt", { textContent: t }), el("dd", { textContent: m2(v) + " " + u })])) : null
+    );
+    if (foco) lado.querySelector(`[data-k="${foco}"]`)?.focus();
+  }
   let zoom = 1;
   const b = (t, on, f) => el("button", { textContent: t, ...on === null ? {} : { "aria-pressed": String(!!on) }, onclick: f });
   const pinta = async () => {
@@ -231,14 +292,19 @@ async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) 
     }), b("Elétrica", ver.luz, () => {
       ver.luz ^= 1;
       pinta();
+    }), b("Somar áreas", ver.areas, () => {
+      ver.areas ^= 1;
+      pinta();
     }), b("Baixar", null, baixa)] : [b("De cima", null, () => maq?.cima()), b("Inclinar", null, () => maq?.inclina())]]);
     if (modo === "papel") {
       maq?.solta();
       maq = null;
-      const s = prancha(P, { ver, tensao, nome });
+      const s = prancha(P, { ver, tensao, nome, sel: ver.areas ? sel : null });
       area.replaceChildren(s, el("style", { textContent: TINTA }));
       toque(s);
+      painelAreas();
     } else if (!maq) {
+      painelAreas();
       const cv = el("canvas", { "aria-label": "Maquete da casa montada, vista de cima. Arraste para girar.", role: "img" }), t = el("p", { class: "fo-e", role: "status", textContent: "Montando a maquete" });
       area.replaceChildren(cv, t);
       const { Maquete } = await import("./maquete.js");
@@ -279,7 +345,20 @@ async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) 
       dd.set(e.pointerId, [e.clientX, e.clientY]);
       s.setPointerCapture(e.pointerId);
     };
-    s.onpointerup = s.onpointercancel = (e) => dd.delete(e.pointerId);
+    let a0 = null;
+    s.addEventListener("pointerdown", (e) => {
+      a0 = dd.size === 1 ? [e.clientX, e.clientY] : null;
+    });
+    s.onpointercancel = (e) => dd.delete(e.pointerId);
+    s.onpointerup = (e) => {
+      dd.delete(e.pointerId);
+      if (!ver.areas || !a0 || Math.hypot(e.clientX - a0[0], e.clientY - a0[1]) > 8) return;
+      const [x, y] = em(e.clientX, e.clientY), c = P.R.find((c2) => {
+        const u = x / M + P.x0, v2 = y / M + P.z0;
+        return u > c2.x && u < c2.x + c2.W && v2 > c2.z && v2 < c2.z + c2.D;
+      });
+      if (c) troca_(c.id);
+    };
     s.onpointermove = (e) => {
       const a = dd.get(e.pointerId);
       if (!a) return;
@@ -303,7 +382,7 @@ async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) 
     };
   }
   async function baixa() {
-    const s = prancha(P, { ver, tensao, nome }), V = s.getAttribute("viewBox").split(" ").map(Number), k = 4e3 / Math.max(V[2], V[3]), w = Math.round(V[2] * k), h = Math.round(V[3] * k);
+    const s = prancha(P, { ver, tensao, nome, sel: ver.areas ? sel : null }), V = s.getAttribute("viewBox").split(" ").map(Number), k = 4e3 / Math.max(V[2], V[3]), w = Math.round(V[2] * k), h = Math.round(V[3] * k);
     s.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     s.setAttribute("width", w);
     s.setAttribute("height", h);
@@ -337,5 +416,7 @@ async function abreFolha({ estado, nome, tensao, salvar, avisa, oficina, vai }) 
 export {
   TINTA,
   abreFolha,
+  contas,
+  grupos,
   prancha
 };
