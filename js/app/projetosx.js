@@ -1,0 +1,7 @@
+import "./c_chunk-DHKZ6NEG.js";
+
+// v2/js/casas/projetos.js
+var projetos_default = [{ "rev": 1798308502241, "im": { "v": 1, "id": "casa-da-mae", "nome": "Casa da minha mãe", "tipo": "casa", "tensao": 127, "pe": 2.86, "e": 0.14, "andar": 0, "comodos": [{ "id": "cozinha", "tipo": "cozinha", "nome": "Cozinha", "feito": "mae", "x": 0, "z": 0, "W": 4.69, "D": 4.93, "H": 2.86, "blocos": [], "tomadas": [{ "parede": "fun", "u": 4.475, "y": 1.33, "bocas": 1, "nome": "tomada do canto dos armários" }, { "parede": "dir", "u": 2.42, "y": 1.2, "bocas": 2, "nome": "tomada da geladeira" }, { "parede": "dir", "u": 4.36, "y": 1.435, "bocas": 2, "nome": "tomada do fogão" }, { "parede": "tras", "u": 4.17, "y": 1.79, "bocas": 1, "nome": "tomada ao lado da janela" }, { "parede": "dir", "u": 1.42, "y": 1.16, "bocas": 2, "nome": "tomada do balcão" }], "luzes": [{ "x": 4, "z": 4.05 }, { "x": 3.55, "z": 1.22 }], "interruptor": { "parede": "tras", "u": 0.12, "y": 1.2 }, "agua": { "pia": { "parede": "tras", "u": 2.48 } } }], "vaos": [{ "id": "jan", "comodo": "cozinha", "parede": "tras", "a": 2.1, "b": 3.89, "y0": 1.22, "y1": 2.34, "tipo": "janela" }, { "id": "quartinho", "comodo": "cozinha", "parede": "tras", "a": 0.34, "b": 1.28, "y0": 0, "y1": 2.13, "tipo": "vao" }, { "id": "porta", "comodo": "cozinha", "parede": "esq", "a": 3.98, "b": 4.83, "y0": 0, "y1": 2.13, "tipo": "vao", "entrada": true }] } }];
+export {
+  projetos_default as default
+};

@@ -454,9 +454,10 @@ function gBloco(b, W, D, n) {
 }
 var CH = "imoveis-3d-v1";
 var MINHA = { id: "minha", nome: "Minha casa", tipo: "casa", fixa: true };
+var RAM = null;
 var lista = () => {
   try {
-    return JSON.parse(localStorage.getItem(CH) || "[]").filter((i) => i && i.id && Array.isArray(i.comodos));
+    return (RAM ? structuredClone(RAM) : JSON.parse(localStorage.getItem(CH) || "[]")).filter((i) => i && i.id && Array.isArray(i.comodos));
   } catch {
     return [];
   }
@@ -467,12 +468,15 @@ var guarda = (im) => {
   L.unshift(im);
   try {
     localStorage.setItem(CH, JSON.stringify(L));
+    RAM = null;
     return true;
   } catch {
+    RAM = L;
     return false;
   }
 };
 var apaga = (im) => {
+  if (RAM) RAM = RAM.filter((i) => i.id !== im.id);
   try {
     localStorage.setItem(CH, JSON.stringify(lista().filter((i) => i.id !== im.id)));
     for (const c of im.comodos) localStorage.removeItem("minha-sala-3d-v2-" + im.id + "." + c.id);

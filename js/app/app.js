@@ -1,4 +1,8 @@
 import {
+  Painel,
+  el
+} from "./c_app_ui.js";
+import {
   naParedeEscolhida,
   parecer,
   paredes
@@ -9,10 +13,6 @@ import {
   carrega,
   usaImovel
 } from "./c_ambientes_indice.js";
-import {
-  Painel,
-  el
-} from "./c_app_ui.js";
 import {
   gPonto,
   pega,
@@ -7458,10 +7458,10 @@ async function comeca(foto) {
   const ini = performance.now();
   const esp = () => ja && (L.medida || performance.now() - ini > 1500) || !ja && (L ? L.completa > 0 : palco.luzes1 >= 2) || performance.now() - ini > (rd.leve ? 25e3 : 12e3) || rd.luz.erro ? pronto() : setTimeout(esp, 60);
   esp();
-  if (window.programa) setTimeout(() => import("./chegadas.js").then((m) => m.chegadas()).then((N) => {
+  setTimeout(() => import("./chegadas.js").then((m) => m.chegadas()).then((N) => {
     if (N.length) avisa("Casa nova em Meus projetos: " + N.join(", "));
   }).catch(() => {
-  }), 2500);
+  }), 600);
   window.sala3d = { quartos, peso: () => pesa(quartos), get at() {
     return at;
   }, base, reforma, rf: () => import("./reforma.js"), get planta() {

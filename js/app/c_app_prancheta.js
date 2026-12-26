@@ -1270,7 +1270,7 @@ function abreProjetos({ abre, atual, avisa, salvar, comodo: comodo2, edita = nul
     const arq = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => {
       if (e.target.files[0]) traz(e.target.files[0]);
     } });
-    tela("Meus projetos", fecha, [el("div", { class: "pj-n" }, el("button", { class: "pri", onclick: () => novo2("fotos") }, ic(IC.foto), el("span", {}, el("b", { textContent: "Novo pelas fotos" }), el("small", { textContent: "Você envia as fotos e a planta sai pronta para conferir" }))), el("button", { onclick: () => novo2("medidas") }, ic(IC.regua), el("span", {}, el("b", { textContent: "Novo por medidas" }), el("small", { textContent: "Desenhe a planta com as suas medidas" }))), el("button", { onclick: () => arq.click() }, ic(IC.arq), el("span", {}, el("b", { textContent: "Abrir arquivo" }), el("small", { textContent: "Um projeto salvo em outro aparelho" }))), arq), el("ul", { class: "pj-l" }, cartao(MINHA, true), ...lista().map((i) => cartao(i)))]);
+    tela("Meus projetos", fecha, [el("ul", { class: "pj-l" }, cartao(MINHA, true), ...lista().map((i) => cartao(i))), el("div", { class: "pj-n" }, el("button", { class: "pri", onclick: () => novo2("fotos") }, ic(IC.foto), el("span", {}, el("b", { textContent: "Novo pelas fotos" }), el("small", { textContent: "Você envia as fotos e a planta sai pronta para conferir" }))), el("button", { onclick: () => novo2("medidas") }, ic(IC.regua), el("span", {}, el("b", { textContent: "Novo por medidas" }), el("small", { textContent: "Desenhe a planta com as suas medidas" }))), el("button", { onclick: () => arq.click() }, ic(IC.arq), el("span", {}, el("b", { textContent: "Abrir arquivo" }), el("small", { textContent: "Um projeto salvo em outro aparelho" }))), arq)]);
   }
   function novo2(modo) {
     let mod = MODELOS[0], L = [...mod.lista], tens = 127, seq = 0;
@@ -1346,6 +1346,10 @@ function abreProjetos({ abre, atual, avisa, salvar, comodo: comodo2, edita = nul
   }
   document.getElementById("app").append(raiz);
   edita ? planta(edita) : lista2();
+  if (!edita) import("./chegadas.js").then((m) => m.chegadas()).then((N2) => {
+    if (N2.length && raiz.isConnected && tit.textContent === "Meus projetos") lista2();
+  }).catch(() => {
+  });
   return { fecha, planta, raiz };
 }
 var lem = (s) => {

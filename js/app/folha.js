@@ -1,11 +1,11 @@
 import {
+  sv
+} from "./c_app_prancheta.js";
+import {
   ESP,
   levanta
 } from "./c_casa_levanta.js";
 import "./c_banco_projetista.js";
-import {
-  sv
-} from "./c_app_prancheta.js";
 import "./c_pecas_quadro.js";
 import "./c_comodo_hoje.js";
 import "./c_js_catalogo.js";
@@ -13,11 +13,11 @@ import "./c_banco_receitas.js";
 import "./c_comodo_casca.js";
 import "./c_js_superficies.js";
 import "./c_sala_casca.js";
-import "./c_regras_parede.js";
-import "./c_ambientes_indice.js";
 import {
   el
 } from "./c_app_ui.js";
+import "./c_regras_parede.js";
+import "./c_ambientes_indice.js";
 import "./c_casa_imovel.js";
 import "./c_app_estado.js";
 import "./c_regras_encaixe.js";

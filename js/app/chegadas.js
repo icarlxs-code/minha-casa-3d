@@ -9,12 +9,15 @@ import "./c_chunk-DHKZ6NEG.js";
 // v2/js/casa/chegadas.js
 var CH = "casas-recebidas-v1";
 async function chegadas() {
-  if (!window.programa) return [];
-  let L;
-  try {
+  if (/github\.io$/.test(location.hostname)) return [];
+  let L = null;
+  if (window.programa) try {
     const r = await fetch("casas/indice.json");
-    if (!r.ok) return [];
-    L = await r.json();
+    if (r.ok) L = await r.json();
+  } catch {
+  }
+  if (!L) try {
+    L = (await import("./projetosx.js")).default;
   } catch {
     return [];
   }
@@ -33,7 +36,7 @@ async function chegadas() {
       im = duplica(im);
       im.nome = q.nome + " (versão nova)";
     }
-    if (!guarda(im)) break;
+    guarda(im);
     T[q.id] = rev;
     N.push(im.nome);
   }
