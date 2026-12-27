@@ -3,16 +3,16 @@ import {
   fileira
 } from "./c_pecas_frascos.js";
 import {
+  frente
+} from "./c_cozinha_marcenaria.js";
+import "./c_cozinha_hoje.js";
+import {
   ARMARIO,
   Armario,
   gavetaIntima,
   penduradas,
   pilhaDe
 } from "./c_pecas_roupas.js";
-import {
-  frente
-} from "./c_cozinha_marcenaria.js";
-import "./c_cozinha_hoje.js";
 import {
   abreFecha
 } from "./c_cozinha_movel.js";

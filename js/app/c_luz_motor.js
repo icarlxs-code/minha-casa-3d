@@ -1,4 +1,7 @@
 import {
+  vizinhas
+} from "./c_luz_vizinhas.js";
+import {
   G
 } from "./c_nucleo_shader.js";
 import {
@@ -52,9 +55,6 @@ import {
 import {
   TIPO
 } from "./c_luz_wasm.js";
-import {
-  vizinhas
-} from "./c_luz_vizinhas.js";
 
 // v2/js/luz/motor.js
 var NG = 14;

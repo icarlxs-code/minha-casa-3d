@@ -22,6 +22,122 @@ import {
   ZeroFactor
 } from "./c_build_three.module.js";
 
+// v2/js/nucleo/compacta.js
+var Compacta = class {
+  constructor() {
+    this.on = false;
+    this.esp = /* @__PURE__ */ new Map();
+    this.fila = [];
+    this.n = 0;
+    this.W = [];
+  }
+  liga(rend, url, { n = 1 } = {}) {
+    const g = rend.getContext();
+    if (typeof OffscreenCanvas === "undefined" || !g.getExtension("WEBGL_compressed_texture_astc")) return false;
+    this.rend = rend;
+    this.url = url;
+    this.max = n;
+    return this.on = true;
+  }
+  _w() {
+    let w = this.W.find((x) => !x.cheio);
+    if (!w && this.W.length < this.max) {
+      try {
+        w = new Worker(this.url, { type: "module", name: "textura" });
+      } catch {
+        this.on = false;
+        return null;
+      }
+      w.onmessage = (e) => {
+        const q = this.esp.get(e.data.id);
+        this.esp.delete(e.data.id);
+        w.cheio = null;
+        q && (e.data.erro ? q.no(new Error(e.data.erro)) : q.ok(e.data));
+        this._anda();
+      };
+      w.onerror = (e) => {
+        console.warn("compressor parado", e.message || "");
+        this.on = false;
+        for (const q of this.esp.values()) q.no(new Error("parado"));
+        for (const q of this.fila) q.no(new Error("parado"));
+        this.esp.clear();
+        this.fila.length = 0;
+      };
+      this.W.push(w);
+    }
+    return w;
+  }
+  _anda() {
+    while (this.fila.length) {
+      const w = this._w();
+      if (!w) return;
+      const q = this.fila.shift();
+      const id = ++this.n;
+      this.esp.set(id, q);
+      w.cheio = id;
+      w.postMessage({ id, ...q.m });
+    }
+    clearTimeout(this.tF);
+    this.tF = setTimeout(() => {
+      if (!this.esp.size && !this.fila.length) {
+        for (const w of this.W) w.terminate();
+        this.W.length = 0;
+      }
+    }, 8e3);
+  }
+  // devolve true quando a textura já está na placa; false = use o caminho comum
+  async poe(t, blob, { cor, relevo }) {
+    if (!this.on) return false;
+    let d;
+    try {
+      d = await new Promise((ok, no) => {
+        this.fila.push({ ok, no, m: { blob, cor: !!cor, relevo: !!relevo } });
+        this._anda();
+      });
+    } catch (e) {
+      console.warn("textura sem compressão:", e.message);
+      return false;
+    }
+    const r = this.rend, g = r.getContext();
+    if (t.morta || g.isContextLost()) return true;
+    const x = g.getExtension("WEBGL_compressed_texture_astc"), af = g.getExtension("EXT_texture_filter_anisotropic"), F = cor ? x.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : x.COMPRESSED_RGBA_ASTC_4x4_KHR, p = r.properties.get(t), v = p.__webglTexture, q = g.createTexture();
+    r.state.activeTexture(g.TEXTURE0);
+    r.state.bindTexture(g.TEXTURE_2D, q);
+    g.texStorage2D(g.TEXTURE_2D, d.N.length, F, d.w, d.h);
+    d.N.forEach(([w, h, o], i) => g.compressedTexSubImage2D(g.TEXTURE_2D, i, 0, 0, w, h, F, new Uint8Array(d.f.buffer, o * 4, (w + 3 >> 2) * (h + 3 >> 2) * 16)));
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    const wr = t.wrapS === RepeatWrapping ? g.REPEAT : g.CLAMP_TO_EDGE;
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, wr);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, wr);
+    if (af) g.texParameterf(g.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(t.anisotropy || 1, r.capabilities.getMaxAnisotropy()));
+    r.state.unbindTexture();
+    p.__webglTexture = q;
+    p.__webglInit = true;
+    if (v && v !== q) g.deleteTexture(v);
+    t.version = 0;
+    t.image = { width: d.w, height: d.h };
+    t.onUpdate = null;
+    t.peso = d.f.byteLength / 1e6;
+    this._cuida(t);
+    return true;
+  }
+  // fora de poe(): escutador criado lá dentro prendia os dados da textura na memória para sempre
+  _cuida(t) {
+    if (t.compacta) return;
+    t.compacta = true;
+    t.addEventListener("dispose", () => {
+      t.morta = true;
+      const P = this.rend.properties, a = P.get(t).__webglTexture;
+      if (a) {
+        this.rend.getContext().deleteTexture(a);
+        P.remove(t);
+      }
+    });
+  }
+};
+var compacta = new Compacta();
+
 // v2/js/nucleo/shader.js
 var DET = { linho: 0, veludo: 1, couro: 2, madeira: 3, escovado: 4, plastico: 5, pintura: 6, cimento: 7, tela: 8, laco: 9, polido: 10, pelo: 11 };
 var PAD = { linho: [0.024, 0.9, 0.55], veludo: [0.03, 0.8, 0.35], couro: [0.06, 0.8, 0.5], madeira: [0.1, 0.55, 0.55], escovado: [0.05, 0.35, 0.3], plastico: [0.02, 0.3, 0.25], pintura: [0.09, 0.5, 0.35], cimento: [0.12, 0.55, 0.5], tela: [0.022, 0.7, 0.4], laco: [0.045, 1, 0.75], polido: [0.22, 0.5, 0.6], pelo: [0.05, 1.2, 0.95] };
@@ -571,7 +687,15 @@ function textura(nome, srgb) {
   t.anisotropy = Math.min(16, globalThis.ANISO || 16);
   t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   t.le = () => {
-    t.pronto = imagem(nome).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" })).then((b) => {
+    t.pronto = imagem(nome).then(async (b) => {
+      if (await compacta.poe(t, b, { cor: srgb, relevo: !srgb })) {
+        chegou.push(t);
+        aviso.f?.();
+        return;
+      }
+      return createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    }).then((b) => {
+      if (!b) return;
       t.image = b;
       t.needsUpdate = true;
       chegou.push(t);
@@ -612,6 +736,7 @@ var pendT = /* @__PURE__ */ new Set();
 var chegou = [];
 var aviso = { f: null };
 async function texturasProntas(ms = 2500) {
+  if (compacta.on) ms = Math.max(ms, 12e3);
   const t0 = performance.now();
   while (pendT.size && performance.now() - t0 < ms) await Promise.race([Promise.allSettled([...pendT]), new Promise((k) => setTimeout(k, Math.max(1, ms - (performance.now() - t0))))]);
 }
@@ -796,6 +921,7 @@ function translucida(m, v) {
 }
 
 export {
+  compacta,
   G,
   FS,
   linear,

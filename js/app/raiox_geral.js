@@ -4,6 +4,7 @@ import {
 } from "./c_regras_eletrica.js";
 import "./c_sala_casca.js";
 import "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import {
   feito
 } from "./c_pecas_marcas.js";
@@ -22,7 +23,6 @@ import {
   CIRC,
   PAPEL
 } from "./c_regras_energia.js";
-import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/pecas/raiox_geral.js

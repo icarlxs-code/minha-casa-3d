@@ -1,10 +1,10 @@
 import {
+  carrega
+} from "./c_nucleo_acervo.js";
+import {
   CAM,
   Passe
 } from "./c_luz_motor.js";
-import {
-  carrega
-} from "./c_nucleo_acervo.js";
 import {
   material
 } from "./c_nucleo_shader.js";
@@ -18,6 +18,128 @@ import {
   Sphere,
   Vector3
 } from "./c_build_three.module.js";
+
+// v2/js/nucleo/malhaleve.js
+var MIN = 200;
+var MalhaLeve = class {
+  constructor() {
+    this.fila = [];
+    this.esp = /* @__PURE__ */ new Map();
+    this.n = 0;
+    this.vai = 0;
+    this.w = null;
+    this.ligada = false;
+    this.mb = 0;
+    this.teto = 160;
+  }
+  liga(url) {
+    if (this.ligada) return;
+    this.ligada = true;
+    this.url = url;
+  }
+  _abre() {
+    if (this.w) return;
+    try {
+      this.w = new Worker(this.url, { type: "module", name: "malha" });
+      this.w.onmessage = (e) => this._volta(e.data);
+      this.w.onerror = (e) => {
+        console.warn("malha leve parada", e.message || "");
+        this.w = null;
+        this.ligada = false;
+        this.fila.length = 0;
+        this.vai = 0;
+      };
+    } catch {
+      this.ligada = false;
+    }
+  }
+  // chamada quando a peça acaba de chegar, com os números ainda na memória. B: pedaços da mesma peça (ou nada)
+  pede(o, B) {
+    if (!this.ligada || !o.index) return;
+    const G2 = (B || [o]).filter((g) => g.index.count / 3 >= MIN);
+    if (!G2.length) return;
+    const p = o.attributes.position, n = o.attributes.normal, uv = o.attributes.uv, c = (a) => a && [a.array.slice(), a.itemSize, a.normalized], peso = (p.array.byteLength + n.array.byteLength + (uv?.array.byteLength || 0) + G2.reduce((s, g) => s + g.index.array.byteLength, 0)) / 1e6;
+    if (this.mb + peso > this.teto) return;
+    this.mb += peso;
+    this.fila.push({ peso, G: G2.map((g) => new WeakRef(g)), m: { ix: G2.map((g) => g.index.array.slice()), P: c(p), N: c(n), U: c(uv) } });
+    this._anda();
+  }
+  _anda() {
+    while (this.vai < 2 && this.fila.length) {
+      const q = this.fila.shift();
+      this.mb -= q.peso;
+      if (!q.G.some((g) => {
+        const x = g.deref();
+        return x && !x.foi;
+      })) continue;
+      this._abre();
+      if (!this.w) return;
+      const id = ++this.n;
+      this.esp.set(id, q.G);
+      this.vai++;
+      const m = q.m;
+      this.w.postMessage({ id, ...m }, [...m.ix.map((a) => a.buffer), m.P[0].buffer, m.N[0].buffer, ...m.U ? [m.U[0].buffer] : []]);
+    }
+    clearTimeout(this.tF);
+    if (!this.vai && this.w) this.tF = setTimeout(() => {
+      if (!this.vai) {
+        this.w?.terminate();
+        this.w = null;
+      }
+    }, 9e3);
+  }
+  _volta({ id, R }) {
+    this.vai--;
+    const G2 = this.esp.get(id) || [];
+    this.esp.delete(id);
+    R.forEach((L, i) => {
+      const g = G2[i]?.deref();
+      if (!g || g.foi || !L.length) return;
+      g.lod = L.map(([ix, e]) => {
+        const q = new BufferGeometry();
+        q.attributes = g.attributes;
+        q.boundingSphere = g.boundingSphere;
+        q.boundingBox = g.boundingBox;
+        const a = new BufferAttribute(ix, 1);
+        a.onUpload(function() {
+          this.array = new ix.constructor(0);
+        });
+        q.setIndex(a);
+        q.pai = g;
+        return { g: q, e };
+      });
+      this.n1 = (this.n1 || 0) + 1;
+    });
+    this.chegou?.();
+    this._anda();
+  }
+  // versão certa para esta distância. px: metros que um pixel cobre a um metro. 'agora' evita que a malha fique trocando na fronteira
+  escolhe(g, d, px, esc = 1) {
+    const L = g.lod;
+    if (!L) return g;
+    const m = d * px * esc;
+    let r = g;
+    for (const l of L) {
+      if (l.e < m * (l.g === g.agora ? 1.12 : 1)) r = l.g;
+      else break;
+    }
+    g.agora = r;
+    return r;
+  }
+  solta(g) {
+    if (!g.lod) {
+      g.foi = true;
+      return;
+    }
+    for (const l of g.lod) {
+      l.g.attributes = {};
+      l.g.dispose();
+    }
+    g.lod = null;
+    g.foi = true;
+  }
+};
+var malhaLeve = new MalhaLeve();
 
 // v2/js/nucleo/cena.js
 var cont = 0;
@@ -347,6 +469,7 @@ var Cena = class {
     for (const g of V) {
       V.delete(g);
       if (!uso.has(g)) {
+        malhaLeve.solta(g);
         g.dispose();
         if (++n >= 60) break;
       }
@@ -408,6 +531,8 @@ var Cena = class {
     this.rd.espelhos.push(...d.esp.filter((e) => !e.m.item.foi));
     for (const f of d.fim) f();
     this.rd.mudou = true;
+    const l = (this.rd.base || this.rd).leve;
+    if (l) l.jaVivo = true;
   }
   remove(it) {
     if (it.foi) return;
@@ -702,6 +827,7 @@ async function doAcervo(id, op = {}) {
 }
 
 export {
+  malhaLeve,
   caixas,
   poeBlocos,
   blocos,

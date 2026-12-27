@@ -3,6 +3,16 @@ import {
   montaHoje
 } from "./c_comodo_hoje.js";
 import {
+  FOLHAS,
+  croton,
+  dieffenbachia,
+  dracena,
+  espada,
+  floreira,
+  lamina,
+  leque
+} from "./c_pecas_plantas.js";
+import {
   ALUMINIOS,
   AZULEJO,
   AberturasLivre,
@@ -34,22 +44,13 @@ import {
   janelaM
 } from "./c_sala_casca.js";
 import {
-  FOLHAS,
-  croton,
-  dieffenbachia,
-  dracena,
-  espada,
-  floreira,
-  lamina,
-  leque
-} from "./c_pecas_plantas.js";
-import {
   vazio
 } from "./c_app_estado.js";
 import "./c_regras_encaixe.js";
 import {
   CAM
 } from "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import {
   costelaAdao
 } from "./c_pecas_moderno.js";
@@ -82,7 +83,6 @@ import {
 } from "./c_build_three.module.js";
 import "./c_luz_wasm.js";
 import "./c_regras_energia.js";
-import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/banco/meus/corredor.js

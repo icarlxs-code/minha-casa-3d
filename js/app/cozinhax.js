@@ -74,12 +74,13 @@ import {
 } from "./c_cozinha_hoje.js";
 import "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
-import "./c_regras_colocar.js";
 import {
   vazio
 } from "./c_app_estado.js";
+import "./c_regras_colocar.js";
 import "./c_regras_encaixe.js";
 import "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import "./c_pecas_moderno.js";
 import {
   tomada
@@ -96,7 +97,6 @@ import "./c_nucleo_shader.js";
 import "./c_build_three.module.js";
 import "./c_luz_wasm.js";
 import "./c_regras_energia.js";
-import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/banco/meus/cozinha.js

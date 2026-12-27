@@ -40,6 +40,7 @@ import {
 } from "./c_app_estado.js";
 import "./c_regras_encaixe.js";
 import "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import "./c_pecas_moderno.js";
 import {
   amontoado,
@@ -85,7 +86,6 @@ import {
   Vector3
 } from "./c_build_three.module.js";
 import "./c_luz_wasm.js";
-import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/banco/meus/sala.js

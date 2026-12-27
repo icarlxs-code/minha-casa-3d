@@ -1,4 +1,7 @@
 import {
+  compacta
+} from "./c_nucleo_shader.js";
+import {
   BufferAttribute,
   BufferGeometry,
   LinearFilter,
@@ -81,6 +84,7 @@ function releAcervo(ao) {
     for (const [k, s] of [["alb", "alb"], ["nor", "nor"], ["orm", "orm"], ["emi", "emi"]]) {
       const t = m.tex[k];
       if (!t || !o[s]) continue;
+      if (t.compacta && await compacta.poe(t, new Blob([b64(o[s])], { type: "image/webp" }), { cor: k === "alb" || k === "emi", relevo: k !== "alb" && k !== "emi" })) continue;
       t.image = await createImageBitmap(new Blob([b64(o[s])], { type: "image/webp" }), OP);
       t.onUpdate = larga(t);
       t.needsUpdate = true;
@@ -155,6 +159,15 @@ async function monta(o) {
   g.computeBoundingSphere();
   const tex = async (s, srgb) => {
     if (!s) return null;
+    if (compacta.on) {
+      const t2 = new Texture();
+      t2.flipY = false;
+      t2.wrapS = t2.wrapT = RepeatWrapping;
+      t2.minFilter = LinearMipmapLinearFilter;
+      t2.anisotropy = Math.min(8, globalThis.ANISO || 16);
+      t2.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+      if (await compacta.poe(t2, new Blob([b64(s)], { type: "image/webp" }), { cor: srgb, relevo: !srgb })) return t2;
+    }
     const bmp = await createImageBitmap(new Blob([b64(s)], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const t = new Texture(bmp);
     t.flipY = false;

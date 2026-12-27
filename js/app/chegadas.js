@@ -17,7 +17,7 @@ async function chegadas() {
   } catch {
   }
   if (!L) try {
-    L = (await import("./projetosx.js")).default;
+    L = (await import("./projetos.js")).default;
   } catch {
     return [];
   }

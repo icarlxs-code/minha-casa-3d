@@ -1,4 +1,8 @@
 import {
+  Painel,
+  el
+} from "./c_app_ui.js";
+import {
   naParedeEscolhida,
   parecer,
   paredes
@@ -10,14 +14,6 @@ import {
   usaImovel
 } from "./c_ambientes_indice.js";
 import {
-  Painel,
-  el
-} from "./c_app_ui.js";
-import {
-  coloca,
-  mesmaVez
-} from "./c_regras_colocar.js";
-import {
   Memoria,
   casa,
   copia,
@@ -28,27 +24,37 @@ import {
   vazio
 } from "./c_app_estado.js";
 import {
+  coloca,
+  mesmaVez
+} from "./c_regras_colocar.js";
+import {
   NOMEP,
   Planta
 } from "./c_regras_encaixe.js";
+import {
+  cargas,
+  cargasDe
+} from "./c_app_corrente.js";
 import {
   pulso
 } from "./c_app_pulso.js";
 import {
   Cena,
   blocos,
+  malhaLeve,
   poeBlocos
 } from "./c_nucleo_cena.js";
-import {
-  Passe,
-  Render,
-  entre
-} from "./c_luz_motor.js";
 import {
   adianta,
   limpaAcervo,
   releAcervo
 } from "./c_nucleo_acervo.js";
+import {
+  Passe,
+  Render,
+  entre
+} from "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import {
   corLed,
   tocador
@@ -72,16 +78,13 @@ import {
   G,
   aviso,
   chegou,
+  compacta,
   limpaTexturas,
   linear,
   releTexturas,
   texturasProntas,
   translucida
 } from "./c_nucleo_shader.js";
-import {
-  cargas,
-  cargasDe
-} from "./c_app_corrente.js";
 import {
   AddEquation,
   BackSide,
@@ -152,7 +155,6 @@ import {
   pega,
   vaosDe
 } from "./c_casa_imovel.js";
-import "./c_luz_vizinhas.js";
 import "./c_chunk-DHKZ6NEG.js";
 
 // v2/js/app/tel.js
@@ -350,25 +352,28 @@ function pesa(quartos) {
     let x = 0;
     for (const v of t) if (!T2.has(v)) {
       T2.add(v);
-      x += (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
+      x += v.peso ? v.peso * 1e6 : (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
     }
     geo += g;
     por.set(id, (g + x) / 1e6);
   }
   let tx = 0;
-  for (const v of T2) tx += (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
+  for (const v of T2) tx += v.peso ? v.peso * 1e6 : (v.image?.width || 0) * (v.image?.height || 0) * 5.33;
   return { total: (geo + tx) / 1e6, por, usadas: T2, todas };
 }
 function limite(cel, semPlaca = false) {
   const R2 = navigator.deviceMemory || (cel && !(devicePixelRatio >= 3 && Math.max(screen.width, screen.height) >= 840) ? 4 : 8);
-  let m = cel ? R2 <= 4 ? 600 : 950 : semPlaca ? (
+  let m = cel ? (
+    /* o iPhone derruba a página perto de 1 GB no total, contando programa, telas e luz: a casa montada só pode usar uma parte */
+    R2 <= 4 ? 220 : 300
+  ) : semPlaca ? (
     /* sem placa de vídeo, tudo mora na memória do computador */
     R2 <= 2 ? 380 : R2 <= 4 ? 600 : 1100
   ) : R2 <= 4 ? 900 : 2600;
   try {
     const c = +localStorage.getItem("casa-mem") || 0;
     if (sessionStorage.getItem("casa-viva") === "1") {
-      const n = Math.max(cel ? 260 : 500, (c || m) * 0.6);
+      const n = Math.max(cel ? 160 : 500, (c || m) * 0.6);
       localStorage.setItem("casa-mem", Math.round(n));
       m = n;
     } else if (c) m = Math.min(m, c * 1.15);
@@ -530,117 +535,6 @@ var Umidade = class {
     }
   }
 };
-
-// v2/js/nucleo/malhaleve.js
-var MIN = 200;
-var MalhaLeve = class {
-  constructor() {
-    this.fila = [];
-    this.esp = /* @__PURE__ */ new Map();
-    this.n = 0;
-    this.vai = 0;
-    this.w = null;
-    this.ligada = false;
-  }
-  liga(url) {
-    if (this.ligada) return;
-    this.ligada = true;
-    this.url = url;
-  }
-  _abre() {
-    if (this.w) return;
-    try {
-      this.w = new Worker(this.url, { type: "module", name: "malha" });
-      this.w.onmessage = (e) => this._volta(e.data);
-      this.w.onerror = (e) => {
-        console.warn("malha leve parada", e.message || "");
-        this.w = null;
-        this.ligada = false;
-        this.fila.length = 0;
-        this.vai = 0;
-      };
-    } catch {
-      this.ligada = false;
-    }
-  }
-  // chamada quando a peça acaba de chegar, com os números ainda na memória. B: pedaços da mesma peça (ou nada)
-  pede(o, B) {
-    if (!this.ligada || !o.index) return;
-    const G2 = (B || [o]).filter((g) => g.index.count / 3 >= MIN);
-    if (!G2.length) return;
-    const p = o.attributes.position, n = o.attributes.normal, uv = o.attributes.uv, c = (a) => a && [a.array.slice(), a.itemSize, a.normalized];
-    this.fila.push({ G: G2.map((g) => new WeakRef(g)), m: { ix: G2.map((g) => g.index.array.slice()), P: c(p), N: c(n), U: c(uv) } });
-    this._anda();
-  }
-  _anda() {
-    while (this.vai < 2 && this.fila.length) {
-      const q = this.fila.shift();
-      if (!q.G.some((g) => g.deref())) continue;
-      this._abre();
-      if (!this.w) return;
-      const id = ++this.n;
-      this.esp.set(id, q.G);
-      this.vai++;
-      const m = q.m;
-      this.w.postMessage({ id, ...m }, [...m.ix.map((a) => a.buffer), m.P[0].buffer, m.N[0].buffer, ...m.U ? [m.U[0].buffer] : []]);
-    }
-    clearTimeout(this.tF);
-    if (!this.vai && this.w) this.tF = setTimeout(() => {
-      if (!this.vai) {
-        this.w?.terminate();
-        this.w = null;
-      }
-    }, 9e3);
-  }
-  _volta({ id, R: R2 }) {
-    this.vai--;
-    const G2 = this.esp.get(id) || [];
-    this.esp.delete(id);
-    R2.forEach((L, i) => {
-      const g = G2[i]?.deref();
-      if (!g || g.foi || !L.length) return;
-      g.lod = L.map(([ix, e]) => {
-        const q = new BufferGeometry();
-        q.attributes = g.attributes;
-        q.boundingSphere = g.boundingSphere;
-        q.boundingBox = g.boundingBox;
-        const a = new BufferAttribute(ix, 1);
-        a.onUpload(function() {
-          this.array = new ix.constructor(0);
-        });
-        q.setIndex(a);
-        q.pai = g;
-        return { g: q, e };
-      });
-      this.n1 = (this.n1 || 0) + 1;
-    });
-    this.chegou?.();
-    this._anda();
-  }
-  // versão certa para esta distância. px: metros que um pixel cobre a um metro. 'agora' evita que a malha fique trocando na fronteira
-  escolhe(g, d, px, esc = 1) {
-    const L = g.lod;
-    if (!L) return g;
-    const m = d * px * esc;
-    let r = g;
-    for (const l of L) {
-      if (l.e < m * (l.g === g.agora ? 1.12 : 1)) r = l.g;
-      else break;
-    }
-    g.agora = r;
-    return r;
-  }
-  solta(g) {
-    if (!g.lod) return;
-    for (const l of g.lod) {
-      l.g.attributes = {};
-      l.g.dispose();
-    }
-    g.lod = null;
-    g.foi = true;
-  }
-};
-var malhaLeve = new MalhaLeve();
 
 // v2/js/nucleo/rapido.js
 var U = (v) => ({ value: v });
@@ -1138,6 +1032,7 @@ var Leve = class {
     this.N = 0;
   }
   _cubos(N) {
+    if (this.semPano) N = 8;
     const cu = (n, tipo, mip) => {
       const t = new WebGLCubeRenderTarget(n, { type: tipo, generateMipmaps: false, minFilter: mip ? LinearMipmapLinearFilter : LinearFilter, magFilter: LinearFilter, depthBuffer: false });
       t.texture.colorSpace = NoColorSpace;
@@ -1145,10 +1040,10 @@ var Leve = class {
     };
     for (const t of this.cubo || []) t.dispose();
     const H = HalfFloatType, B = UnsignedByteType;
-    const nx = this.eco ? 512 : N / 2;
+    const nx = this.semPano ? 4 : this.eco ? 512 : N / 2;
     this.P = [cu(N, H, true), cu(N, H, true)];
     this.T = [cu(N / 2, H, true), cu(N / 2, H, true)];
-    const Nd = this.Nd = Math.min(this.max, this.r.capabilities.maxCubemapSize || 2048, this.eco ? this.max : Math.max(N, 1792));
+    const Nd = this.Nd = this.semPano ? 8 : Math.min(this.max, this.r.capabilities.maxCubemapSize || 2048, this.eco ? this.max : Math.max(N, 1792));
     this.D = cu(Nd, B, false);
     this.X = cu(nx, B, false);
     this.D2 = cu(Nd, B, false);
@@ -1355,9 +1250,9 @@ var Leve = class {
       rd._cubo(1, s);
       break;
     }
-    this.escV ||= this.semPlaca ? 0.6 : 1;
-    const e = cheio ? 1 : this.escV, w = Math.max(2, Math.round(rd.rw * e)), h = Math.max(2, Math.round(rd.rh * e));
-    const kr = cheio && this.escV < 1 ? "rtN" : "rtV";
+    this.escV ||= this.semPlaca ? 0.6 : this.fone ? 0.85 : 1;
+    const e = cheio && !this.fone ? 1 : this.escV, w = Math.max(2, Math.round(rd.rw * e)), h = Math.max(2, Math.round(rd.rh * e));
+    const kr = cheio && !this.fone && this.escV < 1 ? "rtN" : "rtV";
     let t = this[kr];
     this.agV = kr;
     if (!t || t.width !== w || t.height !== h) {
@@ -1393,7 +1288,7 @@ var Leve = class {
   _ritmo(dt) {
     const m = this.msV = (this.msV || dt * 1e3) * 0.85 + dt * 1e3 * 0.15;
     if (++this.nV < 16) return;
-    const E = this.semPlaca ? [0.85, 0.7, 0.6, 0.5] : [1, 0.88, 0.78, 0.7], i = E.indexOf(this.escV);
+    const E = this.semPlaca ? [0.85, 0.7, 0.6, 0.5] : this.fone ? [0.85, 0.7] : [1, 0.88, 0.78, 0.7], i = E.indexOf(this.escV);
     if (m > 26 && i < E.length - 1) {
       this.escV = E[i + 1];
       this.nV = 0;
@@ -2866,6 +2761,12 @@ var Leve = class {
   // devolve à placa o que só serve para andar e para o que se mexe: volta sozinho quando precisar
   poupa() {
     const p = this.rd.pos;
+    if (this.modo === "foto" && this.k >= 1) {
+      for (const n of ["rtV", "rtN"]) if (this[n]) {
+        this[n].dispose();
+        this[n] = null;
+      }
+    }
     if (this.itR || this.modo === "real") return;
     for (const e of this.Re) {
       if (e.cj) p._solta(e.cj);
@@ -3030,7 +2931,7 @@ var Leve = class {
       if (ch.i === 0 || ch.i === 2 || ch.fim) muda2 = true;
     }
     if (this.segura && (ch?.i >= 1 || ch?.fim) && !this.ocupada?.() && !this._cobre(ag)) this.segura = false;
-    if (this.claroP != null && this.tem && ch?.fim && this.clCh !== ch && !this.trocando) {
+    if (this.claroP != null && (this.tem || this.semPano) && ch?.fim && this.clCh !== ch && !this.trocando) {
       this.clCh = ch;
       this.clG = this._grG();
     }
@@ -3082,7 +2983,7 @@ var Leve = class {
           this.itR = null;
           this.segura = false;
           this.nV ||= 0;
-        } else if (this.modo !== "nada" && this.modo !== "pano") {
+        } else if (this.semPano || this.modo !== "nada" && this.modo !== "pano") {
         } else {
           const nasce = !(this.monta ? this.monta() : this.ocupada?.()) && this.r.info.programs?.length > 0;
           if (this.soPano && this.tem || this._panoServe() || !nasce) {
@@ -3115,13 +3016,28 @@ var Leve = class {
     } else if (this.itR && (this.modo !== "real" || this.passos)) this.itR = null;
     if (this.modo === "nada") {
       this.tNada ||= ag;
-      if (ag - this.tNada > 1200 && this._podeVivo() && this.r.info.programs?.length > 0 && !this.r.getContext().isContextLost()) {
+      if (ag - this.tNada > (this.semPano ? 60 : 1200) && this._podeVivo() && this.r.info.programs?.length > 0 && !this.r.getContext().isContextLost()) {
         this.modo = "vivo";
         this.novaTela = true;
         this.nV ||= 0;
       }
     } else this.tNada = 0;
     if (!cm) this._podeVivo();
+    if (this.jaVivo && !this.duplo?.() && (cm || this.modo === "vivo")) this.jaVivo = false;
+    else if (this.jaVivo && !this.duplo?.() && this._podeVivo()) {
+      this.jaVivo = false;
+      this.modo = "vivo";
+      this.vpF = null;
+      this.deCubo = false;
+      this.segura = false;
+      this.novaTela = true;
+      this.nitido = false;
+      this.nV ||= 0;
+      this.passos = null;
+      this.mostrar = 0;
+      rd.am = 0;
+      this.pend = true;
+    }
     const parado = ag - this.ultMov > 90;
     rd.quietos = parado ? rd.quietos + 1 : 0;
     let novo = cm || this.novaTela || this.modo === "vivo" && (animando || vivos2.length > 0);
@@ -3152,7 +3068,7 @@ var Leve = class {
         this.eraFatia = false;
         novo = true;
       }
-    } else if ((parado || !this.tem) && !mexe && !this.segura && !this.espera && !this.chegando && (!this.itA || /* longe do ponto da imagem guardada ela estica: a certa vem primeiro */
+    } else if ((parado || !this.tem && !this.semPano) && !mexe && !this.segura && !this.espera && !this.chegando && (!this.itA || /* longe do ponto da imagem guardada ela estica: a certa vem primeiro */
     !rd.sala.crua && cam.position.distanceTo(this.C) > 0.3) && this._livre()) {
       if (this.pend && this.passos && this.tipo === "fundo") this.passos = null;
       if (!this.passos) {
@@ -3177,15 +3093,15 @@ var Leve = class {
             }
             yield* rd._amostra();
           })());
-        } else if (rd.am >= 4 && this.guardada !== this.ver + "a" && this.guardada !== this.ver + "b" || cam.position.distanceTo(this.C) > 4e-3 && rd.am >= 1) {
+        } else if (!this.semPano && (rd.am >= 4 && this.guardada !== this.ver + "a" && this.guardada !== this.ver + "b" || cam.position.distanceTo(this.C) > 4e-3 && rd.am >= 1)) {
           this.guardada = this.ver + "a";
           this._poe("guarda", this._guarda());
-        } else if (this.completa !== this.ver && rd.am >= 4) this._poe("fundo", this._fundo(1));
+        } else if (!this.semPano && this.completa !== this.ver && rd.am >= 4) this._poe("fundo", this._fundo(1));
         else if (rd.am < alvoAm) this._poe("am", rd._amostra());
-        else if (this.guardada !== this.ver + "b") {
+        else if (!this.semPano && this.guardada !== this.ver + "b") {
           this.guardada = this.ver + "b";
           this._poe("guarda", this._guarda());
-        } else if (this.cheia !== this.Q || this.chV !== this.ver) {
+        } else if (!this.semPano && (this.cheia !== this.Q || this.chV !== this.ver)) {
           this.chV = this.ver;
           this._poe("fundo", this._fundo(this.Q));
         }
@@ -3206,6 +3122,7 @@ var Leve = class {
         }
       }
     }
+    if (this.semPano && (this.modo === "vivo" && this.nV > 0 || this.modo === "foto" && this.k >= 1)) this.completa = this.ver;
     if (this.modo === "vivo" && this.semPlaca) {
       this.kV?.copy(kt);
       this._solto(novo || telaNova || sempre, nit);
@@ -6373,7 +6290,7 @@ async function comeca(foto) {
     let im = foto?.imovel?.comodos ? foto.imovel : id && !location.hash.slice(1).match(/^(sala|cozinha|banheiro|quarto)\b/) ? pega(id) : null;
     const hs = location.hash.slice(1).split("&")[0];
     if (!foto && /^casa-/.test(hs)) try {
-      const CASAS = (await import("./projetosx.js")).default;
+      const CASAS = (await import("./projetos.js")).default;
       const q = CASAS.find((c) => c.im.id === hs)?.im;
       im = pega(hs) || (q ? { ...(await import("./imovel.js")).valida(q), id: q.id } : im);
     } catch {
@@ -6455,6 +6372,7 @@ async function comeca(foto) {
   }, has: (_, k) => k in at.palco });
   if (ABERTO.im) palco.of.imovel(ABERTO.im);
   const rd = base;
+  const compactaJa = () => compacta.liga(rd.r, new URL("../compacta/operario.js", import.meta.url), { n: cel ? 1 : 2 });
   let semTela = false, volta_ = 0;
   cv.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
@@ -6521,11 +6439,15 @@ async function comeca(foto) {
     }
   } catch {
   }
-  const leve = /#leve/.test(location.hash) || (fraca || caiu < 2) && !/#cheio/.test(location.hash);
+  const leve = /#leve/.test(location.hash) || !/#cheio/.test(location.hash);
   if (leve) {
     palco.modoLeve({ eco: cel || semPlaca || /#.*eco/.test(location.hash), max: semPlaca && Math.max(innerWidth, innerHeight) <= 1440 ? 1792 : 2048 });
     rd.leve.soPano = false;
     rd.leve.semPlaca = semPlaca;
+    rd.leve.semPano = true;
+    rd.leve.fone = cel;
+    if (cel) malhaLeve.teto = 40;
+    if (cel || fraca && !semPlaca) compactaJa();
     if (semPlaca) {
       globalThis.ANISO ??= 2;
       rd.leve.fatR = 8;
@@ -6557,6 +6479,12 @@ async function comeca(foto) {
   const pronta = async (e, suave2) => {
     if (!L) return false;
     const h = pronta.h = marca(e), inf = prontas[h];
+    if (L.semPano) {
+      L.segura = L.fixa = L.deCubo = false;
+      L.claroP = inf?.cl ?? null;
+      L.clG = L.clCh = null;
+      return false;
+    }
     L.segura = L.fixa = false;
     const T2 = inf ? [inf.p, ...inf.pts || []] : [], dP = T2.map((p) => rd.cam.position.distanceTo(new Vector3(...p))), mP = dP.indexOf(Math.min(...dP));
     if (!inf || dP[mP] > (L.soPano ? 3.5 : 0.6) || [...quartos.values()].some((R2) => R2 !== at && R2.rd.alc && !semMudar(R2))) {
@@ -8198,7 +8126,7 @@ async function comeca(foto) {
         ja2 = true;
         veu.classList.add("sai");
       };
-      if (L) L.quieta = !prontas[marca(mem.e)];
+      if (L) L.quieta = L.semPano || !prontas[marca(mem.e)];
       adianta(mem.e);
       const pm = R2.palco.inicia(mem.e, (q, t) => {
         $("veu-b").style.width = Math.round(q * 100) + "%";
@@ -8364,7 +8292,7 @@ async function comeca(foto) {
   const projetos = async (o) => {
     escolhe(null);
     if (rx) await raioX();
-    const { abreProjetos } = await import("./projetos.js");
+    const { abreProjetos } = await import("./projetosx.js");
     abreProjetos({ abre: abreImovel, atual: () => ABERTO.im, avisa, salvar, comodo: () => amb.comodo || null, ...o });
   };
   $("b-casa").onclick = () => projetos();
@@ -8581,7 +8509,8 @@ async function comeca(foto) {
     L.tamanho(rd.rw, rd.rh);
     const h = marca(mem.e);
     pronta.h = h;
-    if (prontas[h]) {
+    if (L.semPano) L.claroP = prontas[h]?.cl ?? null;
+    else if (prontas[h]) {
       const d = await busca(h);
       guard.delete(h);
       if (d && rd.cam.position.distanceTo(new Vector3(...d.inf.p)) < 0.8) {

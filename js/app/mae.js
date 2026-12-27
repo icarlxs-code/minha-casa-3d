@@ -19,6 +19,7 @@ import {
 } from "./c_cozinha_movel.js";
 import "./c_pecas_comida.js";
 import "./c_luz_motor.js";
+import "./c_luz_vizinhas.js";
 import {
   cadeiraPlastica,
   escreve,
@@ -56,7 +57,6 @@ import {
 } from "./c_build_three.module.js";
 import "./c_luz_wasm.js";
 import "./c_regras_energia.js";
-import "./c_luz_vizinhas.js";
 import {
   __export
 } from "./c_chunk-DHKZ6NEG.js";
